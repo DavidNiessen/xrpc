@@ -1,0 +1,196 @@
+.onboarding {
+  position: absolute;
+  inset: var(--bar) 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: var(--x-bg);
+  outline: none;
+}
+
+.app[data-rounded] .onboarding {
+  border-radius: 0 0 12px 12px;
+}
+
+/* The mark as large as the window. Its waves move apart with every step. */
+.onboarding-waves {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.onboarding-waves svg {
+  position: absolute;
+  top: 50%;
+  right: -18vmin;
+  width: 118vmin;
+  height: 118vmin;
+  overflow: visible;
+  translate: 0 -50%;
+}
+
+.onboarding-waves path {
+  fill: none;
+  stroke: var(--x-surface);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: translate 900ms var(--x-ease-out);
+}
+
+.onboarding-waves path:nth-child(1) {
+  translate: calc(var(--step) * -5px) 0;
+}
+
+.onboarding-waves path:nth-child(2) {
+  translate: calc(var(--step) * 5px) 0;
+}
+
+.onboarding-waves circle {
+  fill: var(--x-accent);
+  transform-origin: 32px 32px;
+  scale: calc(1 + var(--step) * 0.32);
+  transition: scale 900ms var(--x-ease-spring);
+}
+
+.onboarding-step {
+  position: relative;
+  align-self: center;
+  width: min(100%, 640px);
+  max-height: 100%;
+  padding: 24px clamp(20px, 6vw, 76px);
+  overflow-y: auto;
+}
+
+.onboarding-text {
+  max-width: 46ch;
+  margin: 14px 0 26px;
+  font-size: 1.13rem;
+  color: var(--x-muted);
+}
+
+.onboarding-discord {
+  display: inline-flex;
+  gap: 13px;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--x-surface);
+  border: 1px solid var(--x-line-strong);
+  border-radius: var(--x-radius-m);
+}
+
+.onboarding-discord i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--x-warn);
+  border-radius: 50%;
+}
+
+.onboarding-discord[data-found] i {
+  background: var(--x-live);
+}
+
+.onboarding-looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.onboarding-looks button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 17px 0 11px;
+  font-weight: 560;
+  background: var(--x-surface);
+  border: 1.5px solid var(--x-line-strong);
+  border-radius: var(--x-radius-m);
+  transition: scale var(--x-base) var(--x-ease-spring);
+}
+
+.onboarding-looks button:hover {
+  scale: 1.04;
+}
+
+.onboarding-looks button[aria-pressed="true"] {
+  border-color: var(--x-accent);
+}
+
+.onboarding-looks i {
+  width: 20px;
+  height: 20px;
+  background: var(--own);
+  border: 1px solid var(--x-line-strong);
+  border-radius: 50%;
+}
+
+.onboarding-step .row {
+  background: none;
+}
+
+.onboarding-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.onboarding-start button {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  padding: 20px;
+  text-align: left;
+  background: var(--x-surface);
+  border: 1.5px solid var(--x-line-strong);
+  border-radius: var(--x-radius-l);
+  transition:
+    border-color var(--x-fast),
+    scale var(--x-base) var(--x-ease-spring);
+}
+
+.onboarding-start button:hover {
+  border-color: var(--x-accent);
+  scale: 1.02;
+}
+
+.onboarding-start svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 12px;
+  color: var(--x-accent-text);
+}
+
+.onboarding-start strong {
+  font-size: 1.12rem;
+}
+
+.onboarding-foot {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px clamp(16px, 5.4vw, 66px) 24px;
+}
+
+.onboarding-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.onboarding-dots i {
+  width: 8px;
+  height: 8px;
+  background: var(--x-line-strong);
+  border-radius: 4px;
+  transition:
+    width var(--x-slow) var(--x-ease-out),
+    background-color var(--x-base);
+}
+
+.onboarding-dots i[data-current] {
+  width: 26px;
+  background: var(--x-accent);
+}

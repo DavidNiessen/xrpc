@@ -4,4 +4,4 @@ export type UpdateView = { version: string,
 /**
  * Permissions that the installed version did not ask for. The update waits for the user.
  */
-asksFor: import('@xrpc/schema').PluginPermissions, };
+asksFor: import('@xrpc/schema').PluginPermissions | null, };

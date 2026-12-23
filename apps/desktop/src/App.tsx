@@ -1,0 +1,96 @@
+import "./shell/shell.css";
+import { Tooltip } from "@base-ui/react/tooltip";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { takeIntents } from "./lib/actions";
+import { backend } from "./lib/backend";
+import { type Page, useRoute } from "./lib/route";
+import { useStore } from "./lib/store";
+import { changeTheme, useTheme } from "./lib/theme";
+import { Appearance } from "./pages/Appearance";
+import { Marketplace } from "./pages/Marketplace";
+import { Now } from "./pages/Now";
+import { Plugins } from "./pages/Plugins";
+import { Presences } from "./pages/Presences";
+import { Settings } from "./pages/Settings";
+import { Backdrop } from "./shell/Backdrop";
+import { BackupDialog } from "./shell/BackupDialog";
+import { CommandPalette } from "./shell/CommandPalette";
+import { DropZone } from "./shell/DropZone";
+import { InstallDialog } from "./shell/InstallDialog";
+import { Navigation } from "./shell/Navigation";
+import { Onboarding } from "./shell/Onboarding";
+import { TitleBar } from "./shell/TitleBar";
+import { Toasts } from "./shell/Toasts";
+
+const views: Record<Page, () => React.ReactNode> = {
+  now: Now,
+  presences: Presences,
+  plugins: Plugins,
+  marketplace: Marketplace,
+  appearance: Appearance,
+  settings: Settings,
+};
+const { platform } = backend.start;
+
+export function App() {
+  const { page } = useRoute();
+  const { theme, motion: level } = useTheme();
+  const native = useStore((state) => state.snapshot.settings.nativeFrame);
+  const onboarded = useStore((state) => state.snapshot.settings.onboarded);
+  const [state, setState] = useState({ maximized: false, focused: true });
+  const View = views[page];
+
+  useEffect(() => {
+    backend.window.watch(setState);
+    void takeIntents();
+    void backend.listen("intent", takeIntents);
+    const press = (event: KeyboardEvent) => {
+      // The way out for a style sheet that hides everything.
+      if (event.key === "F8" && event.shiftKey) changeTheme({ customCss: "" });
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, []);
+
+  const speed = theme.motionSpeed;
+  return (
+    <MotionConfig
+      reducedMotion={level === "full" ? "never" : "always"}
+      transition={
+        level === "off"
+          ? { duration: 0 }
+          : { type: "spring", visualDuration: 0.34 / speed, bounce: 0.16 }
+      }
+    >
+      <Tooltip.Provider delay={450}>
+        <div
+          className="app"
+          data-os={platform.os}
+          data-rail={theme.navigation === "rail" ? "" : undefined}
+          data-rounded={platform.rounded && !native && !state.maximized ? "" : undefined}
+          data-focused={state.focused ? "" : undefined}
+        >
+          <Backdrop />
+          <TitleBar maximized={state.maximized} />
+          <Navigation rail={theme.navigation === "rail"} />
+          <main className="main" key={page}>
+            <motion.div
+              className="page"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <View />
+            </motion.div>
+          </main>
+          <AnimatePresence>{onboarded ? null : <Onboarding key="onboarding" />}</AnimatePresence>
+          <InstallDialog />
+          <BackupDialog />
+          <CommandPalette />
+          <DropZone />
+          <Toasts />
+        </div>
+      </Tooltip.Provider>
+    </MotionConfig>
+  );
+}

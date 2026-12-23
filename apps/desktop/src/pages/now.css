@@ -1,0 +1,151 @@
+.now {
+  display: grid;
+  gap: 32px;
+}
+
+.now-problem {
+  margin-bottom: 22px;
+}
+
+.now-stage {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  max-width: 400px;
+}
+
+.now-stage .xp-card,
+.now-member {
+  box-shadow: 0 30px 70px -34px rgb(0 0 0 / 0.75);
+}
+
+.now-member {
+  padding: 9px 10px;
+  background: #2b2d31;
+  border-radius: 12px;
+}
+
+.queue {
+  min-width: 0;
+}
+
+.queue header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.queue h2 {
+  font-size: 1.12rem;
+  font-weight: 620;
+}
+
+.queue-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.queue-list {
+  display: grid;
+  gap: calc(8px * var(--x-density));
+}
+
+.queue-entry {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: calc(9px * var(--x-density)) 14px calc(9px * var(--x-density)) 2px;
+  background: color-mix(in oklab, var(--x-surface) 92%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+  transition:
+    border-color var(--x-base),
+    background-color var(--x-base);
+}
+
+.queue-entry:hover {
+  border-color: var(--x-line-strong);
+}
+
+.queue-entry[data-active] {
+  border-color: var(--x-accent);
+}
+
+.queue-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  width: 28px;
+  color: var(--x-faint);
+  cursor: grab;
+  border-radius: var(--x-radius-s);
+  touch-action: none;
+}
+
+.queue-grip:active {
+  cursor: grabbing;
+}
+
+.queue-grip svg {
+  width: 16px;
+  height: 16px;
+}
+
+.queue-link {
+  display: flex;
+  flex: 1;
+  gap: 13px;
+  align-items: center;
+  min-width: 0;
+  text-decoration: none;
+  border-radius: var(--x-radius-s);
+}
+
+.queue-link > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.queue-link strong {
+  font-weight: 580;
+}
+
+.queue-line {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.queue-entry[data-off] :is(.source-icon, strong) {
+  opacity: 0.5;
+}
+
+@container main (width >= 800px) {
+  .now {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: 44px;
+  }
+
+  .now-stage {
+    position: sticky;
+    top: 18px;
+    align-self: start;
+  }
+}
+
+@container main (width < 480px) {
+  .queue-line > .muted {
+    display: none;
+  }
+
+  .queue-entry .icon-button {
+    width: 30px;
+  }
+}

@@ -1,0 +1,186 @@
+.plugin-name {
+  margin-bottom: 5px;
+  font-size: 1.75rem;
+}
+
+.split-detail > .notice {
+  margin-bottom: 20px;
+}
+
+.plugin-changed {
+  margin-bottom: 22px;
+}
+
+.tabs {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--x-line);
+}
+
+.tab {
+  flex: none;
+  padding: 10px 13px 12px;
+  font-weight: 540;
+  color: var(--x-muted);
+  border-radius: var(--x-radius-s) var(--x-radius-s) 0 0;
+  transition: color var(--x-fast);
+}
+
+.tab:hover,
+.tab[data-active] {
+  color: var(--x-text);
+}
+
+.tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.tab-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--active-tab-width);
+  height: 3px;
+  background: var(--x-accent);
+  border-radius: 3px 3px 0 0;
+  translate: var(--active-tab-left) 0;
+  transition:
+    translate var(--x-slow) var(--x-ease-out),
+    width var(--x-slow) var(--x-ease-out);
+}
+
+.tab-panel {
+  padding-top: 22px;
+  outline: none;
+}
+
+.tab-panel[data-hidden] {
+  display: none;
+}
+
+.plugin-settings {
+  display: grid;
+  gap: 28px;
+  max-width: 640px;
+}
+
+.plugin-settings .group {
+  gap: 0;
+}
+
+.plugin-settings .field {
+  padding: calc(11px * var(--x-density)) 0;
+}
+
+.plugin-settings .group > * + :is(.field, .row) {
+  border-top: 0;
+}
+
+.input-date {
+  width: auto;
+  justify-self: start;
+}
+
+.link {
+  color: var(--x-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.choice {
+  flex: none;
+  min-height: calc(33px * var(--x-density));
+  padding: 0 13px;
+  font-size: 0.93rem;
+  color: var(--x-muted);
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--x-surface) 92%, transparent);
+  border: 1px solid var(--x-line-strong);
+  border-radius: var(--x-radius-m);
+  transition:
+    background-color var(--x-fast),
+    color var(--x-fast),
+    border-color var(--x-fast);
+}
+
+.choice:hover {
+  color: var(--x-text);
+}
+
+.choice[aria-pressed="true"] {
+  color: var(--x-on-accent);
+  background: var(--x-accent);
+  border-color: transparent;
+}
+
+.log {
+  max-height: 420px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  overflow-y: auto;
+  font-family: var(--x-font-mono);
+  font-size: 0.84rem;
+  background: color-mix(in oklab, var(--x-surface) 92%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+}
+
+.log p {
+  display: flex;
+  gap: 14px;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.log time {
+  flex: none;
+  color: var(--x-faint);
+}
+
+.log [data-level="debug"] span {
+  color: var(--x-muted);
+}
+
+.log [data-level="warn"] span {
+  color: var(--x-warn);
+}
+
+.log [data-level="error"] span {
+  color: var(--x-danger);
+}
+
+.plugin-about {
+  display: grid;
+  gap: 30px;
+}
+
+.plugin-about dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 22px;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.plugin-about dt {
+  color: var(--x-muted);
+}
+
+.plugin-about dd {
+  margin: 0;
+}
+
+@container detail (width >= 720px) {
+  .plugin-about {
+    grid-template-columns: minmax(0, 1fr) 230px;
+  }
+}

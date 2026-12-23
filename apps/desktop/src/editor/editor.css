@@ -1,0 +1,359 @@
+.editor {
+  display: grid;
+  gap: 28px;
+}
+
+.editor-preview {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+
+.editor-stage {
+  display: grid;
+  gap: 10px;
+}
+
+.editor-form {
+  display: grid;
+  gap: calc(20px * var(--x-density));
+  align-content: start;
+  min-width: 0;
+}
+
+.editor-fields {
+  display: grid;
+  gap: calc(15px * var(--x-density));
+}
+
+.editor-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.editor-section {
+  border-top: 1px solid var(--x-line);
+}
+
+.editor-section > button {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 4px 0 0;
+  text-align: left;
+}
+
+.editor-section h3,
+.editor-values h3 {
+  font-size: 1.02rem;
+  font-weight: 620;
+}
+
+.editor-section > button svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--x-muted);
+  transition: rotate var(--x-slow) var(--x-ease-spring);
+}
+
+.editor-section > button:hover svg {
+  color: var(--x-text);
+}
+
+.editor-section > button[aria-expanded="true"] svg {
+  rotate: 135deg;
+}
+
+.editor-section .editor-fields {
+  padding-top: 16px;
+}
+
+.editor-buttons {
+  display: grid;
+  gap: 14px;
+}
+
+.editor-button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.editor-values ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 232px;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+
+.editor-values li {
+  max-width: 100%;
+}
+
+.editor-values button {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 5px 10px;
+  font-size: 0.87rem;
+  color: var(--x-muted);
+  background: color-mix(in oklab, var(--x-surface) 80%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-s);
+  transition: border-color var(--x-fast);
+}
+
+.editor-values button:hover {
+  border-color: var(--x-line-strong);
+}
+
+.editor-values .mono {
+  color: var(--x-accent-text);
+}
+
+/* The field */
+.template {
+  display: grid;
+  gap: 6px;
+}
+
+.template .field-label .icon-button {
+  width: 26px;
+  height: 26px;
+  margin: -3px 0;
+}
+
+.template .field-label svg {
+  width: 14px;
+  height: 14px;
+}
+
+.template-box {
+  position: relative;
+}
+
+.template-box > :is(.template-colors, textarea) {
+  width: 100%;
+  min-height: calc(40px * var(--x-density));
+  padding: calc(8px * var(--x-density)) 12px;
+  font-family: var(--x-font);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid transparent;
+  border-radius: var(--x-radius-m);
+}
+
+.template-colors {
+  background: var(--x-surface);
+}
+
+.template-box textarea {
+  position: absolute;
+  inset: 0;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  resize: none;
+  color: transparent;
+  caret-color: var(--x-text);
+  background: none;
+  border-color: var(--x-line-strong);
+  outline: none;
+  transition: border-color var(--x-fast);
+}
+
+.template-box textarea:hover {
+  border-color: var(--x-faint);
+}
+
+.template-box textarea:focus {
+  border-color: var(--x-accent-text);
+}
+
+.template-box textarea[aria-invalid] {
+  border-color: var(--x-danger);
+}
+
+.template-box textarea::selection {
+  color: transparent;
+}
+
+.t-variable {
+  color: var(--x-accent-text);
+}
+
+.t-optional {
+  color: var(--x-faint);
+}
+
+.template-popup {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  z-index: 20;
+  width: min(100%, 420px);
+  max-width: none;
+  max-height: 238px;
+  animation: popup var(--x-fast) var(--x-ease-out);
+}
+
+@keyframes popup {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+.template-popup .item > :last-child {
+  margin-left: auto;
+}
+
+/* Rules */
+.conditions {
+  display: grid;
+  gap: 8px;
+}
+
+.schedule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: center;
+  padding-bottom: 6px;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.days button {
+  min-width: 46px;
+  height: calc(36px * var(--x-density));
+  padding: 0 8px;
+  font-size: 0.9rem;
+  color: var(--x-muted);
+  background: var(--x-surface);
+  border: 1px solid var(--x-line-strong);
+  border-radius: var(--x-radius-m);
+  transition:
+    background-color var(--x-fast),
+    color var(--x-fast);
+}
+
+.days button[data-all] {
+  color: var(--x-text);
+  border-color: var(--x-accent-text);
+}
+
+.days button[aria-pressed="true"] {
+  color: var(--x-on-accent);
+  background: var(--x-accent);
+  border-color: transparent;
+}
+
+.times {
+  display: flex;
+  gap: 16px;
+}
+
+.times label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.times .input {
+  width: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@container detail (width >= 700px) {
+  .editor {
+    grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);
+  }
+
+  .editor-preview {
+    position: sticky;
+    top: 12px;
+    order: 1;
+  }
+}
+
+@container detail (width < 480px) {
+  .editor-button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .editor-button > :nth-child(2) {
+    grid-row: 2;
+  }
+
+  .editor-button > .icon-button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+.editor-heading {
+  padding: 14px 0 12px;
+}
+
+.starters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 9px;
+}
+
+.starters button {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 13px;
+  text-align: left;
+  background: var(--x-raised);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+  transition:
+    border-color var(--x-fast),
+    scale var(--x-base) var(--x-ease-spring);
+}
+
+.starters button:hover {
+  border-color: var(--x-accent);
+}
+
+.starters button:active {
+  scale: 0.98;
+}
+
+.starters strong {
+  display: block;
+  font-weight: 600;
+}
+
+.starters button > span:last-child > .muted {
+  display: block;
+  line-height: 1.35;
+}

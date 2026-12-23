@@ -1,14 +1,12 @@
 //! Files that users give to each other or keep for themselves.
 
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 use xrpc_core::{PresenceTemplate, engine::Conditions};
 
 use crate::config::{Config, VERSION};
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename = "xrpc-presence", rename_all = "camelCase")]
-#[ts(export)]
 pub struct SharedPresence {
     pub version: u32,
     pub name: String,

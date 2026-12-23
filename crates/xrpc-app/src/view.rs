@@ -20,7 +20,7 @@ pub struct UpdateView {
     #[ts(type = "string")]
     pub version: Version,
     /// Permissions that the installed version did not ask for. The update waits for the user.
-    #[ts(type = "import('@xrpc/schema').PluginPermissions")]
+    #[ts(type = "import('@xrpc/schema').PluginPermissions | null")]
     pub asks_for: Option<Permissions>,
 }
 
