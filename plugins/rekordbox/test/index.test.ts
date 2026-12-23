@@ -197,13 +197,47 @@ describe("rekordbox", () => {
     expect(await variables()).toBeUndefined();
     desk.players[0].playing = true;
     await wait(2000);
-    expect(await host.render()).toMatchObject({
+    const presence = await host.render();
+    expect(presence).toMatchObject({
+      type: "playing",
+      name: "rekordbox",
+      statusDisplay: "name",
+      details: "Paper Lanterns",
+      state: "Nora Vale · 126 BPM · 12A · Deck 1",
+      largeText: "126 BPM · 12A · Deck 1",
+    });
+    expect(presence?.start).toBeGreaterThan(0);
+    expect(presence?.end).toBeUndefined();
+  });
+
+  it.each([
+    ["listening", "name"],
+    ["track", "details"],
+  ])("can say Listening to: %s", async (headline, statusDisplay) => {
+    const { host, pass } = await open({ settings: { headline } });
+    desk.players[0].playing = true;
+    await pass(4);
+    const presence = await host.render();
+    expect(presence).toMatchObject({
       type: "listening",
       name: "rekordbox",
+      statusDisplay,
       details: "Paper Lanterns",
       state: "Nora Vale",
       largeText: "126 BPM · 12A · Deck 1",
     });
+    expect(Number(presence?.end)).toBeGreaterThan(Number(presence?.start));
+  });
+
+  it("marks a paused track", async () => {
+    const { host, pass } = await open({ settings: { showPaused: true } });
+    desk.players[0].playing = true;
+    await pass(4);
+    desk.players[0].playing = false;
+    await pass(6);
+    const presence = await host.render();
+    expect(presence?.details).toBe("Paper Lanterns (paused)");
+    expect(presence?.start).toBeUndefined();
   });
 
   it("starts and ends the timer with the track", async () => {

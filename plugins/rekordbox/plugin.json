@@ -153,6 +153,19 @@
       "group": "Mixing"
     },
     {
+      "key": "headline",
+      "type": "select",
+      "label": "Next to your name",
+      "description": "The small line in the member list. Listening adds a progress bar to the card, and gives tempo, key and deck a line of their own.",
+      "default": "playing",
+      "options": [
+        { "value": "playing", "label": "Playing rekordbox" },
+        { "value": "listening", "label": "Listening to rekordbox" },
+        { "value": "track", "label": "Listening to the track" }
+      ],
+      "group": "Display"
+    },
+    {
       "key": "hide",
       "type": "list",
       "label": "Never show these",
@@ -192,15 +205,15 @@
     }
   ],
   "presence": {
-    "type": "listening",
+    "type": "playing",
     "name": "rekordbox",
-    "statusDisplay": "details",
-    "details": "{title}",
+    "statusDisplay": "name",
+    "details": "{title}[[{paused|then: (paused)}]]",
     "detailsUrl": "{url}",
-    "state": "{artist}[[{paused|then: (paused)}]]",
+    "state": "[[{artist} · ]][[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
     "stateUrl": "{artistUrl}",
     "largeImage": "{artwork}",
-    "largeText": "[[{bpm|round} BPM]][[ · {key}]][[ · Deck {deck}]]",
-    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+    "largeText": "[[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}" }
   }
 }

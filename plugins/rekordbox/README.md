@@ -18,6 +18,12 @@ your headphones, with its fader down, stays private.
 Do you mix on a separate mixer? Then the faders in rekordbox do not move. Set **Which deck counts**
 to **The one started last**.
 
+## Next to your name
+
+The small line in the member list says **Playing rekordbox**. Under **Next to your name** you can change
+it to **Listening to rekordbox** or to the title of the track. Discord then also draws a progress bar on
+the card, which it does not do for **Playing**. There the card counts up from the start of the track.
+
 ## Ideas for your own lines
 
 | Line                                  | Looks like                                             |

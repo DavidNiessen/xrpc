@@ -2,6 +2,7 @@ import {
   definePlugin,
   type PluginContext,
   type PluginUpdate,
+  type PresenceTemplate,
   type ScreenElement,
   TemporaryError,
 } from "@xrpc/sdk";
@@ -14,6 +15,7 @@ interface Settings {
   deck: Choice["deck"];
   patience: number;
   showPaused: boolean;
+  headline: "playing" | "listening" | "track";
   hide: string[];
   cleanTitles: boolean;
   keys: KeyNotation;
@@ -95,6 +97,19 @@ async function look(ctx: PluginContext<Settings>): Promise<Console | null> {
 function describe(track: Track, settings: Settings) {
   const { title, artist } = splitTitle(track.title, track.artist);
   return { title: settings.cleanTitles ? cleanTitle(title) : title, artist };
+}
+
+/**
+ * Discord only draws the progress bar and a third line on cards that say "Listening to". The
+ * manifest is made for "Playing", which has neither.
+ */
+function asListening(headline: Settings["headline"]): Partial<PresenceTemplate> {
+  return {
+    type: "listening",
+    statusDisplay: headline === "track" ? "details" : "name",
+    state: "{artist}",
+    timestamps: { mode: "custom", start: "{startedAt}", end: "{endsAt}" },
+  };
 }
 
 /** Counts what has been on air since the last long break. */
@@ -187,6 +202,7 @@ export default definePlugin<Settings>({
         trackNumber: set.tracks,
         setStartedAt: set.startedAt,
       },
+      ...(settings.headline !== "playing" && { presence: asListening(settings.headline) }),
     };
     shown = { result, at: now };
     return result;
