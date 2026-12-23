@@ -328,7 +328,7 @@ kbd {
   *::after {
     animation-timeline: auto !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }

@@ -46,10 +46,7 @@ export default function AppMock({ sources, theme }: { sources: MockSource[]; the
         ))}
       </nav>
       <div className="mock-page">
-        <div className="mock-title">
-          <h3>Now</h3>
-          <span className="mock-live">Connected to Discord</span>
-        </div>
+        <h3>On air</h3>
         <PresenceCard presence={presences[active] ?? null} />
         <ul>
           {sources.map(({ name, icon, text }, at) => (

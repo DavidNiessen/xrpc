@@ -8,7 +8,10 @@ use std::{
 use notify::RecommendedWatcher;
 use semver::Version;
 use serde_json::Value;
-use tokio::sync::{Notify, broadcast, mpsc};
+use tokio::{
+    runtime::Handle,
+    sync::{Notify, broadcast, mpsc},
+};
 use xrpc_core::{
     PresenceTemplate,
     discord::{DiscordClient, Endpoints},
@@ -88,6 +91,8 @@ pub(crate) struct State {
 }
 
 pub(crate) struct Inner {
+    /// Kept because the interface calls from threads that have none.
+    runtime: Handle,
     pub options: AppOptions,
     pub state: Mutex<State>,
     pub discord: DiscordClient,
@@ -113,7 +118,7 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl App {
     /// Loads everything and starts the enabled plugins. Must be called inside a
-    /// Tokio runtime.
+    /// Tokio runtime. Everything else works from any thread.
     pub fn start(options: AppOptions) -> Result<Self, AppError> {
         Self::start_with(options, Web::Http)
     }
@@ -146,6 +151,7 @@ impl App {
         let discord = DiscordClient::spawn(options.endpoints.clone());
         let (changed_folders, folders) = mpsc::unbounded_channel();
         let inner = Arc::new(Inner {
+            runtime: Handle::current(),
             state: Mutex::new(State {
                 config,
                 installed,
@@ -249,6 +255,7 @@ impl App {
             plugin.run = state.runs;
             plugin.activity = Activity::Idle(SourceState::Starting);
             let host = PluginHost {
+                runtime: self.inner.runtime.clone(),
                 http: self.inner.http.clone(),
                 environment: Arc::clone(&options.environment),
                 storage: Arc::clone(&plugin.storage),

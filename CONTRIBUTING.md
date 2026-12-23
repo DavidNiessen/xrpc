@@ -63,6 +63,8 @@ pnpm --filter @xrpc/desktop build:demo && pnpm --filter @xrpc/desktop test:e2e
 pnpm build:web && pnpm --filter @xrpc/web test:e2e
 ```
 
+The pipeline also starts the finished app on every system and, on Windows and Linux, runs each of its commands once. `scripts/finished-app/check.ts` does that. A new command needs a line there.
+
 ## Submit a plugin
 
 1. Create it as the [guide](https://xrpc.niessen.dev/docs/plugins/) describes and try it in the app.

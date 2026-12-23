@@ -11,18 +11,20 @@ import { revealTheme, useTheme } from "~/lib/theme";
 import { Button, SwitchRow } from "~/ui";
 import { Mark } from "./Mark";
 
+/** Only says something when it is missing. Finding it takes a moment after the start. */
 function Discord() {
-  const discord = useStore((state) => state.live.discord);
-  const found = discord.status === "connected";
+  const missing = useStore(({ live }) => ["idle", "searching"].includes(live.discord.status));
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), 2000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <div className="onboarding-discord" data-found={found ? "" : undefined}>
-      <i />
-      <span>
-        {found
-          ? `Discord is here. Hello, ${discord.user.displayName}.`
-          : "Discord is not running yet. Start the desktop app, xrpc finds it by itself."}
-      </span>
-    </div>
+    <p className="onboarding-missing" role="status">
+      {missing && waited
+        ? "Discord is not running. Start its desktop app, and xrpc finds it by itself."
+        : null}
+    </p>
   );
 }
 

@@ -10,7 +10,8 @@ export function Toasts() {
         {toasts.map(({ id, text, kind, action }) => (
           <motion.div
             key={id}
-            layout
+            // Without its size, which would squeeze the letters.
+            layout="position"
             className="toast"
             data-kind={kind}
             initial={{ opacity: 0, y: 30, scale: 0.94 }}

@@ -21,6 +21,7 @@ import { ImportDialogs } from "./shell/ImportDialogs";
 import { InstallDialog } from "./shell/InstallDialog";
 import { Navigation } from "./shell/Navigation";
 import { Onboarding } from "./shell/Onboarding";
+import { setFocused } from "./shell/rest";
 import { TitleBar } from "./shell/TitleBar";
 import { Toasts } from "./shell/Toasts";
 
@@ -33,6 +34,8 @@ const views: Record<Page, () => React.ReactNode> = {
   settings: Settings,
 };
 const { platform } = backend.start;
+// Before anything is measured: the size of the window buttons depends on it.
+document.documentElement.dataset.os = platform.os;
 
 export function App() {
   const { page, parts } = useRoute();
@@ -57,10 +60,10 @@ export function App() {
   // On the root, because dialogs and menus live outside of the app.
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.os = platform.os;
     root.toggleAttribute("data-rounded", platform.rounded && !native && !state.maximized);
     root.toggleAttribute("data-focused", state.focused);
     root.toggleAttribute("data-fullscreen", state.fullscreen);
+    setFocused(state.focused);
   }, [native, state]);
 
   const speed = theme.motionSpeed;
