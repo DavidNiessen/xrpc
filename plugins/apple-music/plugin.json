@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.apple-music",
   "name": "Apple Music",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the song you are playing in Apple Music, with cover and progress.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -16,7 +16,11 @@
   "categories": ["music"],
   "keywords": ["itunes", "song", "album", "cover"],
   "interval": 5,
-  "permissions": { "network": ["itunes.apple.com"], "media": true },
+  "permissions": {
+    "network": ["itunes.apple.com", "api.deezer.com"],
+    "images": ["*.mzstatic.com", "*.dzcdn.net"],
+    "media": true
+  },
   "variables": [
     { "key": "title", "label": "Song title", "example": "Nights" },
     { "key": "artist", "label": "Artist", "example": "Frank Ocean" },
@@ -64,7 +68,7 @@
       "key": "lookup",
       "type": "toggle",
       "label": "Look up covers and links",
-      "description": "Sends title and artist to Apple's public search.",
+      "description": "Sends title and artist to the public searches of Apple and Deezer.",
       "default": true
     },
     {

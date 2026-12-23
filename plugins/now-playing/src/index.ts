@@ -92,7 +92,7 @@ export default definePlugin<Settings>({
         : settings.activity === "listening";
     const track =
       settings.lookup && artist && !session.artworkUrl
-        ? await findTrack(ctx, { title, artist, album: session.album })
+        ? await findTrack(ctx, { ...session, title, artist })
         : null;
     return {
       variables: {

@@ -2,12 +2,12 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { unzipSync } from "fflate";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildProject, loadProject, PluginError, packFiles } from "../src/cli/project";
 import { starterFiles } from "../src/cli/template";
 import { definePlugin, playbackTimes } from "../src/index";
 import { findTrack } from "../src/music";
-import { createTestHost } from "../src/testing";
+import { createTestHost, type TestResponse } from "../src/testing";
 
 const manifest = {
   manifestVersion: 1,
@@ -22,7 +22,10 @@ const manifest = {
   engines: { xrpc: ">=0.1.0" },
   categories: ["other"],
   interval: 5,
-  permissions: { network: ["itunes.apple.com", "{settings.server}"], media: true },
+  permissions: {
+    network: ["itunes.apple.com", "api.deezer.com", "{settings.server}"],
+    media: true,
+  },
   variables: [{ key: "title", label: "Title", example: "Nights" }],
   settings: [{ key: "server", type: "text", label: "Server", default: "nas.local:80" }],
   presence: { type: "listening", details: "{title}" },
@@ -87,12 +90,78 @@ describe("findTrack", () => {
     expect(host.requests).toHaveLength(1);
   });
 
-  it("does not remember failures", async () => {
-    const plugin = definePlugin({ update: () => null });
-    const host = createTestHost(plugin, manifest, { http: () => ({ status: 503 }) });
-    expect((await findTrack(host.context, song)).artwork).toBeNull();
-    await findTrack(host.context, song);
+  /** What Deezer answers for a remix that Apple's search does not list. */
+  const remix = {
+    title: "Vermissen (Nachtigaller Remix)",
+    artist: "Juju, Henning May & Nachtigaller",
+    album: "Vermissen (Nachtigaller Remix) - Single",
+    durationMs: 163_000,
+  };
+  const data = [
+    ["Vermissen", "Vermissen", 161, "original"],
+    ["Vermissen (Nachtigaller Extended Remix)", "Vermissen (Nachtigaller Remix)", 240, "extended"],
+    ["Vermissen (Nachtigaller Remix)", "Techno Deutsch", 163, "compilation"],
+    ["Vermissen (Nachtigaller Remix)", "Vermissen (Nachtigaller Remix)", 163, "remix"],
+  ].map(([title, album, duration, cover_big]) => ({
+    title,
+    duration,
+    artist: { name: "Juju" },
+    album: { title: album, cover_big },
+  }));
+  const setUp = (http: (url: string) => TestResponse) =>
+    createTestHost(definePlugin({ update: () => null }), manifest, {
+      http: ({ url }) => http(url),
+    });
+  const isApple = (url: string) => url.includes("itunes");
+
+  it("asks Deezer for a song that Apple does not list", async () => {
+    const host = setUp((url) => ({ json: isApple(url) ? { results: [] } : { data } }));
+    const track = await findTrack(host.context, remix);
+    expect(track).toMatchObject({ artwork: "remix", url: null });
+    await findTrack(host.context, remix);
     expect(host.requests).toHaveLength(2);
+    expect((await findTrack(host.context, { ...remix, title: "Vermissen" })).artwork).toBe(
+      "original",
+    );
+  });
+
+  it("shows no cover rather than that of another version", async () => {
+    const instrumental = {
+      trackName: "Vermissen (Instrumental)",
+      artistName: "Juju",
+      artworkUrl100: "wrong",
+    };
+    const host = setUp((url) => ({
+      json: isApple(url) ? { results: [instrumental] } : { data: data.slice(0, 2) },
+    }));
+    expect((await findTrack(host.context, remix)).artwork).toBeNull();
+  });
+
+  it("asks again a day after nothing was found, and soon after a failure", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let up = true;
+    const host = setUp(() => (up ? { json: { results: [], data: [] } } : { status: 503 }));
+    const later = async (ms: number) => {
+      vi.advanceTimersByTime(ms);
+      const before = host.requests.length;
+      await findTrack(host.context, song);
+      return host.requests.length - before;
+    };
+    expect(await later(0)).toBe(2);
+    expect(await later(60 * 60_000)).toBe(0);
+    up = false;
+    expect(await later(24 * 60 * 60_000)).toBe(2);
+    expect(await later(5_000)).toBe(0);
+    expect(await later(60_000)).toBe(2);
+    expect(host.logs[0]).toContain("Cover lookup failed");
+    vi.useRealTimers();
+  });
+
+  it("ignores empty answers that an earlier version kept for ever", async () => {
+    const host = setUp((url) => ({ json: isApple(url) ? { results } : { data: [] } }));
+    const id = "us|frankocean|nights||blonde";
+    host.state.storage.tracks = { [id]: { artwork: null, url: null, artistUrl: null } };
+    expect((await findTrack(host.context, song)).artwork).toBe("https://y/512x512bb.jpg");
   });
 });
 

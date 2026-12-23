@@ -24,7 +24,7 @@ libraries that should stay private to **Private libraries**.
 
 ## Covers
 
-- **Songs** get their cover from Apple's public iTunes search.
+- **Songs** get their cover from the public searches of Apple and Deezer.
 - **Films and series** have no cover. Plex only hands out pictures together with your token, and
   everyone who sees your presence could read it there. With the token, a stranger could control your
   server, so this plugin never sends such an address to Discord.
@@ -34,8 +34,8 @@ You can enter a picture of your own in the layout of this source.
 ## Privacy
 
 - The token only goes to your server. It is stored in the keychain of your system.
-- For songs, title and artist go to Apple. Turn off **Look up covers of songs** to prevent that.
-  Films and series are never sent anywhere.
+- For songs, title and artist go to Apple, and to Deezer if Apple has no cover. Turn off **Look up
+  covers of songs** to prevent that. Films and series are never sent anywhere.
 
 ## Good to know
 

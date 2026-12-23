@@ -161,7 +161,7 @@ export default definePlugin<Settings>({
         library: item.librarySectionTitle,
         artwork:
           kind === "song" && settings.lookup
-            ? (await findTrack(ctx, { title, artist, album })).artwork
+            ? (await findTrack(ctx, { title, artist, album, durationMs: duration })).artwork
             : null,
         player: item.Player?.product,
         device: item.Player?.title,

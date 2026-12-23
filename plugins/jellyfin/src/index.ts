@@ -166,7 +166,7 @@ export default definePlugin<Settings>({
         artwork:
           imageUrl(settings, item) ??
           (kind === "song" && settings.lookup
-            ? (await findTrack(ctx, { title, artist, album })).artwork
+            ? (await findTrack(ctx, { title, artist, album, durationMs: duration })).artwork
             : null),
         imdbUrl: imdb ? `https://www.imdb.com/title/${encodeURIComponent(imdb)}/` : null,
         player: session.Client,

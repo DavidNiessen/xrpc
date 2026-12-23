@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.lastfm",
   "name": "Last.fm",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows what you are scrobbling, no matter which phone, speaker or computer plays it.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -16,7 +16,10 @@
   "categories": ["music"],
   "keywords": ["scrobble", "song", "phone", "play count", "audioscrobbler"],
   "interval": 10,
-  "permissions": { "network": ["ws.audioscrobbler.com", "itunes.apple.com"] },
+  "permissions": {
+    "network": ["ws.audioscrobbler.com", "itunes.apple.com", "api.deezer.com"],
+    "images": ["lastfm.freetls.fastly.net", "*.mzstatic.com", "*.dzcdn.net"]
+  },
   "variables": [
     { "key": "title", "label": "Song title", "example": "Pink + White" },
     { "key": "artist", "label": "Artist", "example": "Frank Ocean" },
@@ -140,7 +143,7 @@
       "key": "lookup",
       "type": "toggle",
       "label": "Look up missing covers",
-      "description": "If Last.fm has none, title and artist go to Apple's public search.",
+      "description": "If Last.fm has none, title and artist go to the public searches of Apple and Deezer.",
       "default": true,
       "group": "Display"
     }

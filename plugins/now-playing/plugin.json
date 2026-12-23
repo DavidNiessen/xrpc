@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.now-playing",
   "name": "Now Playing",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows what any player on your computer is playing, from Tidal and foobar2000 to browser tabs.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -16,7 +16,11 @@
   "categories": ["music", "video"],
   "keywords": ["song", "media", "player", "browser", "youtube", "tidal", "deezer", "foobar2000"],
   "interval": 5,
-  "permissions": { "network": ["itunes.apple.com"], "media": true },
+  "permissions": {
+    "network": ["itunes.apple.com", "api.deezer.com"],
+    "images": ["*"],
+    "media": true
+  },
   "variables": [
     { "key": "title", "label": "Title", "example": "Redbone" },
     { "key": "artist", "label": "Artist or channel", "example": "Childish Gambino" },
@@ -118,7 +122,7 @@
       "key": "lookup",
       "type": "toggle",
       "label": "Look up covers and links",
-      "description": "Sends title and artist of songs to Apple's public search.",
+      "description": "Sends title and artist of songs to the public searches of Apple and Deezer.",
       "default": true,
       "group": "Display"
     }

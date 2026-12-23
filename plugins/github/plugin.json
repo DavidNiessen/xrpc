@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.github",
   "name": "GitHub",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows your latest public activity on GitHub, with a button to the repository.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,7 +15,7 @@
   "categories": ["development", "social"],
   "keywords": ["git", "commit", "pull request", "release", "repository", "open source"],
   "interval": 60,
-  "permissions": { "network": ["api.github.com"] },
+  "permissions": { "network": ["api.github.com"], "images": ["avatars.githubusercontent.com"] },
   "variables": [
     { "key": "event", "label": "What happened", "example": "Merged pull request #128" },
     {

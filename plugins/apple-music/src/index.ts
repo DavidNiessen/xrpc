@@ -25,7 +25,7 @@ export default definePlugin<Settings>({
 
     const { artist, album } = splitArtist(song.artist, song.album);
     const track = ctx.settings.lookup
-      ? await findTrack(ctx, { title: song.title, artist, album }, ctx.settings.country || "us")
+      ? await findTrack(ctx, { ...song, artist, album }, ctx.settings.country || "us")
       : null;
     return {
       variables: {

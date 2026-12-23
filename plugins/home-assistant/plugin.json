@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.home-assistant",
   "name": "Home Assistant",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the state of any entity in your smart home, from room temperature to coffee machine.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,7 +15,7 @@
   "categories": ["smart-home"],
   "keywords": ["hass", "smart home", "sensor", "temperature", "light", "energy"],
   "interval": 15,
-  "permissions": { "network": ["{settings.server}"] },
+  "permissions": { "network": ["{settings.server}"], "images": ["cdn.jsdelivr.net"] },
   "variables": [
     { "key": "name", "label": "Name", "example": "Coffee machine" },
     { "key": "value", "label": "State with unit", "example": "93.5 °C" },

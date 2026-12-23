@@ -19,8 +19,8 @@ If you have two presences for the same song, turn off the one of Spotify itself 
 The plugin reads the current song from your system. It does not talk to Spotify.
 
 macOS and Linux pass the cover on. Windows does not, so there the plugin sends title and artist to
-Apple's public iTunes search to find one. Turn off **Look up missing covers** to keep everything on
-your computer.
+Apple's public iTunes search, and to Deezer's if Apple has no cover. Turn off **Look up missing
+covers** to keep everything on your computer.
 
 ## Good to know
 

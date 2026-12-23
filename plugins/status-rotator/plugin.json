@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.status-rotator",
   "name": "Status Rotator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Takes turns showing your own lines and pictures, in order or shuffled.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,6 +15,7 @@
   "categories": ["fun"],
   "keywords": ["quotes", "text", "random", "custom status", "lines", "shuffle"],
   "interval": 30,
+  "permissions": { "images": ["{settings.images}"] },
   "variables": [
     { "key": "line", "label": "Line", "example": "Probably making coffee" },
     { "key": "line2", "label": "Second line", "example": "Ask me about sourdough" },

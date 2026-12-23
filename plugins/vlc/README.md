@@ -34,8 +34,8 @@ interface, open [localhost:8080](http://localhost:8080) in a browser. Leave the 
 ## Privacy
 
 - The password only goes to VLC. It is stored in the keychain of your system.
-- For songs, title and artist go to Apple's public iTunes search to find the cover. Turn off **Look
-  up covers of songs** to prevent that. Videos are never sent.
+- For songs, title and artist go to the public searches of Apple and Deezer to find the cover. Turn
+  off **Look up covers of songs** to prevent that. Videos are never sent.
 - Everyone who sees your presence can read the titles of your files. Add words to **Never show** for
   files that should stay private.
 

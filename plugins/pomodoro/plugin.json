@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.pomodoro",
   "name": "Pomodoro",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A focus timer with short and long breaks, so friends know when you have time.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,6 +15,7 @@
   "categories": ["productivity"],
   "keywords": ["focus", "timer", "break", "study", "work", "tomato"],
   "interval": 15,
+  "permissions": { "images": ["cdn.jsdelivr.net"] },
   "variables": [
     {
       "key": "message",
