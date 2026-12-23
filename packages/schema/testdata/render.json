@@ -1,0 +1,129 @@
+[
+  {
+    "name": "complete song",
+    "template": {
+      "type": "listening",
+      "name": "{player}",
+      "statusDisplay": "details",
+      "details": "{title}",
+      "detailsUrl": "{url}",
+      "state": "{artist}",
+      "largeImage": "{artwork}",
+      "largeText": "{album}",
+      "smallImage": "play",
+      "smallText": "Playing",
+      "buttons": [{ "label": "Listen", "url": "{url}" }],
+      "timestamps": { "mode": "custom", "start": "{start}", "end": "{end}" }
+    },
+    "vars": {
+      "player": "Apple Music",
+      "title": "Nights",
+      "artist": "Frank Ocean",
+      "album": "Blonde",
+      "url": "https://music.example/nights",
+      "artwork": "https://img.example/a.jpg",
+      "start": 1000,
+      "end": 5000
+    },
+    "out": {
+      "type": "listening",
+      "name": "Apple Music",
+      "statusDisplay": "details",
+      "details": "Nights",
+      "detailsUrl": "https://music.example/nights",
+      "state": "Frank Ocean",
+      "largeImage": "https://img.example/a.jpg",
+      "largeText": "Blonde",
+      "smallImage": "play",
+      "smallText": "Playing",
+      "buttons": [{ "label": "Listen", "url": "https://music.example/nights" }],
+      "start": 1000,
+      "end": 5000
+    }
+  },
+  {
+    "name": "links and tooltips without their target are dropped",
+    "template": {
+      "type": "playing",
+      "detailsUrl": "https://a.example",
+      "stateUrl": "https://a.example",
+      "largeUrl": "https://a.example",
+      "smallText": "x tooltip",
+      "smallUrl": "https://a.example"
+    },
+    "out": { "type": "playing", "buttons": [] }
+  },
+  {
+    "name": "only web addresses are links",
+    "template": {
+      "type": "playing",
+      "details": "ab",
+      "detailsUrl": "javascript:alert(1)",
+      "largeImage": "file:///etc/passwd",
+      "buttons": [
+        { "label": "a", "url": "ftp://a.example" },
+        { "label": "ok", "url": "https://a.example/x?y=1" }
+      ]
+    },
+    "out": {
+      "type": "playing",
+      "details": "ab",
+      "buttons": [{ "label": "ok", "url": "https://a.example/x?y=1" }]
+    }
+  },
+  {
+    "name": "buttons need a label",
+    "template": {
+      "type": "playing",
+      "buttons": [{ "label": "{none}", "url": "https://a.example" }]
+    },
+    "out": { "type": "playing", "buttons": [] }
+  },
+  {
+    "name": "single characters are padded",
+    "template": { "type": "watching", "details": "x" },
+    "out": { "type": "watching", "details": "x\u2800", "buttons": [] }
+  },
+  {
+    "name": "button labels are cut",
+    "template": {
+      "type": "playing",
+      "buttons": [
+        { "label": "1234567890123456789012345678901234567890", "url": "https://a.example" }
+      ]
+    },
+    "out": {
+      "type": "playing",
+      "buttons": [{ "label": "1234567890123456789012345678901…", "url": "https://a.example" }]
+    }
+  },
+  {
+    "name": "session timer",
+    "template": { "type": "playing", "timestamps": { "mode": "session" } },
+    "out": { "type": "playing", "buttons": [], "start": 111 }
+  },
+  {
+    "name": "clock timer",
+    "template": { "type": "playing", "timestamps": { "mode": "clock" } },
+    "out": { "type": "playing", "buttons": [], "start": 222 }
+  },
+  {
+    "name": "an end before the start is dropped",
+    "template": {
+      "type": "playing",
+      "timestamps": { "mode": "custom", "start": "5000", "end": "4000" }
+    },
+    "out": { "type": "playing", "buttons": [], "start": 5000 }
+  },
+  {
+    "name": "party needs a sensible size",
+    "template": { "type": "playing", "party": { "size": "{n}", "max": "4" } },
+    "vars": { "n": 2.7 },
+    "out": { "type": "playing", "buttons": [], "party": [2, 4] }
+  },
+  {
+    "name": "party larger than its maximum is dropped",
+    "template": { "type": "playing", "party": { "size": "5", "max": "4" } },
+    "out": { "type": "playing", "buttons": [] }
+  }
+]
