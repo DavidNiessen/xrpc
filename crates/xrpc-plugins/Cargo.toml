@@ -31,7 +31,7 @@ x11rb = { version = "0.13.2", features = ["screensaver"] }
 zbus = { version = "6.8.0", default-features = false, features = ["proxy", "tokio"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = [
+windows = { version = "0.101.0", features = [
   "Foundation",
   "Foundation_Collections",
   "Media_Control",
