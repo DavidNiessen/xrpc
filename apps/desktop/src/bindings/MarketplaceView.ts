@@ -8,4 +8,4 @@ source: string, official: boolean,
 /**
  * Why it could not be loaded.
  */
-error: string | null, content: { id: string, name: string, description: string, homepage: string | null, plugins: Array<import('@xrpc/schema').MarketplaceEntry>, skipped: number } | null, };
+error: string | null, content: { id: string, name: string, description: string, homepage: string | null, plugins: Array<import('@xrpc/schema').MarketplaceEntry>, newer: Array<string>, skipped: number } | null, };

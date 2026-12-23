@@ -281,11 +281,41 @@ fn is_key(key: &str) -> bool {
         && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
+fn this_version() -> Version {
+    Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo checks it")
+}
+
+fn needs_newer(range: &str) -> bool {
+    let Version {
+        major,
+        minor,
+        patch,
+        ..
+    } = this_version();
+    VersionReq::parse(range).is_ok_and(|range| !range.matches(&Version::new(major, minor, patch)))
+}
+
 impl Manifest {
     pub fn parse(bytes: &[u8]) -> Result<Self, ManifestError> {
-        let manifest: Self = serde_json::from_slice(bytes)?;
-        manifest.validate()?;
-        Ok(manifest)
+        Self::read(serde_json::from_slice(bytes)?)
+    }
+
+    /// A manifest for a later version may have parts that this one does not know.
+    /// Then the reason is the version and not the part.
+    pub fn read(value: Value) -> Result<Self, ManifestError> {
+        let needed = value["engines"]["xrpc"].as_str().map(str::to_owned);
+        let read = || {
+            let manifest: Self = serde_json::from_value(value)?;
+            manifest.validate()?;
+            Ok(manifest)
+        };
+        read().map_err(|error| match needed {
+            Some(needed) if needs_newer(&needed) => ManifestError::AppTooOld {
+                needed,
+                current: this_version(),
+            },
+            _ => error,
+        })
     }
 
     pub fn validate(&self) -> Result<(), ManifestError> {

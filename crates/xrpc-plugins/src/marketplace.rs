@@ -9,7 +9,7 @@ use url::Url;
 
 use crate::{
     http::{HttpClient, HttpError},
-    manifest::{Manifest, is_plugin_id},
+    manifest::{Manifest, ManifestError, is_plugin_id},
     package::{MANIFEST_FILE, MAX_PACKED, Package, PackageError},
 };
 
@@ -192,7 +192,9 @@ pub struct Marketplace {
     pub description: String,
     pub homepage: Option<String>,
     pub plugins: Vec<MarketplaceEntry>,
-    /// Entries that this version of the app cannot read.
+    /// Names of the plugins that need a later version of the app to be read.
+    pub newer: Vec<String>,
+    /// Faulty entries.
     pub skipped: usize,
 }
 
@@ -220,15 +222,26 @@ impl Marketplace {
         if !is_plugin_id(&raw.id) || raw.name.trim().is_empty() {
             return Err(index("id or name is invalid".into()));
         }
-        let total = raw.plugins.len();
         let mut plugins: Vec<MarketplaceEntry> = Vec::new();
+        let mut newer = Vec::new();
+        let mut skipped = 0;
         for entry in raw.plugins {
+            let name = short_name(&entry["manifest"]);
             match read_entry(entry, base) {
                 Ok(entry) if !plugins.iter().any(|p| p.manifest.id == entry.manifest.id) => {
                     plugins.push(entry);
                 }
-                Ok(entry) => tracing::warn!(id = entry.manifest.id, "duplicate plugin"),
-                Err(error) => tracing::warn!(%error, marketplace = raw.id, "skipped a plugin"),
+                Ok(entry) => {
+                    tracing::warn!(id = entry.manifest.id, "duplicate plugin");
+                    skipped += 1;
+                }
+                Err(EntryError::Manifest(ManifestError::AppTooOld { .. })) if name.is_some() => {
+                    newer.extend(name);
+                }
+                Err(error) => {
+                    tracing::warn!(%error, marketplace = raw.id, "skipped a plugin");
+                    skipped += 1;
+                }
             }
         }
         Ok(Self {
@@ -236,8 +249,9 @@ impl Marketplace {
             name: raw.name.chars().take(60).collect(),
             description: raw.description.chars().take(300).collect(),
             homepage: raw.homepage.filter(|url| url.starts_with("https://")),
-            skipped: total - plugins.len(),
             plugins,
+            newer,
+            skipped,
         })
     }
 
@@ -252,23 +266,35 @@ impl Marketplace {
     }
 }
 
-fn read_entry(mut entry: Value, base: &Url) -> Result<MarketplaceEntry, String> {
+#[derive(Debug, thiserror::Error)]
+enum EntryError {
+    #[error(transparent)]
+    Manifest(#[from] ManifestError),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+    #[error("{0} is not an https address")]
+    Address(&'static str),
+}
+
+/// For a manifest that cannot be read as a whole.
+fn short_name(manifest: &Value) -> Option<String> {
+    let name = manifest["name"].as_str()?.trim();
+    (!name.is_empty()).then(|| name.chars().take(40).collect())
+}
+
+fn read_entry(mut entry: Value, base: &Url) -> Result<MarketplaceEntry, EntryError> {
+    // First, because it is what tells whether a later version could read the entry.
+    Manifest::read(entry["manifest"].clone())?;
     for key in ["download", "icon", "readme"] {
         if let Some(path) = entry[key].as_str() {
-            let url = base.join(path).map_err(|error| error.to_string())?;
+            let url = base.join(path).map_err(|_| EntryError::Address(key))?;
             if url.scheme() != "https" {
-                return Err(format!("{key} is not an https address"));
+                return Err(EntryError::Address(key));
             }
             entry[key] = url.to_string().into();
         }
     }
-    let entry: MarketplaceEntry =
-        serde_json::from_value(entry).map_err(|error| error.to_string())?;
-    entry
-        .manifest
-        .validate()
-        .map_err(|error| error.to_string())?;
-    Ok(entry)
+    Ok(serde_json::from_value(entry)?)
 }
 
 impl MarketplaceEntry {
@@ -486,10 +512,14 @@ mod tests {
             http["download"] = json!("http://m.example/x");
             let mut future = good.clone();
             future["manifest"]["permissions"] = json!({ "camera": true });
-            index["plugins"] = json!([http, future, 5, good.clone(), good]);
+            let mut newer = future.clone();
+            newer["manifest"]["engines"]["xrpc"] = json!(">=99.0.0");
+            newer["manifest"]["name"] = json!("Camera");
+            index["plugins"] = json!([http, future, newer, 5, good.clone(), good]);
         });
         let marketplace = Marketplace::parse(&bytes, &base).unwrap();
         assert_eq!((marketplace.plugins.len(), marketplace.skipped), (1, 4));
+        assert_eq!(marketplace.newer, ["Camera"]);
         assert!(
             Marketplace::parse(&index(|index| index["schemaVersion"] = json!(2)), &base).is_err()
         );

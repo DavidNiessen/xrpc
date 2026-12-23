@@ -284,6 +284,7 @@ export function createDemo(): Backend {
       name: "Official",
       description: "Reviewed plugins from the xrpc repository.",
       homepage: SITE,
+      newer: query.has("newer") ? ["Aurora"] : [],
       skipped: 0,
       plugins: known.map(
         ({ manifest, icon }): MarketplaceEntry => ({
@@ -436,6 +437,7 @@ export function createDemo(): Backend {
           description: "",
           homepage: null,
           plugins: [],
+          newer: [],
           skipped: 0,
         },
       };

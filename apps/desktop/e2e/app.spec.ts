@@ -54,6 +54,13 @@ test("a plugin is installed only after its permissions were seen", async ({ page
   await expect(page.getByRole("main")).toContainText("Weather");
 });
 
+test("a plugin for a later version is not missing without a word", async ({ page }) => {
+  await page.goto("?newer#/marketplace");
+  await expect(page.getByRole("main")).toContainText("Aurora needs a newer version of xrpc.");
+  await page.getByRole("button", { name: "Look for updates" }).click();
+  await expect(page).toHaveURL(/#\/settings/);
+});
+
 test("the palette goes anywhere without the mouse", async ({ page }) => {
   await page.goto("?#/now");
   await expect(page.getByRole("heading", { name: "On air" })).toBeVisible();
