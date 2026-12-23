@@ -396,8 +396,13 @@ impl Manifest {
         let needed = VersionReq::parse(&self.engines.xrpc)
             .map_err(|error| ManifestError::Invalid(error.to_string()))?;
         // A pre-release counts as the version it leads to.
-        let release = Version::new(app.major, app.minor, app.patch);
-        if !needed.matches(&release) {
+        let mut versions = vec![Version::new(app.major, app.minor, app.patch)];
+        // A build between two releases may have what the next one brings.
+        if !app.build.is_empty() {
+            versions.push(Version::new(app.major, app.minor + 1, 0));
+            versions.push(Version::new(app.major + 1, 0, 0));
+        }
+        if !versions.iter().any(|version| needed.matches(version)) {
             return Err(ManifestError::AppTooOld {
                 needed: self.engines.xrpc.clone(),
                 current: app.clone(),
@@ -574,6 +579,11 @@ pub(crate) mod tests {
                 .is_ok()
         );
         assert!(manifest.check_compatible(&Version::new(0, 0, 9)).is_err());
+        assert!(
+            manifest
+                .check_compatible(&"0.0.9+3cda051".parse().unwrap())
+                .is_ok()
+        );
         let foreign = parse(|m| m["platforms"] = json!(["beos"])).unwrap();
         assert!(matches!(
             foreign.check_compatible(&Version::new(1, 0, 0)),

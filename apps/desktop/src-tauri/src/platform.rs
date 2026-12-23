@@ -1,5 +1,6 @@
 //! What the title bar has to know about the system.
 
+use semver::{BuildMetadata, Version};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
@@ -79,13 +80,20 @@ async fn button_layout() -> Option<String> {
         .filter(|layout| layout.contains("close"))
 }
 
+/// The version with the build behind a plus sign, unless it is a release.
+pub fn version(app: &AppHandle) -> Version {
+    let mut version = app.package_info().version.clone();
+    version.build = BuildMetadata::new(env!("XRPC_BUILD_ID")).unwrap_or_default();
+    version
+}
+
 impl Platform {
     pub fn detect(app: &AppHandle) -> Self {
         #[cfg_attr(windows, allow(unused_mut))]
         let mut platform = Self {
             os: std::env::consts::OS,
             arch: std::env::consts::ARCH,
-            version: app.package_info().version.to_string(),
+            version: version(app).to_string(),
             desktop: None,
             left: Vec::new(),
             right: vec![

@@ -84,7 +84,7 @@ fn setup(tauri: &mut TauriApp) -> Result<(), Box<dyn std::error::Error>> {
     let handle = tauri.handle().clone();
     log::info!(
         "xrpc {} on {} {}",
-        tauri.package_info().version,
+        platform::version(&handle),
         std::env::consts::OS,
         std::env::consts::ARCH,
     );
@@ -93,7 +93,7 @@ fn setup(tauri: &mut TauriApp) -> Result<(), Box<dyn std::error::Error>> {
     let options = AppOptions {
         secrets: Arc::new(KeychainStore::open(folder.join("secrets.json"))),
         folder,
-        version: tauri.package_info().version.clone(),
+        version: platform::version(&handle),
         environment: Arc::new(DesktopEnvironment::default()),
         endpoints: Endpoints::default(),
     };

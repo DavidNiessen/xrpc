@@ -59,10 +59,21 @@ pub enum AppEvent {
 pub struct AppOptions {
     /// Folder for settings and plugins.
     pub folder: PathBuf,
+    /// With the id of the build, if this is not a release.
     pub version: Version,
     pub environment: Arc<dyn Environment>,
     pub secrets: Arc<dyn SecretStore>,
     pub endpoints: Endpoints,
+}
+
+impl AppOptions {
+    /// What others see.
+    pub(crate) fn release(&self) -> Version {
+        Version {
+            build: semver::BuildMetadata::EMPTY,
+            ..self.version.clone()
+        }
+    }
 }
 
 pub(crate) struct State {
@@ -111,7 +122,7 @@ impl App {
         options: AppOptions,
         web: impl FnOnce(HttpClient) -> Web,
     ) -> Result<Self, AppError> {
-        let http = HttpClient::new(&format!("xrpc/{}", options.version))
+        let http = HttpClient::new(&format!("xrpc/{}", options.release()))
             .map_err(|error| AppError::Invalid(error.to_string()))?;
         let config_file = options.folder.join("config.json");
         let mut config = Config::load(&config_file);
@@ -241,7 +252,7 @@ impl App {
                 http: self.inner.http.clone(),
                 environment: Arc::clone(&options.environment),
                 storage: Arc::clone(&plugin.storage),
-                app_version: options.version.to_string(),
+                app_version: options.release().to_string(),
             };
             let (app, run, id) = (Arc::downgrade(&self.inner), state.runs, id.clone());
             plugin.running = Some(Plugin::start(
