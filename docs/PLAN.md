@@ -196,14 +196,14 @@ Each plugin runs in its own QuickJS engine inside the Rust process, away from
 the webview. It has no file system, process, module loader or network of its
 own. Everything arrives through the `ctx` argument.
 
-| Permission            | Grants                                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `network: string[]`   | HTTPS to the listed hosts. `*.example.com` matches subdomains. `{settings.server}` allows the host the user typed into that setting, including a local one over HTTP |
-| `media`               | Title, artist, position and player of the current media session                                                                                                      |
-| `processes: string[]` | Whether the listed executables are running. `"*"` lists all names                                                                                                    |
-| `activeWindow`        | Title and application of the focused window                                                                                                                          |
-| `system`              | CPU, memory, battery, uptime, OS                                                                                                                                     |
-| `accessibility: string[]` | Texts and controls in the window of a program from a closed list in the app, read through UI Automation or AXUIElement. Read only |
+| Permission                | Grants                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `network: string[]`       | HTTPS to the listed hosts. `*.example.com` matches subdomains. `{settings.server}` allows the host the user typed into that setting, including a local one over HTTP |
+| `media`                   | Title, artist, position and player of the current media session                                                                                                      |
+| `processes: string[]`     | Whether the listed executables are running. `"*"` lists all names                                                                                                    |
+| `activeWindow`            | Title and application of the focused window                                                                                                                          |
+| `system`                  | CPU, memory, battery, uptime, OS                                                                                                                                     |
+| `accessibility: string[]` | Texts and controls in the window of a program from a closed list in the app, read through UI Automation or AXUIElement. Read only                                    |
 
 Rules enforced by the host:
 

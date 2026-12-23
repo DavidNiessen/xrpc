@@ -10,7 +10,7 @@ export interface Permission {
 
 /** Takes the permissions of a manifest apart, so that each can have a switch. */
 export function splitPermissions(all: PluginPermissions): Permission[] {
-  const hosts = (["network", "images", "accessibility"] as const).flatMap((kind) =>
+  const hosts = (["accessibility", "network", "images"] as const).flatMap((kind) =>
     (all[kind] ?? []).map(
       (host): Permission => ({
         key: `${kind}:${host}`,

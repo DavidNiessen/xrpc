@@ -27,6 +27,13 @@ export function explainPermissions({
     const key = /^\{settings\.(.+)\}$/.exec(host)?.[1];
     return settings.find((setting) => setting.key === key);
   };
+  // First, because it reaches furthest.
+  for (const app of permissions.accessibility ?? []) {
+    list.push({
+      title: `Read the window of ${readableAppNames[app]}`,
+      text: "Texts and controls in its main window, the way a screen reader does. Lists and password fields are left out, and nothing can be pressed or changed.",
+    });
+  }
   for (const host of permissions.network ?? []) {
     const setting = find(host);
     if (!setting) {
@@ -86,12 +93,6 @@ export function explainPermissions({
     list.push({
       title: "Read system figures",
       text: "Processor, memory, battery, uptime and the name of the operating system.",
-    });
-  }
-  for (const app of permissions.accessibility ?? []) {
-    list.push({
-      title: `Read the window of ${readableAppNames[app]}`,
-      text: "Texts and controls in its main window, the way a screen reader does. Lists and password fields are left out, and nothing can be pressed or changed.",
     });
   }
   return list;
