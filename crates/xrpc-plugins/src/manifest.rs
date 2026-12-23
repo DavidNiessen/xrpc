@@ -72,6 +72,28 @@ impl Permissions {
             && self.system <= granted.system
     }
 
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// What is in here but not in `other`.
+    pub fn without(&self, other: &Self) -> Self {
+        let processes = match (&self.processes, &other.processes) {
+            (_, Some(ProcessAccess::All(_))) => None,
+            (Some(ProcessAccess::Listed(a)), Some(ProcessAccess::Listed(b))) => Some(a - b)
+                .filter(|rest| !rest.is_empty())
+                .map(ProcessAccess::Listed),
+            (own, _) => own.clone(),
+        };
+        Self {
+            network: &self.network - &other.network,
+            media: self.media && !other.media,
+            processes,
+            active_window: self.active_window && !other.active_window,
+            system: self.system && !other.system,
+        }
+    }
+
     /// The part of these permissions that the user has granted.
     pub fn intersect(&self, granted: &Self) -> Self {
         let processes = match (&self.processes, &granted.processes) {

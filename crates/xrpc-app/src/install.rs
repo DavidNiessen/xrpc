@@ -1,0 +1,448 @@
+//! Getting plugins: always in two steps, so that the user decides about exactly
+//! the package that is then installed.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+use url::Url;
+use xrpc_plugins::{
+    HttpClient, Manifest, Marketplace, Package, Permissions,
+    http::HttpError,
+    marketplace::{Fetch, OFFICIAL_INDEX, SourceSpec, download_plugin},
+    package::{MAX_PACKED, PackageError},
+};
+
+use crate::{
+    app::{App, AppError, State, lock},
+    config::{PluginEntry, PluginSource, plugin_source},
+    plugins::{Installed, data_url},
+    view::{MarketplaceView, UpdateView},
+};
+
+/// The web, or what a test puts in its place.
+pub enum Web {
+    Http(HttpClient),
+    #[cfg(test)]
+    Fake(std::sync::Mutex<std::collections::BTreeMap<String, Vec<u8>>>),
+}
+
+impl Fetch for Web {
+    async fn fetch(&self, url: &Url, limit: usize) -> Result<Vec<u8>, HttpError> {
+        match self {
+            Self::Http(client) => client.fetch(url, limit).await,
+            #[cfg(test)]
+            Self::Fake(pages) => {
+                lock(pages)
+                    .get(url.as_str())
+                    .cloned()
+                    .ok_or_else(|| HttpError::Status {
+                        host: "test".into(),
+                        status: 404,
+                    })
+            }
+        }
+    }
+}
+
+pub struct Pending {
+    package: Package,
+    source: PluginSource,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[ts(export)]
+pub enum InstallRequest {
+    Marketplace {
+        /// Empty for the official one.
+        source: String,
+        id: String,
+    },
+    /// `owner/repo` or an address
+    Direct {
+        source: String,
+    },
+    File {
+        path: PathBuf,
+    },
+    Folder {
+        path: PathBuf,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InstallPreview {
+    /// Proves which package the user has seen.
+    pub token: String,
+    #[ts(type = "import('@xrpc/schema').PluginManifest")]
+    pub manifest: Manifest,
+    pub icon: Option<String>,
+    pub readme: Option<String>,
+    pub source: PluginSource,
+    /// Version that is replaced.
+    pub installed: Option<String>,
+    /// Permissions that the installed version did not have.
+    #[ts(type = "import('@xrpc/schema').PluginPermissions")]
+    pub asks_for: Permissions,
+}
+
+fn official() -> Result<SourceSpec, AppError> {
+    Ok(SourceSpec::parse(OFFICIAL_INDEX)?)
+}
+
+fn spec(source: &str) -> Result<SourceSpec, AppError> {
+    if source.is_empty() {
+        official()
+    } else {
+        Ok(SourceSpec::parse(source)?)
+    }
+}
+
+impl App {
+    /// All marketplaces, from memory unless `refresh` is set.
+    pub async fn marketplaces(&self, refresh: bool) -> Vec<MarketplaceView> {
+        let (sources, show_official) = {
+            let state = lock(&self.inner.state);
+            (
+                state.config.marketplaces.clone(),
+                state.config.settings.show_official,
+            )
+        };
+        let mut markets = self.inner.markets.lock().await;
+        let known = if refresh { None } else { markets.take() }.unwrap_or_default();
+        let mut views = Vec::new();
+        for source in std::iter::once(String::new()).chain(sources) {
+            let kept = known
+                .iter()
+                .find(|view| view.source == source && view.error.is_none());
+            views.push(match kept {
+                Some(view) => view.clone(),
+                None => self.load_marketplace(&source).await,
+            });
+        }
+        *markets = Some(views.clone());
+        views.retain(|view| show_official || !view.official);
+        views
+    }
+
+    async fn load_marketplace(&self, source: &str) -> MarketplaceView {
+        let result = match spec(source) {
+            Ok(spec) => Marketplace::load(&spec, &self.inner.web)
+                .await
+                .map_err(AppError::from),
+            Err(error) => Err(error),
+        };
+        let (content, error) = match result {
+            Ok(content) => (Some(content), None),
+            Err(error) => (None, Some(error.to_string())),
+        };
+        MarketplaceView {
+            source: source.into(),
+            official: source.is_empty(),
+            error,
+            content,
+        }
+    }
+
+    /// Adds a marketplace only if it can be read.
+    pub async fn add_marketplace(&self, input: &str) -> Result<MarketplaceView, AppError> {
+        let spec = SourceSpec::parse(input)?;
+        if spec == official()? {
+            return Err(AppError::Invalid("This is the official marketplace".into()));
+        }
+        let view = self.load_marketplace(&spec.to_string()).await;
+        if let Some(error) = view.error {
+            return Err(AppError::Invalid(error));
+        }
+        self.add_marketplace_source(&spec)?;
+        if let Some(markets) = &mut *self.inner.markets.lock().await {
+            markets.retain(|market| market.source != view.source);
+            markets.push(view.clone());
+        }
+        Ok(view)
+    }
+
+    async fn marketplace(&self, source: &str) -> Result<Marketplace, AppError> {
+        let views = self.marketplaces(false).await;
+        let known = views.into_iter().find(|view| view.source == source);
+        let view = match known {
+            Some(view) if view.error.is_none() => view,
+            _ => self.load_marketplace(source).await,
+        };
+        view.content
+            .ok_or_else(|| AppError::Invalid(view.error.unwrap_or_default()))
+    }
+
+    pub async fn marketplace_readme(
+        &self,
+        source: &str,
+        id: &str,
+    ) -> Result<Option<String>, AppError> {
+        let marketplace = self.marketplace(source).await?;
+        let entry = marketplace
+            .entry(id)
+            .ok_or_else(|| AppError::NotFound(id.into()))?;
+        Ok(entry.readme(&self.inner.web).await?)
+    }
+
+    async fn obtain(&self, request: InstallRequest) -> Result<(Package, PluginSource), AppError> {
+        Ok(match request {
+            InstallRequest::Marketplace { source, id } => {
+                let marketplace = self.marketplace(&source).await?;
+                let entry = marketplace
+                    .entry(&id)
+                    .ok_or_else(|| AppError::NotFound(id.clone()))?;
+                (
+                    entry.download(&self.inner.web).await?,
+                    PluginSource::Marketplace { source },
+                )
+            }
+            InstallRequest::Direct { source } => {
+                let spec = SourceSpec::parse(&source)?;
+                let package = download_plugin(&spec, &self.inner.web).await?;
+                (
+                    package,
+                    PluginSource::Direct {
+                        source: spec.to_string(),
+                    },
+                )
+            }
+            InstallRequest::File { path } => {
+                let size = std::fs::metadata(&path).map_err(PackageError::Io)?.len();
+                if size > MAX_PACKED as u64 {
+                    return Err(PackageError::TooLarge.into());
+                }
+                let bytes = std::fs::read(path).map_err(PackageError::Io)?;
+                (Package::from_zip(&bytes)?, PluginSource::File)
+            }
+            InstallRequest::Folder { path } => {
+                (Package::from_dir(&path)?, PluginSource::Folder { path })
+            }
+        })
+    }
+
+    /// Gets the package and tells what it is and what it wants.
+    pub async fn prepare_install(
+        &self,
+        request: InstallRequest,
+    ) -> Result<InstallPreview, AppError> {
+        let (package, source) = self.obtain(request).await?;
+        package
+            .manifest
+            .check_compatible(&self.inner.options.version)
+            .map_err(PackageError::from)?;
+        let state = lock(&self.inner.state);
+        let here = state.installed.get(&package.manifest.id);
+        let before = here
+            .map(|plugin| plugin.manifest.permissions.clone())
+            .unwrap_or_default();
+        let preview = InstallPreview {
+            token: uuid::Uuid::new_v4().to_string(),
+            icon: data_url(&package.manifest.icon, package.icon()),
+            readme: package.readme(),
+            source: source.clone(),
+            installed: here.map(|plugin| plugin.manifest.version.to_string()),
+            asks_for: package.manifest.permissions.without(&before),
+            manifest: package.manifest.clone(),
+        };
+        drop(state);
+        let mut pending = lock(&self.inner.pending);
+        // Only one dialog can be open, so older packages are of no use.
+        pending.clear();
+        pending.insert(preview.token.clone(), Pending { package, source });
+        Ok(preview)
+    }
+
+    pub fn cancel_install(&self, token: &str) {
+        lock(&self.inner.pending).remove(token);
+    }
+
+    /// Installs what [`Self::prepare_install`] returned. The user may have left
+    /// out some of the permissions.
+    pub fn confirm_install(&self, token: &str, granted: &Permissions) -> Result<String, AppError> {
+        let Pending { package, source } = lock(&self.inner.pending)
+            .remove(token)
+            .ok_or_else(|| AppError::Invalid("Please start the installation again".into()))?;
+        let id = package.manifest.id.clone();
+        self.change(|state| self.put(state, &package, source, granted))?;
+        Ok(id)
+    }
+
+    fn put(
+        &self,
+        state: &mut State,
+        package: &Package,
+        source: PluginSource,
+        granted: &Permissions,
+    ) -> Result<(), AppError> {
+        let folder = &self.inner.options.folder;
+        let manifest = &package.manifest;
+        if !matches!(source, PluginSource::Folder { .. }) {
+            package.install_to(&folder.join("plugins").join(&manifest.id))?;
+        }
+        let mut plugin = Installed::new(package, &folder.join("data"));
+        if let Some(before) = state.installed.remove(&manifest.id) {
+            plugin.log = before.log;
+        }
+        state.installed.insert(manifest.id.clone(), plugin);
+
+        let granted = manifest.permissions.intersect(granted);
+        match state.config.plugins.get_mut(&manifest.id) {
+            Some(entry) => {
+                entry.name.clone_from(&manifest.name);
+                (entry.source, entry.granted) = (source, granted);
+            }
+            None => {
+                let entry = PluginEntry {
+                    name: manifest.name.clone(),
+                    source,
+                    enabled: true,
+                    granted,
+                    settings: Default::default(),
+                    template: Default::default(),
+                    conditions: Default::default(),
+                };
+                state.config.plugins.insert(manifest.id.clone(), entry);
+                // What was just installed should be seen, so it comes first.
+                state.config.order.insert(0, plugin_source(&manifest.id));
+            }
+        }
+        Ok(())
+    }
+
+    /// Looks for new versions. Installs those that want nothing new, if the user
+    /// allows it, and marks the others.
+    pub async fn check_plugin_updates(&self) {
+        let (installed, automatic) = {
+            let state = lock(&self.inner.state);
+            let list: Vec<_> = state
+                .config
+                .plugins
+                .iter()
+                .filter_map(|(id, entry)| {
+                    let manifest = state.installed.get(id)?.manifest.clone();
+                    Some((id.clone(), entry.source.clone(), manifest))
+                })
+                .collect();
+            (list, state.config.settings.update_plugins)
+        };
+        if installed
+            .iter()
+            .any(|(_, source, _)| matches!(source, PluginSource::Marketplace { .. }))
+        {
+            self.marketplaces(true).await;
+        }
+        for (id, source, current) in installed {
+            if let Err(error) = self.check_plugin(&id, source, &current, automatic).await {
+                tracing::warn!(id, %error, "could not check a plugin for updates");
+            }
+        }
+    }
+
+    async fn check_plugin(
+        &self,
+        id: &str,
+        source: PluginSource,
+        current: &Manifest,
+        automatic: bool,
+    ) -> Result<(), AppError> {
+        let (manifest, package) = match &source {
+            PluginSource::Marketplace { source } => {
+                let marketplace = self.marketplace(source).await?;
+                let Some(entry) = marketplace.entry(id) else {
+                    return Ok(());
+                };
+                (entry.manifest.clone(), None)
+            }
+            PluginSource::Direct { source } => {
+                let package = download_plugin(&SourceSpec::parse(source)?, &self.inner.web).await?;
+                (package.manifest.clone(), Some(package))
+            }
+            PluginSource::File | PluginSource::Folder { .. } => return Ok(()),
+        };
+        let newer = manifest.id == id
+            && manifest.version > current.version
+            && manifest
+                .check_compatible(&self.inner.options.version)
+                .is_ok();
+        if !newer {
+            return self.mark_update(id, None);
+        }
+        let asks_for = manifest.permissions.without(&current.permissions);
+        if !automatic || !asks_for.is_empty() {
+            let asks_for = Some(asks_for).filter(|permissions| !permissions.is_empty());
+            return self.mark_update(
+                id,
+                Some(UpdateView {
+                    version: manifest.version,
+                    asks_for,
+                }),
+            );
+        }
+        let package = match package {
+            Some(package) => package,
+            None => {
+                let request = InstallRequest::Marketplace {
+                    source: match &source {
+                        PluginSource::Marketplace { source } => source.clone(),
+                        _ => String::new(),
+                    },
+                    id: id.into(),
+                };
+                self.obtain(request).await?.0
+            }
+        };
+        self.change(|state| {
+            let Some(entry) = state.config.plugins.get(id) else {
+                return Ok(());
+            };
+            // What the user took away stays away.
+            let revoked = current.permissions.without(&entry.granted);
+            let granted = package.manifest.permissions.without(&revoked);
+            self.put(state, &package, source, &granted)
+        })
+    }
+
+    fn mark_update(&self, id: &str, update: Option<UpdateView>) -> Result<(), AppError> {
+        let unchanged = lock(&self.inner.state)
+            .installed
+            .get(id)
+            .is_none_or(|plugin| plugin.update == update);
+        if unchanged {
+            return Ok(());
+        }
+        self.change(|state| {
+            if let Some(plugin) = state.installed.get_mut(id) {
+                plugin.update = update;
+            }
+            Ok(())
+        })
+    }
+
+    /// The request that gets the newest version of an installed plugin, or the
+    /// missing files of one from a backup.
+    pub fn update_request(&self, id: &str) -> Result<InstallRequest, AppError> {
+        let state = lock(&self.inner.state);
+        let entry = state
+            .config
+            .plugins
+            .get(id)
+            .ok_or_else(|| AppError::NotFound(id.into()))?;
+        match &entry.source {
+            PluginSource::Marketplace { source } => Ok(InstallRequest::Marketplace {
+                source: source.clone(),
+                id: id.into(),
+            }),
+            PluginSource::Direct { source } => Ok(InstallRequest::Direct {
+                source: source.clone(),
+            }),
+            PluginSource::Folder { path } => Ok(InstallRequest::Folder { path: path.clone() }),
+            PluginSource::File => Err(AppError::Invalid(
+                "This plugin came from a file. Please choose it again".into(),
+            )),
+        }
+    }
+}
