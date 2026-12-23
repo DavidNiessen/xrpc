@@ -9,6 +9,7 @@ import {
   Group,
   NumberInput,
   Row,
+  SecretField,
   Select,
   Slider,
   SwitchRow,
@@ -67,8 +68,7 @@ function Setting({
       );
     case "secret":
       return (
-        <TextField
-          type="password"
+        <SecretField
           label={name}
           hint={
             <>
@@ -83,8 +83,7 @@ function Setting({
             ) : undefined
           }
           placeholder={saved ? "••••••••••••" : setting.placeholder}
-          value=""
-          onChange={(next) => next && onChange(next)}
+          onChange={onChange}
         />
       );
     case "number":

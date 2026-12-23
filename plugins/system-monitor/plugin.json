@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.system-monitor",
   "name": "System Monitor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows processor load, memory, battery and uptime of your computer.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,7 +15,7 @@
   "categories": ["system"],
   "keywords": ["cpu", "processor", "ram", "memory", "battery", "uptime", "load"],
   "interval": 10,
-  "permissions": { "system": true },
+  "permissions": { "images": ["cdn.jsdelivr.net"], "system": true },
   "variables": [
     {
       "key": "line1",

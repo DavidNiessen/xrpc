@@ -154,7 +154,7 @@ pub struct MarketplaceView {
     /// Why it could not be loaded.
     pub error: Option<String>,
     #[ts(
-        type = "{ id: string, name: string, description: string, homepage: string | null, plugins: Array<import('@xrpc/schema').MarketplaceEntry>, skipped: number } | null"
+        type = "{ id: string, name: string, description: string, homepage: string | null, plugins: Array<import('@xrpc/schema').MarketplaceEntry>, newer: Array<string>, skipped: number } | null"
     )]
     pub content: Option<xrpc_plugins::Marketplace>,
 }

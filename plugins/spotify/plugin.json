@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.spotify",
   "name": "Spotify",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the song you are playing in the Spotify app, with cover, links and progress.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -16,7 +16,11 @@
   "categories": ["music"],
   "keywords": ["song", "album", "podcast", "cover"],
   "interval": 5,
-  "permissions": { "network": ["itunes.apple.com"], "media": true },
+  "permissions": {
+    "network": ["itunes.apple.com", "api.deezer.com"],
+    "images": ["*.mzstatic.com", "*.dzcdn.net", "*.scdn.co"],
+    "media": true
+  },
   "variables": [
     { "key": "title", "label": "Song title", "example": "Midnight City" },
     { "key": "artist", "label": "Artist", "example": "M83" },
@@ -83,7 +87,7 @@
       "key": "lookup",
       "type": "toggle",
       "label": "Look up missing covers",
-      "description": "Windows does not pass covers on. For those, title and artist go to Apple's public search.",
+      "description": "Windows does not pass covers on. For those, title and artist go to the public searches of Apple and Deezer.",
       "default": true
     }
   ],

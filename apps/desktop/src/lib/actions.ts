@@ -1,10 +1,11 @@
 /** Things that several places offer: pages, the command palette, the tray. */
+import { normalizeTheme, type Theme } from "@xrpc/tokens";
 import type { InstallPreview } from "~/bindings/InstallPreview";
 import type { InstallRequest } from "~/bindings/InstallRequest";
 import type { Presence } from "~/bindings/Presence";
 import { call } from "./backend";
 import { go } from "./route";
-import { attempt, get, set, toast } from "./store";
+import { attempt, type Backup, get, set, toast } from "./store";
 import { adoptTheme, revealTheme, useTheme } from "./theme";
 
 /** Runs something that ends in a package and opens its review. */
@@ -78,9 +79,27 @@ export function exportTheme() {
   );
 }
 
+/** The style sheet in a theme from a file, unless it is the one in use. */
+export function foreignCss(theme: unknown): string {
+  const { customCss } = normalizeTheme(theme);
+  return customCss.trim() && customCss !== useTheme.getState().theme.customCss ? customCss : "";
+}
+
+/** A style sheet can restyle everything, warnings included, so it never comes in unnoticed. */
+export async function applyTheme(theme: Theme, withCss: boolean) {
+  set({ theme: null });
+  const before = useTheme.getState().theme;
+  adoptTheme(withCss ? theme : { ...theme, customCss: before.customCss });
+  await attempt(call("set_theme", { theme: useTheme.getState().theme }));
+  toast("The new theme is on", {
+    kind: "success",
+    action: { label: "Undo", run: () => revealTheme(before) },
+  });
+}
+
 /** Finds out what a file is by itself, so that one button and one drop take everything. */
 export async function importText(text: string) {
-  let content: { kind?: unknown; theme?: unknown } | null = null;
+  let content: ({ kind?: unknown; theme?: unknown } & Backup) | null = null;
   try {
     content = JSON.parse(text);
   } catch {}
@@ -94,17 +113,13 @@ export async function importText(text: string) {
       break;
     }
     case "xrpc-theme": {
-      const before = useTheme.getState().theme;
-      adoptTheme(content.theme);
-      await attempt(call("set_theme", { theme: useTheme.getState().theme }));
-      toast("The new theme is on", {
-        kind: "success",
-        action: { label: "Undo", run: () => revealTheme(before) },
-      });
+      const theme = normalizeTheme(content.theme);
+      if (foreignCss(theme)) set({ theme });
+      else await applyTheme(theme, true);
       break;
     }
     case "xrpc-backup":
-      set({ backup: text });
+      set({ backup: content });
       break;
     default:
       toast("This is not a file of xrpc", { kind: "error" });
@@ -116,8 +131,12 @@ export async function importFile() {
   if (text) await importText(text);
 }
 
-export async function restoreBackup(text: string) {
+export async function restoreBackup(backup: Backup, withCss: boolean) {
   set({ backup: null });
+  const { customCss } = useTheme.getState().theme;
+  const config = { ...backup.config };
+  if (!withCss) config.theme = { ...normalizeTheme(config.theme), customCss };
+  const text = JSON.stringify({ ...backup, config });
   try {
     await call("import_backup", { text });
   } catch (error) {

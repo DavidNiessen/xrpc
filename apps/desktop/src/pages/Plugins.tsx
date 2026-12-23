@@ -1,7 +1,7 @@
 import "./split.css";
 import "./plugins.css";
 import { Tabs } from "@base-ui/react/tabs";
-import { explainPermissions, type PluginManifest } from "@xrpc/schema";
+import { explainPermissions, limitImages, type PluginManifest } from "@xrpc/schema";
 import {
   ArrowLeft,
   CloudDownload,
@@ -22,7 +22,7 @@ import { PresenceEditor } from "~/editor/PresenceEditor";
 import { builtinValues, pluginValues } from "~/editor/values";
 import { reviewUpdate } from "~/lib/actions";
 import { backend, call } from "~/lib/backend";
-import { splitPermissions } from "~/lib/permissions";
+import { splitPermissions, withValues } from "~/lib/permissions";
 import { go, href, useRoute } from "~/lib/route";
 import { describeState, pluginSource } from "~/lib/sources";
 import { attempt, toast, useStore } from "~/lib/store";
@@ -73,6 +73,12 @@ function Template({ plugin, view }: { plugin: Installed; view: SourceView | unde
         onChange={setTemplate}
         variables={variables}
         values={[...values, ...builtinValues(builtins)]}
+        // Examples come from the manifest and say nothing about the user.
+        limit={
+          live
+            ? (presence) => limitImages(presence, plugin.granted, plugin.settings, template)
+            : undefined
+        }
         note={
           live
             ? "With what the plugin reports right now."
@@ -86,13 +92,14 @@ function Template({ plugin, view }: { plugin: Installed; view: SourceView | unde
 function PermissionList({ plugin }: { plugin: Installed }) {
   const parts = splitPermissions(plugin.manifest.permissions);
   const granted = new Set(splitPermissions(plugin.granted).map(({ key }) => key));
+  const settings = withValues(plugin.manifest.settings, plugin.settings);
   if (!parts.length) {
     return <p className="muted">This plugin wants nothing. It only sees its own settings.</p>;
   }
   return (
     <div>
       {parts.map(({ key, permissions, add, remove }) => {
-        const [words] = explainPermissions({ permissions, settings: plugin.manifest.settings });
+        const [words] = explainPermissions({ permissions, settings });
         return (
           <SwitchRow
             key={key}

@@ -84,6 +84,17 @@ impl RenderedPresence {
     }
 }
 
+impl RenderedPresence {
+    /// Takes a picture out, with everything that would stand next to it.
+    pub fn remove_large_image(&mut self) {
+        (self.large_image, self.large_url) = (None, None);
+    }
+
+    pub fn remove_small_image(&mut self) {
+        (self.small_image, self.small_text, self.small_url) = (None, None, None);
+    }
+}
+
 fn is_web_url(value: &str, limit: usize) -> bool {
     let rest = ["https://", "http://"].iter().find_map(|scheme| {
         let head = value.get(..scheme.len())?;

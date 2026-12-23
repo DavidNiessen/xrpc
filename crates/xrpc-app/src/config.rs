@@ -1,7 +1,7 @@
 //! Everything the user decided, in one JSON file.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     io,
     path::{Path, PathBuf},
 };
@@ -106,6 +106,10 @@ pub struct PluginEntry {
     pub granted: Permissions,
     #[serde(default)]
     pub settings: BTreeMap<String, Value>,
+    /// Settings whose value is in the keychain, also those that an older
+    /// version of the plugin had.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub secrets: BTreeSet<String>,
     /// Only the fields that the user changed.
     #[serde(default)]
     pub template: PresenceTemplate,

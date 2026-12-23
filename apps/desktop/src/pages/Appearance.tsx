@@ -3,6 +3,7 @@ import {
   backdrops,
   defaultTheme,
   densities,
+  findRequest,
   interfaceFonts,
   motionLevels,
   navigationStyles,
@@ -92,6 +93,7 @@ function Presets({ theme }: { theme: Theme }) {
 
 function CustomCss({ theme }: { theme: Theme }) {
   const [css, setCss] = useDraft(theme.customCss, (customCss) => changeTheme({ customCss }), 500);
+  const request = findRequest(css);
   return (
     <Group title="Your own CSS">
       <p className="muted small">
@@ -108,9 +110,17 @@ function CustomCss({ theme }: { theme: Theme }) {
         </button>
         . If a rule hides everything, press Shift F8 to remove your CSS.
       </p>
+      {request ? (
+        <p id="css-issue" className="field-issue">
+          Not applied, because it would load something from outside: {request}. Put pictures and
+          fonts in with a data: address.
+        </p>
+      ) : null}
       <textarea
         className="input css"
         aria-label="Your own CSS"
+        aria-invalid={request ? true : undefined}
+        aria-describedby={request ? "css-issue" : undefined}
         spellCheck={false}
         rows={9}
         placeholder={":root {\n  --x-accent: #ffd400;\n}"}

@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.vlc",
   "name": "VLC",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the film, episode or song in VLC, with clean titles instead of file names.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -16,7 +16,10 @@
   "categories": ["video", "music"],
   "keywords": ["videolan", "film", "series", "media player"],
   "interval": 5,
-  "permissions": { "network": ["{settings.server}", "itunes.apple.com"] },
+  "permissions": {
+    "network": ["{settings.server}", "itunes.apple.com", "api.deezer.com"],
+    "images": ["*"]
+  },
   "variables": [
     {
       "key": "headline",
@@ -121,7 +124,7 @@
       "key": "lookup",
       "type": "toggle",
       "label": "Look up covers of songs",
-      "description": "Sends title and artist of songs to Apple's public search. Videos are never sent.",
+      "description": "Sends title and artist of songs to the public searches of Apple and Deezer. Videos are never sent.",
       "default": true,
       "group": "Display"
     }

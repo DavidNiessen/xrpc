@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.countdown",
   "name": "Countdown",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Counts down to a birthday, a holiday, a launch or any other date.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,6 +15,7 @@
   "categories": ["fun", "productivity"],
   "keywords": ["birthday", "christmas", "holiday", "event", "days", "timer", "date"],
   "interval": 60,
+  "permissions": { "images": ["cdn.jsdelivr.net", "{settings.imageUrl}"] },
   "variables": [
     { "key": "event", "label": "Event", "example": "Trip to Lisbon" },
     { "key": "text", "label": "Countdown text", "example": "12 days to go" },

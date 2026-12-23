@@ -1,4 +1,4 @@
-import { normalizeTheme, resolveMode, type Theme, themeVariables } from "@xrpc/tokens";
+import { findRequest, normalizeTheme, resolveMode, type Theme, themeVariables } from "@xrpc/tokens";
 import { create } from "zustand";
 import { backend, call } from "./backend";
 import { attempt } from "./store";
@@ -37,7 +37,9 @@ function wear(theme: Theme) {
   root.style.colorScheme = mode === "light" ? "light" : "dark";
   // Last in the document, so that it wins at the same specificity.
   if (!own.isConnected || own.nextSibling) document.head.append(variables, own);
-  if (own.textContent !== theme.customCss) own.textContent = theme.customCss;
+  // A style sheet that can reach the web could tell a server what is typed here.
+  const css = findRequest(theme.customCss) ? "" : theme.customCss;
+  if (own.textContent !== css) own.textContent = css;
   useTheme.setState({ theme, motion });
 }
 

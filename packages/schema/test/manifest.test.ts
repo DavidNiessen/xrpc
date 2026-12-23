@@ -49,6 +49,9 @@ describe("manifestSchema", () => {
     expect(
       messages({ ...valid, settings: [{ ...setting, visibleWhen: { key: "b", equals: true } }] }),
     ).toContain('unknown setting "b"');
+    expect(
+      messages({ ...valid, settings: [setting], permissions: { network: ["{settings.a}"] } }),
+    ).toContain('the setting "a" has to be of the type text');
     expect(messages({ ...valid, permissions: { network: ["{settings.host}"] } })).toContain(
       'unknown setting "host"',
     );

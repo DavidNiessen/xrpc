@@ -144,6 +144,7 @@ export default definePlugin<Settings>({
             title: media.title,
             artist: media.artist,
             album: media.album ?? "",
+            durationMs: (status.length ?? 0) > 0 ? (status.length ?? 0) * 1000 : null,
           })
         : null;
 

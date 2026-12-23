@@ -30,6 +30,9 @@ impl Backup {
         config.plugins.retain(|_, plugin| {
             !matches!(plugin.source, crate::config::PluginSource::Folder { .. })
         });
+        for plugin in config.plugins.values_mut() {
+            plugin.secrets.clear();
+        }
         config.tidy();
         Self {
             version: VERSION,

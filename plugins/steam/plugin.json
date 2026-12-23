@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.steam",
   "name": "Steam",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the Steam game you are playing with its artwork and your hours, even on a Steam Deck.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -16,7 +16,7 @@
   "categories": ["games"],
   "keywords": ["steam deck", "game", "playtime", "hours"],
   "interval": 20,
-  "permissions": { "network": ["api.steampowered.com"] },
+  "permissions": { "network": ["api.steampowered.com"], "images": ["*.steamstatic.com"] },
   "variables": [
     { "key": "game", "label": "Game", "example": "Stardew Valley" },
     { "key": "appId", "label": "App ID", "example": "413150" },

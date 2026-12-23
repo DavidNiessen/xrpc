@@ -1,5 +1,6 @@
 /** Runs a plugin in tests with the same rules as the app. */
 import {
+  limitImages,
   manifestSchema,
   type PluginManifest,
   type PresenceTemplate,
@@ -280,11 +281,20 @@ export function createTestHost<S extends object>(
       const result = await update();
       if (!result?.variables) return null;
       since ??= Date.now();
-      return renderPresence(
+      const presence = renderPresence(
         { ...manifest.presence, ...result.presence, ...template },
         result.variables as Variables,
         { since, midnight: new Date().setHours(0, 0, 0, 0) },
       );
+      const allowed = limitImages(presence, permissions, settings(), template);
+      for (const key of ["largeImage", "smallImage"] as const) {
+        if (presence[key] === allowed[key]) continue;
+        // The app only leaves the picture out, but a test should not hide that.
+        throw new Error(
+          `The plugin has no permission for the picture ${presence[key]}. Add its host to "images".`,
+        );
+      }
+      return allowed;
     },
   };
 }

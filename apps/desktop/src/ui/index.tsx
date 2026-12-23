@@ -13,8 +13,10 @@ import {
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -241,6 +243,61 @@ export function useDraft<T>(
       pending.current = { value: next, timer };
     },
   ];
+}
+
+/**
+ * For keys and passwords. The value stays in the field itself: React would write
+ * it into an attribute, where a style sheet could read it.
+ */
+export function SecretField({
+  onChange,
+  placeholder,
+  ...field
+}: FieldProps & { onChange: (value: string) => void; placeholder?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  const saved = useRef("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const save = useCallback((element: HTMLInputElement | null) => {
+    clearTimeout(timer.current);
+    if (!element?.value || element.value === saved.current) return;
+    saved.current = element.value;
+    latest.current(element.value);
+  }, []);
+  const leave = () => {
+    save(input.current);
+    saved.current = "";
+    if (input.current) input.current.value = "";
+  };
+  // Leaving the page counts like leaving the field.
+  useLayoutEffect(() => {
+    const element = input.current;
+    return () => save(element);
+  }, [save]);
+  return (
+    <Field {...field}>
+      {({ id, describedBy }) => (
+        <input
+          ref={input}
+          id={id}
+          type="password"
+          className="input"
+          spellCheck={false}
+          autoComplete="off"
+          aria-describedby={describedBy}
+          placeholder={placeholder}
+          onChange={(event) => {
+            const { target } = event;
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => save(target), 600);
+          }}
+          onBlur={leave}
+          onKeyDown={(event) => event.key === "Enter" && leave()}
+        />
+      )}
+    </Field>
+  );
 }
 
 export function TextField({

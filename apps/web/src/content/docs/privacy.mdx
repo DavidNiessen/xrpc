@@ -27,11 +27,14 @@ This site sets no cookies and counts nobody. More about it on the page on [priva
 
 Settings, presences, themes and plugins are files in the data folder of your user. Keys and passwords of plugins are in the keychain of the system instead. An export never contains them.
 
+A backup that you read in cannot point a plugin you have to another server. Addresses stay as they are here.
+
 ## How plugins are contained
 
 - Each plugin runs in an engine of its own, written in Rust and C and separate from the window of the app. It has no access to files, programs or the network.
 - All it can do is ask the app. The app checks each request against the permissions that you approved.
 - Requests to local addresses are refused unless you entered the address. The check is done on the resolved address and again after every redirect, so a public name cannot point into your network.
+- Pictures in a presence only come from hosts on the list or from addresses that you wrote yourself. Otherwise a plugin could put what it knows into the address of a picture.
 - Memory, time, storage and the number of requests are limited.
 - Packages are checked against the checksum in the marketplace. Archives with links or paths that lead out of the folder are refused.
 

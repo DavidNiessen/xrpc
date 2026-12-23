@@ -22,17 +22,40 @@ export function explainPermissions({
   settings,
 }: Pick<PluginManifest, "permissions" | "settings">): { title: string; text: string }[] {
   const list: { title: string; text: string }[] = [];
-  for (const host of permissions.network ?? []) {
+  const find = (host: string) => {
     const key = /^\{settings\.(.+)\}$/.exec(host)?.[1];
-    const label = settings.find((setting) => setting.key === key)?.label;
-    list.push(
-      key
-        ? {
-            title: "Connect to a server you enter",
-            text: `The one in the setting “${label}”. It may be inside your own network.`,
-          }
-        : { title: `Connect to ${host}`, text: "Over HTTPS. Every other host is refused." },
-    );
+    return settings.find((setting) => setting.key === key);
+  };
+  for (const host of permissions.network ?? []) {
+    const setting = find(host);
+    if (!setting) {
+      list.push({
+        title: `Connect to ${host}`,
+        text: "Over HTTPS. Every other host is refused.",
+      });
+      continue;
+    }
+    const address = "default" in setting && setting.default ? String(setting.default) : null;
+    list.push({
+      title: address ? `Connect to ${address}` : "Connect to a server you enter",
+      text: address
+        ? `Or to another address that you put into “${setting.label}”. It may be inside your own network.`
+        : `The one in the setting “${setting.label}”. It may be inside your own network.`,
+    });
+  }
+  for (const host of permissions.images ?? []) {
+    const setting = find(host);
+    if (setting) {
+      list.push({
+        title: "Show pictures you choose",
+        text: `From the addresses in the setting “${setting.label}”.`,
+      });
+      continue;
+    }
+    list.push({
+      title: host === "*" ? "Show pictures from anywhere" : `Show pictures from ${host}`,
+      text: "Discord and this app load them there. Their address can tell that server what is shown.",
+    });
   }
   if (permissions.media) {
     list.push({

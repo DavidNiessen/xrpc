@@ -273,8 +273,9 @@ async fn confirm_install(
     app: State<'_, App>,
     token: String,
     granted: Permissions,
+    keep: bool,
 ) -> Answer<String> {
-    app.confirm_install(&token, &granted).map_err(text)
+    app.confirm_install(&token, &granted, keep).map_err(text)
 }
 
 #[tauri::command]

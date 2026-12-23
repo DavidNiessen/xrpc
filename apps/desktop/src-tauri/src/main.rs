@@ -14,6 +14,7 @@ mod window;
 use std::sync::Arc;
 
 use tauri::{App as TauriApp, AppHandle, Emitter, Manager, RunEvent, async_runtime};
+#[cfg(not(target_os = "macos"))]
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_window_state::StateFlags;
 use tokio::sync::broadcast::error::RecvError;

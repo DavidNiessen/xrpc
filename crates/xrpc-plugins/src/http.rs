@@ -18,6 +18,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use url::{Host, Url};
 
+use crate::manifest::{Permissions, address_setting};
+
 const MAX_REDIRECTS: usize = 5;
 const MAX_REQUEST: usize = 1024 * 1024;
 const MAX_RESPONSE: usize = 2 * 1024 * 1024;
@@ -125,30 +127,55 @@ pub struct AllowedHosts {
     declared: BTreeSet<String>,
     /// Hosts the user typed into a setting. They may be local and use HTTP.
     personal: Vec<(String, Option<u16>)>,
+    /// Only for pictures: all of them.
+    any: bool,
 }
 
 impl AllowedHosts {
     pub fn new(patterns: &BTreeSet<String>, settings: &BTreeMap<String, Value>) -> Self {
         let mut allowed = Self::default();
         for pattern in patterns {
-            let key = pattern
-                .strip_prefix("{settings.")
-                .and_then(|rest| rest.strip_suffix('}'));
-            match key {
+            match address_setting(pattern) {
                 None => {
                     allowed.declared.insert(pattern.clone());
                 }
                 Some(key) => {
-                    allowed.personal.extend(
-                        settings
-                            .get(key)
-                            .and_then(Value::as_str)
-                            .and_then(personal_host),
-                    );
+                    let entries = match settings.get(key) {
+                        Some(Value::Array(entries)) => entries.as_slice(),
+                        Some(entry) => std::slice::from_ref(entry),
+                        None => &[],
+                    };
+                    let hosts = entries.iter().filter_map(Value::as_str);
+                    allowed.personal.extend(hosts.filter_map(personal_host));
                 }
             }
         }
         allowed
+    }
+
+    /// Where the pictures of a plugin may come from. Their address goes to
+    /// Discord and to the host, so it could carry data out like any request.
+    pub fn for_images(permissions: &Permissions, settings: &BTreeMap<String, Value>) -> Self {
+        let mut hosts = &permissions.network | &permissions.images;
+        let any = hosts.remove("*");
+        Self {
+            any,
+            ..Self::new(&hosts, settings)
+        }
+    }
+
+    /// Whether a picture may be shown. `written` is what the user put into the
+    /// field, if they did: a host in there is their own choice.
+    pub fn allows_image(&self, address: &str, written: Option<&str>) -> bool {
+        let Ok(url) = Url::parse(address) else {
+            // A key of a picture that was uploaded to Discord.
+            return !address.contains("://");
+        };
+        if self.any || url.host_str().is_none() {
+            return true;
+        }
+        let own = written.and_then(literal_host);
+        own.is_some() && own.as_deref() == url.host_str() || self.check(&url).is_ok()
     }
 
     /// Whether the address is allowed and, if so, whether it may be a local one.
@@ -170,12 +197,32 @@ impl AllowedHosts {
         if !declared || url.scheme() != "https" {
             return Err(HttpError::Forbidden(host));
         }
-        match url.host() {
-            Some(Host::Ipv4(ip)) if is_local(ip.into()) => Err(HttpError::Local(host)),
-            Some(Host::Ipv6(ip)) if is_local(ip.into()) => Err(HttpError::Local(host)),
-            _ => Ok(false),
-        }
+        check_public(url)?;
+        Ok(false)
     }
+}
+
+/// Refuses a local address that is written out. Names are up to [`PublicResolver`].
+fn check_public(url: &Url) -> Result<(), HttpError> {
+    let ip: IpAddr = match url.host() {
+        Some(Host::Ipv4(ip)) => ip.into(),
+        Some(Host::Ipv6(ip)) => ip.into(),
+        _ => return Ok(()),
+    };
+    if is_local(ip) {
+        return Err(HttpError::Local(ip.to_string()));
+    }
+    Ok(())
+}
+
+/// The host of an address in a template, unless a value takes part in it.
+fn literal_host(template: &str) -> Option<String> {
+    let head = template.split('{').next().unwrap_or_default();
+    let (_, rest) = head.split_once("://")?;
+    if head.len() < template.len() && !rest.contains(['/', '?', '#']) {
+        return None;
+    }
+    Some(Url::parse(head).ok()?.host_str()?.to_owned())
 }
 
 /// Reads `nas.local:8096`, `http://192.168.1.2` and similar input.
@@ -321,6 +368,7 @@ impl HttpClient {
             if url.scheme() != "https" {
                 return Err(HttpError::Forbidden(url.to_string()));
             }
+            check_public(&url)?;
             let response = self.public.get(url.clone()).send().await?;
             let status = response.status();
             if status.is_redirection() {
@@ -538,6 +586,47 @@ mod tests {
             .send(request, &allowed(&["{settings.server}"], &address))
             .await;
         assert!(matches!(result, Err(HttpError::TooLarge)), "{result:?}");
+    }
+
+    #[derive(Deserialize)]
+    struct ImageCase {
+        name: String,
+        permissions: Permissions,
+        #[serde(default)]
+        settings: BTreeMap<String, Value>,
+        address: String,
+        written: Option<String>,
+        allowed: bool,
+    }
+
+    #[test]
+    fn pictures_only_come_from_known_hosts() {
+        let cases: Vec<ImageCase> = serde_json::from_str(include_str!(
+            "../../../packages/schema/testdata/images.json"
+        ))
+        .unwrap();
+        for case in cases {
+            let hosts = AllowedHosts::for_images(&case.permissions, &case.settings);
+            assert_eq!(
+                hosts.allows_image(&case.address, case.written.as_deref()),
+                case.allowed,
+                "{}",
+                case.name
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn downloads_never_go_to_local_addresses() {
+        let client = HttpClient::new("test").unwrap();
+        for url in [
+            "https://127.0.0.1:1/x",
+            "https://[::1]:1/x",
+            "https://192.168.1.1/x",
+        ] {
+            let result = client.download(&Url::parse(url).unwrap(), 10).await;
+            assert!(matches!(result, Err(HttpError::Local(_))), "{result:?}");
+        }
     }
 
     #[tokio::test]

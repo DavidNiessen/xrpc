@@ -8,78 +8,188 @@ export interface TrackInfo {
   [key: string]: JsonValue;
 }
 
-interface SearchResult {
-  trackName?: string;
-  artistName?: string;
-  collectionName?: string;
-  artworkUrl100?: string;
-  trackViewUrl?: string;
-  artistViewUrl?: string;
+export type Song = Pick<MediaSession, "title" | "artist" | "album"> &
+  Partial<Pick<MediaSession, "durationMs">>;
+
+/** A search result in the same form, whoever it came from. */
+interface Result extends TrackInfo {
+  title: string;
+  artist: string;
+  album: string;
+  durationMs: number | null;
+}
+
+/** An answer that is incomplete is only good for a while. */
+interface Known extends TrackInfo {
+  until: number | null;
 }
 
 const CACHE_KEY = "tracks";
 const CACHE_SIZE = 200;
+const DAY = 24 * 60 * 60 * 1000;
+const AFTER_FAILURE = 60 * 1000;
 const nothing: TrackInfo = { artwork: null, url: null, artistUrl: null };
+
+const letters = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Letters and digits only, so that "(feat. X)" and accents do not prevent a match. */
 export function normalizeTitle(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[([].*?[)\]]/g, "")
-    .replace(/\s-\s.*$/, "")
-    .normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]/gu, "");
+  return letters(text.replace(/[([].*?[)\]]/g, "").replace(/\s-\s.*$/, ""));
 }
 
-function score(result: SearchResult, song: Pick<MediaSession, "title" | "artist" | "album">) {
-  const same = (a = "", b = "") => {
-    const [x, y] = [normalizeTitle(a), normalizeTitle(b)];
+/** What is in brackets or after a dash, unless every version of the song could have it. */
+function versionOf(title: string): string {
+  const parts = [...title.matchAll(/[([](.*?)[)\]]/g)].map(([, part = ""]) => part);
+  const [, dashed] = /\s-\s(.*)$/.exec(title.replace(/[([].*?[)\]]/g, "")) ?? [];
+  return [...parts, dashed ?? ""]
+    .filter((part) => !/^(feat|ft|featuring|with|prod)\b|remaster|explicit|bonus/i.test(part))
+    .map(letters)
+    .join("");
+}
+
+/** Versions that come with a cover of their own. */
+const ownCover = /remix|mix$|live|instrumental|karaoke|acoustic|demo|cover|spedup|slowed/;
+
+/** How well a result fits, or 0 if it is another song. */
+function score(result: Result, song: Song): number {
+  const same = (x: string, y: string) => {
     if (!x || !y) return 0;
     if (x === y) return 2;
     return x.includes(y) || y.includes(x) ? 1 : 0;
   };
-  const title = same(result.trackName, song.title);
-  const artist = same(result.artistName, song.artist);
-  return title && artist ? title * 4 + artist * 2 + same(result.collectionName, song.album) : 0;
+  const title = same(normalizeTitle(result.title), normalizeTitle(song.title));
+  // One side often lists everybody and the other only the first.
+  const artist = same(letters(result.artist), letters(song.artist));
+  if (!title || !artist) return 0;
+  const versions = [versionOf(result.title), versionOf(song.title)] as const;
+  const sameVersion = versions[0] === versions[1];
+  if (!sameVersion && versions.some((version) => ownCover.test(version))) return 0;
+  const apart =
+    result.durationMs && song.durationMs ? Math.abs(result.durationMs - song.durationMs) : null;
+  return (
+    title * 8 +
+    artist * 4 +
+    (sameVersion ? 3 : 0) +
+    same(normalizeTitle(result.album), normalizeTitle(song.album)) +
+    (apart === null ? 0 : apart < 2500 ? 2 : apart > 20_000 ? -2 : 0)
+  );
+}
+
+interface AppleResults {
+  results: {
+    trackName?: string;
+    artistName?: string;
+    collectionName?: string;
+    trackTimeMillis?: number;
+    artworkUrl100?: string;
+    trackViewUrl?: string;
+    artistViewUrl?: string;
+  }[];
+}
+
+interface DeezerResults {
+  data?: {
+    title?: string;
+    duration?: number;
+    artist?: { name?: string };
+    album?: { title?: string; cover_big?: string };
+  }[];
+}
+
+type Http = Pick<PluginContext, "http">;
+
+async function searchApple({ http }: Http, song: Song, country: string): Promise<Result[]> {
+  const response = await http.fetch("https://itunes.apple.com/search", {
+    query: { term: `${song.artist} ${song.title}`, entity: "song", limit: 25, country },
+  });
+  if (!response.ok) throw new Error(`Apple answered with status ${response.status}`);
+  return response.json<AppleResults>().results.map((result) => ({
+    title: result.trackName ?? "",
+    artist: result.artistName ?? "",
+    album: result.collectionName ?? "",
+    durationMs: result.trackTimeMillis ?? null,
+    artwork: result.artworkUrl100?.replace("100x100bb", "512x512bb") ?? null,
+    url: result.trackViewUrl ?? null,
+    artistUrl: result.artistViewUrl ?? null,
+  }));
+}
+
+async function searchDeezer({ http }: Http, song: Song): Promise<Result[]> {
+  const response = await http.fetch("https://api.deezer.com/search", {
+    query: { q: `${song.artist} ${song.title}`, limit: 25 },
+  });
+  // Too many requests are reported with the status 200.
+  const { data } = response.json<DeezerResults>();
+  if (!response.ok || !data) throw new Error(`Deezer answered with status ${response.status}`);
+  return data.map((result) => ({
+    ...nothing,
+    title: result.title ?? "",
+    artist: result.artist?.name ?? "",
+    album: result.album?.title ?? "",
+    durationMs: result.duration ? result.duration * 1000 : null,
+    artwork: result.album?.cover_big ?? null,
+  }));
+}
+
+function pick(results: Result[], song: Song): Result | null {
+  let best: { result: Result; points: number } | null = null;
+  for (const result of results) {
+    const points = score(result, song);
+    if (points > 0 && points > (best?.points ?? 0)) best = { result, points };
+  }
+  return best?.result ?? null;
 }
 
 /**
- * Finds cover and links of a song through the iTunes Search API and remembers
- * the result. Needs `network: ["itunes.apple.com"]`.
+ * Finds cover and links of a song and remembers the result. Apple's search comes
+ * first. It leaves out songs that can be streamed but not bought, so Deezer is
+ * asked for a cover when Apple has none.
+ *
+ * Needs `network: ["itunes.apple.com", "api.deezer.com"]` and
+ * `images: ["*.mzstatic.com", "*.dzcdn.net"]`.
  */
 export async function findTrack(
   ctx: Pick<PluginContext, "http" | "storage" | "log">,
-  song: Pick<MediaSession, "title" | "artist" | "album">,
+  song: Song,
   country = "us",
 ): Promise<TrackInfo> {
   if (!song.title || !song.artist) return nothing;
-  const id = [country, song.artist, song.title, song.album].map(normalizeTitle).join("|");
-  const cache = (await ctx.storage.get<Record<string, TrackInfo>>(CACHE_KEY)) ?? {};
+  const id = [
+    country,
+    letters(song.artist),
+    normalizeTitle(song.title),
+    versionOf(song.title),
+    normalizeTitle(song.album),
+  ].join("|");
+  const cache = (await ctx.storage.get<Record<string, Known>>(CACHE_KEY)) ?? {};
   const known = cache[id];
-  if (known) return known;
+  if (known && (known.until === null || known.until > Date.now())) return known;
 
-  let results: SearchResult[];
-  try {
-    const response = await ctx.http.fetch("https://itunes.apple.com/search", {
-      query: { term: `${song.artist} ${song.title}`, entity: "song", limit: 25, country },
-    });
-    if (!response.ok) throw new Error(`status ${response.status}`);
-    results = response.json<{ results: SearchResult[] }>().results;
-  } catch (error) {
-    // Not cached, so the next update tries again.
-    ctx.log.warn("Cover lookup failed:", error);
-    return nothing;
-  }
-  const [best] = results
-    .map((result) => ({ result, points: score(result, song) }))
-    .filter(({ points }) => points > 0)
-    .sort((a, b) => b.points - a.points);
-  const track: TrackInfo = {
-    artwork: best?.result.artworkUrl100?.replace("100x100bb", "512x512bb") ?? null,
-    url: best?.result.trackViewUrl ?? null,
-    artistUrl: best?.result.artistViewUrl ?? null,
+  let failed = false;
+  const ask = async (search: () => Promise<Result[]>) => {
+    try {
+      return pick(await search(), song);
+    } catch (error) {
+      failed = true;
+      ctx.log.warn("Cover lookup failed:", error);
+      return null;
+    }
   };
-  const entries = [...Object.entries(cache), [id, track] as const].slice(-CACHE_SIZE);
+  const apple = await ask(() => searchApple(ctx, song, country));
+  const deezer = apple?.artwork ? null : await ask(() => searchDeezer(ctx, song));
+
+  const track: Known = {
+    artwork: apple?.artwork ?? deezer?.artwork ?? known?.artwork ?? null,
+    url: apple?.url ?? known?.url ?? null,
+    artistUrl: apple?.artistUrl ?? known?.artistUrl ?? null,
+    until: apple?.artwork ? null : Date.now() + (failed ? AFTER_FAILURE : DAY),
+  };
+  const { [id]: _, ...others } = cache;
+  const entries = [...Object.entries(others), [id, track] as const].slice(-CACHE_SIZE);
   await ctx.storage.set(CACHE_KEY, Object.fromEntries(entries));
   return track;
 }

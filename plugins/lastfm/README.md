@@ -23,8 +23,8 @@ listening information**.
 
 - Your username and API key go to Last.fm every 10 seconds to ask for the current song. The key is
   stored in the keychain of your system.
-- If Last.fm has no cover, title and artist go to Apple's public iTunes search. Turn off **Look up
-  missing covers** to prevent that.
+- If Last.fm has no cover, title and artist go to the public searches of Apple and Deezer. Turn off
+  **Look up missing covers** to prevent that.
 
 ## Good to know
 

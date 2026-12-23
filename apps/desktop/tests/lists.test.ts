@@ -4,12 +4,18 @@ import { splitPermissions } from "~/lib/permissions";
 import { describeState, listSources } from "~/lib/sources";
 
 describe("splitPermissions", () => {
-  const all = { network: ["a.example", "*.b.example"], media: true, processes: ["code"] };
+  const all = {
+    network: ["a.example", "*.b.example"],
+    images: ["c.example"],
+    media: true,
+    processes: ["code"],
+  };
 
   it("gives every host and every other permission its own switch", () => {
     expect(splitPermissions(all).map(({ key }) => key)).toEqual([
       "network:a.example",
       "network:*.b.example",
+      "images:c.example",
       "media",
       "processes",
     ]);
@@ -20,7 +26,8 @@ describe("splitPermissions", () => {
     const parts = splitPermissions(all);
     expect(parts.reduce((sum, { add }) => add(sum), {})).toEqual(all);
     expect(parts[0]?.remove(all)).toEqual({ ...all, network: ["*.b.example"] });
-    expect(parts[2]?.remove(all)).toEqual({ network: all.network, processes: ["code"] });
+    expect(parts[2]?.remove(all)).toEqual({ ...all, images: [] });
+    expect(parts[3]?.remove(all)).toEqual({ ...all, media: undefined });
   });
 });
 

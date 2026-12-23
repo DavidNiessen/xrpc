@@ -14,10 +14,10 @@ import { Plugins } from "./pages/Plugins";
 import { Presences } from "./pages/Presences";
 import { Settings } from "./pages/Settings";
 import { Backdrop } from "./shell/Backdrop";
-import { BackupDialog } from "./shell/BackupDialog";
 import { Broken } from "./shell/Broken";
 import { CommandPalette } from "./shell/CommandPalette";
 import { DropZone } from "./shell/DropZone";
+import { ImportDialogs } from "./shell/ImportDialogs";
 import { InstallDialog } from "./shell/InstallDialog";
 import { Navigation } from "./shell/Navigation";
 import { Onboarding } from "./shell/Onboarding";
@@ -91,7 +91,7 @@ export function App() {
           </main>
           <AnimatePresence>{onboarded ? null : <Onboarding key="onboarding" />}</AnimatePresence>
           <InstallDialog />
-          <BackupDialog />
+          <ImportDialogs />
           <CommandPalette />
           <DropZone />
           <Toasts />

@@ -13,12 +13,13 @@ use xrpc_core::{
     engine::{Candidate, Conditions, process_key, render_candidate},
     template::builtin_variables,
 };
+use xrpc_plugins::{http::AllowedHosts, runtime::LogLevel};
 
 use crate::{
     app::{AppEvent, Inner, State, lock},
-    config::Config,
-    plugins::Activity,
-    view::{LiveView, ShownPresence, SourceState, SourceView},
+    config::{Config, PluginEntry},
+    plugins::{Activity, Installed},
+    view::{LiveView, LogEntry, ShownPresence, SourceState, SourceView},
 };
 
 pub async fn run(app: Weak<Inner>) {
@@ -91,7 +92,11 @@ async fn step(inner: &Arc<Inner>) {
     };
 
     let mut state = lock(&inner.state);
-    let live = evaluate(&mut state, surroundings);
+    let mut log = Vec::new();
+    let live = evaluate(&mut state, surroundings, &mut log);
+    for (plugin, entry) in log {
+        let _ = inner.events.send(AppEvent::Log { plugin, entry });
+    }
     inner
         .discord
         .set_presence(live.shown.as_ref().map(|shown| shown.presence.clone()));
@@ -102,7 +107,46 @@ async fn step(inner: &Arc<Inner>) {
     }
 }
 
-fn evaluate(state: &mut State, surroundings: Surroundings) -> LiveView {
+/// Leaves out pictures from hosts that the plugin has no permission for. Their
+/// addresses go to Discord and to the host, and could carry anything.
+fn check_pictures(
+    presence: &mut RenderedPresence,
+    plugin: &mut Installed,
+    entry: &PluginEntry,
+) -> Vec<LogEntry> {
+    let hosts = AllowedHosts::for_images(
+        &plugin.manifest.permissions.intersect(&entry.granted),
+        &plugin.manifest.complete_settings(&entry.settings),
+    );
+    let refused = |image: &Option<String>, written: &Option<String>| {
+        let image = image.as_deref()?;
+        (!hosts.allows_image(image, written.as_deref())).then(|| image.to_owned())
+    };
+    let large = refused(&presence.large_image, &entry.template.large_image);
+    let small = refused(&presence.small_image, &entry.template.small_image);
+    if large.is_some() {
+        presence.remove_large_image();
+    }
+    if small.is_some() {
+        presence.remove_small_image();
+    }
+    let mut log = Vec::new();
+    for address in large.iter().chain(&small) {
+        // The rest of the address may be private.
+        let host = address.split(['/', '?', '#']).nth(2).unwrap_or_default();
+        if plugin.refused.len() < 20 && plugin.refused.insert(host.to_owned()) {
+            let message = format!("Left out a picture: the plugin has no permission for {host}");
+            log.push(plugin.add_log(LogLevel::Warn, message));
+        }
+    }
+    log
+}
+
+fn evaluate(
+    state: &mut State,
+    surroundings: Surroundings,
+    log: &mut Vec<(String, LogEntry)>,
+) -> LiveView {
     let Surroundings {
         now,
         running,
@@ -194,6 +238,13 @@ fn evaluate(state: &mut State, surroundings: Surroundings) -> LiveView {
         };
         let presence = candidate.as_ref().map(|candidate| {
             let mut presence = render_candidate(candidate, &builtins, now);
+            if let Some(key) = id.strip_prefix("plugin:")
+                && let Some(plugin) = installed.get_mut(key)
+                && let Some(entry) = config.plugins.get(key)
+            {
+                let lines = check_pictures(&mut presence, plugin, entry);
+                log.extend(lines.into_iter().map(|line| (key.to_owned(), line)));
+            }
             if let Some(before) = previous_presence(previous, id) {
                 presence.settle(before);
             }

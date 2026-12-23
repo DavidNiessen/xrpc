@@ -19,6 +19,7 @@ use xrpc_plugins::{
     marketplace::{MarketplaceError, SourceSpec},
     package::PackageError,
     runtime::{LogLevel, PluginEvent},
+    storage::Storage,
 };
 
 use crate::{
@@ -112,18 +113,24 @@ impl App {
     ) -> Result<Self, AppError> {
         let http = HttpClient::new(&format!("xrpc/{}", options.version))
             .map_err(|error| AppError::Invalid(error.to_string()))?;
-        let config = Config::load(&options.folder.join("config.json"));
+        let config_file = options.folder.join("config.json");
+        let mut config = Config::load(&config_file);
+        let loaded = config.clone();
         let mut installed = BTreeMap::new();
-        for (id, entry) in &config.plugins {
+        for (id, entry) in &mut config.plugins {
             let folder = plugin_folder(&options.folder.join("plugins"), id, &entry.source);
             match Package::from_dir(&folder) {
                 Ok(package) if package.manifest.id == *id => {
+                    plugins::move_secrets(&package.manifest, entry, &*options.secrets);
                     let plugin = Installed::new(&package, &options.folder.join("data"));
                     installed.insert(id.clone(), plugin);
                 }
                 Ok(_) => tracing::warn!(id, "the folder holds another plugin"),
                 Err(error) => tracing::warn!(id, %error, "could not load a plugin"),
             }
+        }
+        if config != loaded {
+            config.save(&config_file)?;
         }
         let discord = DiscordClient::spawn(options.endpoints.clone());
         let (changed_folders, folders) = mpsc::unbounded_channel();
@@ -457,14 +464,17 @@ impl App {
                 .plugins
                 .remove(id)
                 .ok_or_else(|| AppError::NotFound(id.into()))?;
-            let plugin = state.installed.remove(id);
-            if let Some(plugin) = &plugin {
-                plugins::forget_secrets(&plugin.manifest, &*self.inner.options.secrets);
+            plugins::forget_secrets(id, &entry, &*self.inner.options.secrets);
+            match state.installed.remove(id) {
+                Some(plugin) => plugin.storage.erase()?,
+                None => {
+                    let data = self.inner.options.folder.join("data");
+                    Storage::open(plugins::data_file(&data, id)).erase()?;
+                }
             }
             Ok(entry)
         })?;
         let folder = &self.inner.options.folder;
-        let _ = std::fs::remove_file(folder.join("data").join(format!("{id}.json")));
         // A development folder belongs to the user.
         if !matches!(removed.source, PluginSource::Folder { .. }) {
             let files = folder.join("plugins").join(id);
@@ -504,13 +514,31 @@ impl App {
                 .plugins
                 .retain(|_, entry| !matches!(entry.source, PluginSource::Folder { .. }));
             for (id, entry) in &mut config.plugins {
-                // What was approved elsewhere does not count for files that are here.
-                match (state.installed.get(id), state.config.plugins.get(id)) {
-                    (Some(_), Some(here)) => {
-                        entry.granted = here.granted.clone();
-                        entry.source = here.source.clone();
+                // What was approved elsewhere does not count here.
+                let Some(here) = state.config.plugins.get(id) else {
+                    entry.granted = Permissions::default();
+                    entry.secrets.clear();
+                    continue;
+                };
+                entry.source = here.source.clone();
+                entry.granted = here.granted.clone();
+                entry.secrets = here.secrets.clone();
+                let Some(plugin) = state.installed.get(id) else {
+                    // Without its manifest, nobody knows what each setting does.
+                    entry.settings = here.settings.clone();
+                    continue;
+                };
+                // The file must not send the keys that are saved here to another server.
+                for setting in plugin.manifest.address_settings() {
+                    match here.settings.get(&setting.key) {
+                        Some(value) => entry.settings.insert(setting.key.clone(), value.clone()),
+                        None => entry.settings.remove(&setting.key),
+                    };
+                }
+                for setting in &plugin.manifest.settings {
+                    if setting.is_secret() {
+                        entry.settings.remove(&setting.key);
                     }
-                    _ => entry.granted = Permissions::default(),
                 }
             }
             for (id, here) in &state.config.plugins {
@@ -611,6 +639,11 @@ impl App {
                     let mut fresh =
                         Installed::new(&package, &self.inner.options.folder.join("data"));
                     fresh.log = std::mem::take(&mut plugin.log);
+                    fresh.storage = Arc::clone(&plugin.storage);
+                    if let Some(entry) = state.config.plugins.get_mut(id) {
+                        let secrets = &*self.inner.options.secrets;
+                        plugins::move_secrets(&fresh.manifest, entry, secrets);
+                    }
                     *plugin = fresh;
                     plugin.add_log(LogLevel::Info, "Reloaded".into())
                 }

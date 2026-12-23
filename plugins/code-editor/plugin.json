@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.code-editor",
   "name": "Code Editor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the file, project and language you are working on in VS Code, Cursor, Zed, JetBrains IDEs and more.",
   "author": {
     "name": "xrpc",
@@ -21,6 +21,7 @@
   "keywords": ["vscode", "cursor", "windsurf", "zed", "jetbrains", "intellij", "sublime", "xcode"],
   "interval": 5,
   "permissions": {
+    "images": ["cdn.jsdelivr.net"],
     "activeWindow": true,
     "processes": [
       "code",

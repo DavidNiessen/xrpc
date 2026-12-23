@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.weather",
   "name": "Weather",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the current weather of your city. The city itself stays hidden unless you want to show it.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -15,7 +15,10 @@
   "categories": ["fun", "other"],
   "keywords": ["temperature", "rain", "forecast", "sun", "open-meteo"],
   "interval": 120,
-  "permissions": { "network": ["geocoding-api.open-meteo.com", "api.open-meteo.com"] },
+  "permissions": {
+    "network": ["geocoding-api.open-meteo.com", "api.open-meteo.com"],
+    "images": ["cdn.jsdelivr.net"]
+  },
   "variables": [
     { "key": "condition", "label": "Weather in words", "example": "Partly cloudy" },
     { "key": "emoji", "label": "Emoji", "example": "⛅" },

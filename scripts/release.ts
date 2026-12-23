@@ -2,14 +2,16 @@
  * Turns what Tauri has built into the files of a release.
  *
  *   collect <bundle folder> <out>   takes the installers out of the folders of Tauri
+ *   sign <out> <signatures>         signs what the updater downloads. The key is in the environment
  *   describe <out> <tag> <notes>    writes latest.json for the updater and the checksums
  */
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 
 const repository = "https://github.com/DavidNiessen/xrpc";
-const wanted = /\.(exe|msi|dmg|AppImage|deb|rpm|app\.tar\.gz)(\.sig)?$/;
+const wanted = /\.(exe|msi|dmg|AppImage|deb|rpm)$/;
 
 const [command, ...options] = process.argv.slice(2);
 
@@ -24,14 +26,24 @@ async function collect(from: string, out: string) {
   const files = await readdir(from, { recursive: true, withFileTypes: true });
   await mkdir(out, { recursive: true });
   let count = 0;
-  for (const { name, parentPath } of files.filter((file) => file.isFile())) {
+  for (const file of files) {
+    const { name, parentPath } = file;
     // The insides of an .app or an AppDir are not files to download.
-    if (!wanted.test(name) || /\.(app|AppDir)[\\/]/.test(`${parentPath}/`)) continue;
-    // The only one that Tauri names without version and processor.
-    const target = name.replace(/^xrpc\.app/, `xrpc_${version}_universal.app`);
-    await copyFile(join(parentPath, name), join(out, target));
-    console.log(target);
-    count += 1;
+    if (/\.(app|AppDir)[\\/]/.test(`${parentPath}/`)) continue;
+    if (file.isDirectory() && name === "xrpc.app") {
+      // The updater on macOS wants the app itself and not the image around it.
+      const target = `xrpc_${version}_universal.app.tar.gz`;
+      execFileSync("tar", ["-czf", join(out, target), "-C", parentPath, name], {
+        // Without this, tar adds a second file with attributes to each one.
+        env: { ...process.env, COPYFILE_DISABLE: "1" },
+      });
+      console.log(target);
+      count += 1;
+    } else if (file.isFile() && wanted.test(name)) {
+      await copyFile(join(parentPath, name), join(out, name));
+      console.log(name);
+      count += 1;
+    }
   }
   if (!count) throw new Error(`There is nothing to install in ${from}`);
 }
@@ -45,6 +57,19 @@ const kinds: [ending: RegExp, os: string, kind: string][] = [
   [/\.deb$/, "linux", "deb"],
   [/\.rpm$/, "linux", "rpm"],
 ];
+
+async function sign(out: string, signatures: string) {
+  await mkdir(signatures, { recursive: true });
+  const cli = "apps/desktop/node_modules/@tauri-apps/cli/tauri.js";
+  for (const name of await readdir(out)) {
+    if (!kinds.some(([ending]) => ending.test(name))) continue;
+    execFileSync(process.execPath, [cli, "signer", "sign", join(out, name)], {
+      stdio: ["ignore", "ignore", "inherit"],
+    });
+    await rename(join(out, `${name}.sig`), join(signatures, `${name}.sig`));
+    console.log(name);
+  }
+}
 
 function processors(name: string): string[] {
   if (name.includes("universal")) return ["aarch64", "x86_64"];
@@ -87,5 +112,6 @@ async function describe(out: string, tag: string, notes: string) {
 }
 
 if (command === "collect") await collect(option(0), option(1));
+else if (command === "sign") await sign(option(0), option(1));
 else if (command === "describe") await describe(option(0), option(1), option(2));
 else throw new Error(`Unknown command: ${command}`);

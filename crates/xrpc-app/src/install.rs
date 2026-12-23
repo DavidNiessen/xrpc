@@ -1,9 +1,10 @@
 //! Getting plugins: always in two steps, so that the user decides about exactly
 //! the package that is then installed.
 
-use std::path::PathBuf;
+use std::{collections::BTreeMap, path::PathBuf};
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use ts_rs::TS;
 use url::Url;
 use xrpc_plugins::{
@@ -11,12 +12,13 @@ use xrpc_plugins::{
     http::HttpError,
     marketplace::{Fetch, OFFICIAL_INDEX, SourceSpec, download_plugin},
     package::{MAX_PACKED, PackageError},
+    storage::Storage,
 };
 
 use crate::{
     app::{App, AppError, State, lock},
     config::{PluginEntry, PluginSource, plugin_source},
-    plugins::{Installed, data_url},
+    plugins::{Installed, data_file, data_url, forget_secrets, move_secrets},
     view::{MarketplaceView, UpdateView},
 };
 
@@ -87,6 +89,18 @@ pub struct InstallPreview {
     /// Permissions that the installed version did not have.
     #[ts(type = "import('@xrpc/schema').PluginPermissions")]
     pub asks_for: Permissions,
+    /// Where a plugin with this id came from so far, if that is another place or
+    /// cannot be told. Its settings, keys and data are only for this one if the
+    /// user says so.
+    pub replaces: Option<PluginSource>,
+    /// Addresses the user has entered, which the plugin keeps using.
+    #[ts(type = "Record<string, unknown>")]
+    pub addresses: BTreeMap<String, Value>,
+}
+
+/// Whether both can only come from the same people. Nothing tells where a file is from.
+fn is_same_origin(a: &PluginSource, b: &PluginSource) -> bool {
+    a == b && *a != PluginSource::File
 }
 
 fn official() -> Result<SourceSpec, AppError> {
@@ -236,9 +250,22 @@ impl App {
             .map_err(PackageError::from)?;
         let state = lock(&self.inner.state);
         let here = state.installed.get(&package.manifest.id);
+        let entry = state.config.plugins.get(&package.manifest.id);
+        let replaces = entry
+            .map(|entry| entry.source.clone())
+            .filter(|before| !is_same_origin(before, &source));
         let before = here
+            .filter(|_| replaces.is_none())
             .map(|plugin| plugin.manifest.permissions.clone())
             .unwrap_or_default();
+        let addresses = package
+            .manifest
+            .address_settings()
+            .filter_map(|setting| {
+                let value = entry?.settings.get(&setting.key)?;
+                Some((setting.key.clone(), value.clone()))
+            })
+            .collect();
         let preview = InstallPreview {
             token: uuid::Uuid::new_v4().to_string(),
             icon: data_url(&package.manifest.icon, package.icon()),
@@ -246,6 +273,8 @@ impl App {
             source: source.clone(),
             installed: here.map(|plugin| plugin.manifest.version.to_string()),
             asks_for: package.manifest.permissions.without(&before),
+            replaces,
+            addresses,
             manifest: package.manifest.clone(),
         };
         drop(state);
@@ -261,13 +290,27 @@ impl App {
     }
 
     /// Installs what [`Self::prepare_install`] returned. The user may have left
-    /// out some of the permissions.
-    pub fn confirm_install(&self, token: &str, granted: &Permissions) -> Result<String, AppError> {
+    /// out some of the permissions. `keep` hands over what a plugin of the same id
+    /// from another place had; between versions from the same place that is a given.
+    pub fn confirm_install(
+        &self,
+        token: &str,
+        granted: &Permissions,
+        keep: bool,
+    ) -> Result<String, AppError> {
         let Pending { package, source } = lock(&self.inner.pending)
             .remove(token)
             .ok_or_else(|| AppError::Invalid("Please start the installation again".into()))?;
         let id = package.manifest.id.clone();
-        self.change(|state| self.put(state, &package, source, granted))?;
+        self.change(|state| {
+            let known = state.config.plugins.get(&id);
+            let fresh = !keep && known.is_some_and(|entry| !is_same_origin(&entry.source, &source));
+            self.put(state, &package, source, granted, fresh)?;
+            if let Some(entry) = state.config.plugins.get_mut(&id) {
+                package.manifest.accept_addresses(&mut entry.settings);
+            }
+            Ok(())
+        })?;
         Ok(id)
     }
 
@@ -277,15 +320,30 @@ impl App {
         package: &Package,
         source: PluginSource,
         granted: &Permissions,
+        fresh: bool,
     ) -> Result<(), AppError> {
         let folder = &self.inner.options.folder;
         let manifest = &package.manifest;
         if !matches!(source, PluginSource::Folder { .. }) {
             package.install_to(&folder.join("plugins").join(&manifest.id))?;
         }
-        let mut plugin = Installed::new(package, &folder.join("data"));
-        if let Some(before) = state.installed.remove(&manifest.id) {
+        let secrets = &*self.inner.options.secrets;
+        let data = folder.join("data");
+        let before = state.installed.remove(&manifest.id);
+        if fresh {
+            match &before {
+                Some(before) => before.storage.erase()?,
+                None => Storage::open(data_file(&data, &manifest.id)).erase()?,
+            }
+            if let Some(entry) = state.config.plugins.remove(&manifest.id) {
+                forget_secrets(&manifest.id, &entry, secrets);
+            }
+        }
+        let mut plugin = Installed::new(package, &data);
+        if let Some(before) = before.filter(|_| !fresh) {
             plugin.log = before.log;
+            // The old version may still write something while it stops.
+            plugin.storage = before.storage;
         }
         state.installed.insert(manifest.id.clone(), plugin);
 
@@ -294,6 +352,7 @@ impl App {
             Some(entry) => {
                 entry.name.clone_from(&manifest.name);
                 (entry.source, entry.granted) = (source, granted);
+                move_secrets(manifest, entry, secrets);
             }
             None => {
                 let entry = PluginEntry {
@@ -302,12 +361,16 @@ impl App {
                     enabled: true,
                     granted,
                     settings: Default::default(),
+                    secrets: Default::default(),
                     template: Default::default(),
                     conditions: Default::default(),
                 };
                 state.config.plugins.insert(manifest.id.clone(), entry);
                 // What was just installed should be seen, so it comes first.
-                state.config.order.insert(0, plugin_source(&manifest.id));
+                let source = plugin_source(&manifest.id);
+                if !state.config.order.contains(&source) {
+                    state.config.order.insert(0, source);
+                }
             }
         }
         Ok(())
@@ -402,7 +465,7 @@ impl App {
             // What the user took away stays away.
             let revoked = current.permissions.without(&entry.granted);
             let granted = package.manifest.permissions.without(&revoked);
-            self.put(state, &package, source, &granted)
+            self.put(state, &package, source, &granted, false)
         })
     }
 

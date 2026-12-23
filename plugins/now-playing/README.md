@@ -23,8 +23,8 @@ If several players run at once, one that plays wins over a paused one. After tha
 ## Privacy
 
 What is playing is read from your system. To find the cover and the link of a song, the plugin sends
-title and artist to Apple's public iTunes search. It does so only if the player reports an artist and
-no cover. Turn off **Look up covers and links** to keep everything on your computer.
+title and artist to Apple's public iTunes search, and to Deezer's if Apple has no cover. It does so
+only if the player reports an artist and no cover. Turn off **Look up covers and links** to keep everything on your computer.
 
 ## Good to know
 

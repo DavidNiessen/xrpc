@@ -33,6 +33,14 @@ const works = ({ manifest }: MarketplaceEntry) =>
 const place = ({ market, entry }: Item) =>
   ["marketplace", market.source || "official", entry.manifest.id] as const;
 
+const list = new Intl.ListFormat("en", { type: "conjunction" });
+
+function countPlugins(content: MarketplaceView["content"]) {
+  const count = content?.plugins.length ?? 0;
+  const faulty = content?.skipped ? `, ${content.skipped} more with errors` : "";
+  return `${count} ${count === 1 ? "plugin" : "plugins"}${faulty}`;
+}
+
 function matches({ entry: { manifest } }: Item, query: string) {
   const text = [
     manifest.name,
@@ -243,9 +251,7 @@ function Sources({ open, close }: { open: boolean; close: () => void }) {
           <div key={source} className="row">
             <div className="row-text">
               <span className="truncate">{content?.name ?? source}</span>
-              <span className="muted small">
-                {error ?? `${source}, ${content?.plugins.length} plugins`}
-              </span>
+              <span className="muted small">{error ?? `${source}, ${countPlugins(content)}`}</span>
             </div>
             <IconButton
               label={`Remove ${content?.name ?? source}`}
@@ -291,6 +297,7 @@ export function Marketplace() {
     // What cannot run here comes last, everything else keeps the order of its marketplace.
     .sort((a, b) => Number(works(b.entry)) - Number(works(a.entry)));
   const broken = markets?.filter(({ error }) => error) ?? [];
+  const newer = markets?.flatMap(({ content }) => content?.newer ?? []) ?? [];
   const retry = async () => {
     setLoading(true);
     await loadMarketplaces(true);
@@ -352,6 +359,14 @@ export function Marketplace() {
           </Button>
         </div>
       ))}
+      {newer.length ? (
+        <div className="notice market-broken">
+          <span>
+            {list.format(newer)} {newer.length > 1 ? "need" : "needs"} a newer version of xrpc.
+          </span>
+          <Button onClick={() => go("settings")}>Look for updates</Button>
+        </div>
+      ) : null}
       {markets === null ? (
         <div className="market-loading">
           <Spinner />

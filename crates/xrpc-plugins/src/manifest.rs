@@ -45,6 +45,9 @@ pub enum ProcessAccess {
 pub struct Permissions {
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub network: BTreeSet<String>,
+    /// Hosts of pictures in the presence, in addition to those in `network`.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub images: BTreeSet<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub media: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -67,6 +70,7 @@ impl Permissions {
         };
         processes
             && self.network.is_subset(&granted.network)
+            && self.images.is_subset(&granted.images)
             && self.media <= granted.media
             && self.active_window <= granted.active_window
             && self.system <= granted.system
@@ -87,6 +91,7 @@ impl Permissions {
         };
         Self {
             network: &self.network - &other.network,
+            images: &self.images - &other.images,
             media: self.media && !other.media,
             processes,
             active_window: self.active_window && !other.active_window,
@@ -106,6 +111,7 @@ impl Permissions {
         };
         Self {
             network: &self.network & &granted.network,
+            images: &self.images & &granted.images,
             media: self.media && granted.media,
             processes,
             active_window: self.active_window && granted.active_window,
@@ -162,16 +168,14 @@ impl Setting {
         self.kind == "secret"
     }
 
-    fn fallback(&self) -> Value {
-        self.default
-            .clone()
-            .unwrap_or_else(|| match self.kind.as_str() {
-                "toggle" => Value::Bool(false),
-                "number" => Value::Null,
-                "slider" => self.rest.get("min").cloned().unwrap_or(Value::Null),
-                "multiselect" | "list" => Value::Array(Vec::new()),
-                _ => Value::String(String::new()),
-            })
+    fn empty(&self) -> Value {
+        match self.kind.as_str() {
+            "toggle" => Value::Bool(false),
+            "number" => Value::Null,
+            "slider" => self.rest.get("min").cloned().unwrap_or(Value::Null),
+            "multiselect" | "list" => Value::Array(Vec::new()),
+            _ => Value::String(String::new()),
+        }
     }
 
     fn accepts(&self, value: &Value) -> bool {
@@ -249,13 +253,13 @@ fn is_plain_file(name: &str, extensions: &[&str]) -> bool {
     })
 }
 
-fn is_host_pattern(host: &str) -> bool {
-    if let Some(key) = host
-        .strip_prefix("{settings.")
+/// The key in `{settings.key}`, which stands for the address in that setting.
+pub fn address_setting(host: &str) -> Option<&str> {
+    host.strip_prefix("{settings.")
         .and_then(|rest| rest.strip_suffix('}'))
-    {
-        return is_key(key);
-    }
+}
+
+fn is_host(host: &str) -> bool {
     let labels: Vec<_> = host.strip_prefix("*.").unwrap_or(host).split('.').collect();
     labels.len() >= 2
         && labels
@@ -277,11 +281,41 @@ fn is_key(key: &str) -> bool {
         && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
+fn this_version() -> Version {
+    Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo checks it")
+}
+
+fn needs_newer(range: &str) -> bool {
+    let Version {
+        major,
+        minor,
+        patch,
+        ..
+    } = this_version();
+    VersionReq::parse(range).is_ok_and(|range| !range.matches(&Version::new(major, minor, patch)))
+}
+
 impl Manifest {
     pub fn parse(bytes: &[u8]) -> Result<Self, ManifestError> {
-        let manifest: Self = serde_json::from_slice(bytes)?;
-        manifest.validate()?;
-        Ok(manifest)
+        Self::read(serde_json::from_slice(bytes)?)
+    }
+
+    /// A manifest for a later version may have parts that this one does not know.
+    /// Then the reason is the version and not the part.
+    pub fn read(value: Value) -> Result<Self, ManifestError> {
+        let needed = value["engines"]["xrpc"].as_str().map(str::to_owned);
+        let read = || {
+            let manifest: Self = serde_json::from_value(value)?;
+            manifest.validate()?;
+            Ok(manifest)
+        };
+        read().map_err(|error| match needed {
+            Some(needed) if needs_newer(&needed) => ManifestError::AppTooOld {
+                needed,
+                current: this_version(),
+            },
+            _ => error,
+        })
     }
 
     pub fn validate(&self) -> Result<(), ManifestError> {
@@ -333,10 +367,23 @@ impl Manifest {
             keys.iter().all(|key| is_key(key)),
             "a setting has an invalid key",
         )?;
+        let fits = |host: &str, kinds: &[&str]| match address_setting(host) {
+            Some(key) => self
+                .settings
+                .iter()
+                .any(|setting| setting.key == key && kinds.contains(&setting.kind.as_str())),
+            None => is_host(host),
+        };
         for host in &self.permissions.network {
             check(
-                is_host_pattern(host),
-                &format!("\"{host}\" is not a valid host"),
+                fits(host, &["text"]),
+                &format!("permissions.network: \"{host}\" is neither a host nor a text setting"),
+            )?;
+        }
+        for host in &self.permissions.images {
+            check(
+                host == "*" || fits(host, &["text", "list"]),
+                &format!("permissions.images: \"{host}\" is neither a host nor a text setting"),
             )?;
         }
         if let Some(ProcessAccess::All(text)) = &self.permissions.processes {
@@ -367,20 +414,59 @@ impl Manifest {
         }
     }
 
+    /// Settings with an address that the plugin may then use.
+    pub fn address_settings(&self) -> impl Iterator<Item = &Setting> {
+        let Permissions {
+            network, images, ..
+        } = &self.permissions;
+        let keys: BTreeSet<_> = network
+            .iter()
+            .chain(images)
+            .filter_map(|host| address_setting(host))
+            .collect();
+        self.settings
+            .iter()
+            .filter(move |setting| keys.contains(setting.key.as_str()))
+    }
+
     /// Stored values with defaults for whatever is missing or of the wrong type.
+    /// An address has no default here: it opens a door, so it only counts once
+    /// the user has seen it, which is when a plugin is installed.
     pub fn complete_settings(&self, stored: &BTreeMap<String, Value>) -> BTreeMap<String, Value> {
+        let addresses: BTreeSet<_> = self
+            .address_settings()
+            .map(|setting| &setting.key)
+            .collect();
         self.settings
             .iter()
             .map(|setting| {
+                let default = setting
+                    .default
+                    .as_ref()
+                    .filter(|_| !addresses.contains(&setting.key));
                 let value = stored
                     .get(&setting.key)
-                    .filter(|value| setting.accepts(value));
+                    .filter(|value| setting.accepts(value))
+                    .or(default);
                 (
                     setting.key.clone(),
-                    value.cloned().unwrap_or_else(|| setting.fallback()),
+                    value.cloned().unwrap_or_else(|| setting.empty()),
                 )
             })
             .collect()
+    }
+
+    /// Puts the suggested addresses where the user has none. Only for a manifest
+    /// that the user has just agreed to.
+    pub fn accept_addresses(&self, stored: &mut BTreeMap<String, Value>) {
+        for setting in self.address_settings() {
+            let missing = stored
+                .get(&setting.key)
+                .is_none_or(|value| !setting.accepts(value) || *value == setting.empty());
+            if let Some(default) = setting.default.as_ref().filter(|_| missing) {
+                stored.insert(setting.key.clone(), default.clone());
+            }
+        }
     }
 
     /// Keys of required settings that are visible and still empty.
@@ -516,6 +602,39 @@ pub(crate) mod tests {
             manifest.missing_settings(&manifest.complete_settings(&stored)),
             ["token"]
         );
+    }
+
+    #[test]
+    fn addresses_only_come_from_text_that_the_user_has_seen() {
+        let with = |kind: &str, default: Value| {
+            parse(|m| {
+                m["settings"][0]["type"] = json!(kind);
+                m["settings"][0]["default"] = default;
+            })
+        };
+        assert!(with("select", json!("http://127.0.0.1")).is_err());
+        assert!(parse(|m| m["permissions"]["network"] = json!(["{settings.gone}"])).is_err());
+        let manifest = with("text", json!("http://127.0.0.1")).unwrap();
+        let settings = manifest.complete_settings(&BTreeMap::new());
+        assert_eq!(settings["server"], json!(""));
+        assert_eq!(manifest.missing_settings(&settings), ["server"]);
+        let mut accepted = settings.clone();
+        manifest.accept_addresses(&mut accepted);
+        assert_eq!(accepted["server"], json!("http://127.0.0.1"));
+        accepted.insert("server".into(), json!("nas.local"));
+        manifest.accept_addresses(&mut accepted);
+        assert_eq!(
+            manifest.complete_settings(&accepted)["server"],
+            json!("nas.local")
+        );
+    }
+
+    #[test]
+    fn pictures_have_their_own_hosts() {
+        let with = |hosts: Value| parse(|m| m["permissions"]["images"] = hosts);
+        assert!(with(json!(["*", "*.cdn.example", "{settings.server}"])).is_ok());
+        assert!(with(json!(["{settings.token}"])).is_err());
+        assert!(with(json!(["127.0.0.1"])).is_err());
     }
 
     #[test]

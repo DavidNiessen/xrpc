@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.jellyfin",
   "name": "Jellyfin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows the films, series and music you play from your own Jellyfin server.",
   "author": {
     "name": "xrpc",
@@ -22,7 +22,8 @@
   "keywords": ["media server", "films", "series", "emby", "self-hosted"],
   "interval": 10,
   "permissions": {
-    "network": ["{settings.server}", "itunes.apple.com"]
+    "network": ["{settings.server}", "itunes.apple.com", "api.deezer.com"],
+    "images": ["*.mzstatic.com", "*.dzcdn.net", "{settings.publicAddress}"]
   },
   "variables": [
     {
@@ -218,7 +219,7 @@
       "key": "lookup",
       "type": "toggle",
       "label": "Look up covers of songs",
-      "description": "Sends title and artist of songs to Apple's public search. Films and series are never sent.",
+      "description": "Sends title and artist of songs to the public searches of Apple and Deezer. Films and series are never sent.",
       "default": true,
       "group": "Covers"
     },

@@ -1,0 +1,129 @@
+[
+  {
+    "name": "a host from the list",
+    "permissions": {
+      "images": ["*.cdn.example"]
+    },
+    "address": "https://a.cdn.example/x.png",
+    "allowed": true
+  },
+  {
+    "name": "a host of the network",
+    "permissions": {
+      "network": ["api.example.com"]
+    },
+    "address": "https://api.example.com/x.png",
+    "allowed": true
+  },
+  {
+    "name": "another host",
+    "permissions": {
+      "network": ["api.example.com"],
+      "images": ["*.cdn.example"]
+    },
+    "address": "https://evil.example/?title=secret",
+    "allowed": false
+  },
+  {
+    "name": "nothing is allowed without a permission",
+    "permissions": {},
+    "address": "https://evil.example/x.png",
+    "allowed": false
+  },
+  {
+    "name": "no plain http for a declared host",
+    "permissions": {
+      "images": ["a.example.com"]
+    },
+    "address": "http://a.example.com/x.png",
+    "allowed": false
+  },
+  {
+    "name": "any host",
+    "permissions": {
+      "images": ["*"]
+    },
+    "address": "https://anything.example/x.png",
+    "allowed": true
+  },
+  {
+    "name": "a key on Discord",
+    "permissions": {},
+    "address": "logo_large",
+    "allowed": true
+  },
+  {
+    "name": "a key with a colon",
+    "permissions": {},
+    "address": "mp:external",
+    "allowed": true
+  },
+  {
+    "name": "the address in a setting",
+    "permissions": {
+      "images": ["{settings.picture}"]
+    },
+    "settings": {
+      "picture": "https://mine.example/a.png"
+    },
+    "address": "https://mine.example/a.png",
+    "allowed": true
+  },
+  {
+    "name": "one of the addresses in a list",
+    "permissions": {
+      "images": ["{settings.pictures}"]
+    },
+    "settings": {
+      "pictures": ["", "https://a.example/1.png", "https://b.example/2.png"]
+    },
+    "address": "https://b.example/2.png",
+    "allowed": true
+  },
+  {
+    "name": "an address that is in no setting",
+    "permissions": {
+      "images": ["{settings.picture}"]
+    },
+    "settings": {
+      "picture": ""
+    },
+    "address": "https://mine.example/a.png",
+    "allowed": false
+  },
+  {
+    "name": "written by the user",
+    "permissions": {},
+    "address": "https://mine.example/a.png",
+    "written": "https://mine.example/a.png",
+    "allowed": true
+  },
+  {
+    "name": "written by the user with a value in the path",
+    "permissions": {},
+    "address": "https://mine.example/typescript.png",
+    "written": "https://mine.example/{language}.png",
+    "allowed": true
+  },
+  {
+    "name": "a value as the host",
+    "permissions": {},
+    "address": "https://evil.example/a.png",
+    "written": "https://{host}/a.png",
+    "allowed": false
+  },
+  {
+    "name": "a value that continues the host",
+    "permissions": {},
+    "address": "https://mine.example.evil.example/a.png",
+    "written": "https://mine.example{rest}",
+    "allowed": false
+  },
+  {
+    "name": "a value as the whole address",
+    "permissions": {},
+    "address": "https://evil.example/a.png",
+    "written": "{artwork}",
+    "allowed": false
+  }
+]

@@ -13,4 +13,14 @@ installed: string | null,
 /**
  * Permissions that the installed version did not have.
  */
-asksFor: import('@xrpc/schema').PluginPermissions, };
+asksFor: import('@xrpc/schema').PluginPermissions, 
+/**
+ * Where a plugin with this id came from so far, if that is another place or
+ * cannot be told. Its settings, keys and data are only for this one if the
+ * user says so.
+ */
+replaces: PluginSource | null, 
+/**
+ * Addresses the user has entered, which the plugin keeps using.
+ */
+addresses: Record<string, unknown>, };
