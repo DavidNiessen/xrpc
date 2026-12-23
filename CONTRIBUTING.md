@@ -87,13 +87,13 @@ Plugins do not have to live here. Your own repository can be installed from dire
 
 ## Pull requests
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org). Pull requests are squashed, so what counts is **the title**: it becomes the commit and the line in the changelog. `feat:` and `fix:` are what users read about.
+Commits follow [Conventional Commits](https://www.conventionalcommits.org). Pull requests are squashed, so what counts is **the title**: it becomes the commit and the line in the changelog. `feat:` and `fix:` are what users read about. Mark a change that breaks something with `!`, as in `feat(sdk)!: rename the cache`.
 
 Keep a pull request to one thing, fill in the form, and add a screenshot if something looks different.
 
 ## Releases
 
-[release-please](https://github.com/googleapis/release-please) keeps a pull request open that collects what was merged. Once a maintainer merges it, the pipeline builds the installers for every system, signs the files of the updater and publishes everything together. The website and the marketplace go out with every merge to `main`, so a plugin does not have to wait for a release.
+[release-please](https://github.com/googleapis/release-please) keeps a pull request open that collects what was merged. Because a workflow opens it, GitHub waits with the checks until a maintainer presses **Approve workflows to run** on that pull request. Once it is merged, the pipeline builds the installers for every system, signs the files of the updater and publishes everything together. The website and the marketplace go out with every merge to `main`, so a plugin does not have to wait for a release.
 
 ## Licence
 

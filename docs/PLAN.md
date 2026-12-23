@@ -23,7 +23,7 @@ the code that departs from it.
 4. **Motion explains.** Animation shows where something came from or what
    changed. It respects the system's reduced-motion setting and has its own
    control in the app.
-5. **One codebase, every width.** Each screen works from 320 px to ultrawide, by
+5. **One codebase, every width.** Each screen works from 340 px to ultrawide, by
    touch, mouse and keyboard.
 
 ## 2. Scope of 1.0
