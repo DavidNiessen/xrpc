@@ -169,7 +169,8 @@ README.md       shown in the marketplace
   "keywords": ["itunes"],
   "interval": 5, // seconds between updates, 1 to 3600
   "permissions": {
-    "network": ["itunes.apple.com"],
+    "network": ["itunes.apple.com", "api.deezer.com"],
+    "images": ["*.mzstatic.com", "*.dzcdn.net"], // pictures from other hosts are left out
     "media": true
   },
   "variables": [{ "key": "title", "label": "Song title", "example": "Nights" }],

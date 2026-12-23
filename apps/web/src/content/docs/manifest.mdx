@@ -40,6 +40,7 @@ Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, 
 ```json
 "permissions": {
   "network": ["api.example.com", "*.example.org", "{settings.server}"],
+  "images": ["images.example.net"],
   "media": true,
   "processes": ["photoshop", "blender"],
   "activeWindow": true,
@@ -49,7 +50,8 @@ Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, 
 
 | Permission | Allows |
 | --- | --- |
-| `network` | HTTPS to these hosts. `*.` covers subdomains, not the domain itself. `{settings.server}` stands for the host that the user typed into the setting `server`. Only that one may be local or use HTTP |
+| `network` | HTTPS to these hosts. `*.` covers subdomains, not the domain itself. `{settings.server}` stands for the host in the setting `server`, which has to be of the type `text`. Only that one may be local or use HTTP |
+| `images` | Pictures from these hosts in the presence, in addition to those in `network`. Their address goes to Discord and to the host, so it could carry data out like a request. `{settings.picture}` stands for the addresses in a setting of the type `text` or `list`, and `"*"` for every host |
 | `media` | `ctx.media` |
 | `processes` | `ctx.processes`, limited to these names. `"*"` stands for all programs |
 | `activeWindow` | `ctx.window` |
@@ -93,6 +95,8 @@ All types share `key`, `label`, `description`, `group` (a heading), `required` a
 | `date` | `string` | `default`, `withTime` |
 
 `options` is a list of `{ "value": "a", "label": "A" }`. `ctx.settings` is always complete. A setting that nobody touched has its default, or an empty value of its type.
+
+The default of an address, meaning a setting that `network` or `images` refers to, is a suggestion. People see it in the review and accept it when they install the plugin. A new default in an update changes nothing for them.
 
 ## Actions
 

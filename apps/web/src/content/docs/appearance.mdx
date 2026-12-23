@@ -37,6 +37,8 @@ If the options are not enough, write CSS. It is applied after the styles of the 
 
 Variables are the stable part. Class names may change with any version of the app, so prefer variables where you can.
 
+A style sheet cannot load anything from outside, because it could tell a server what is on the page that way. Put pictures and fonts in with a `data:` address. If a theme or a backup from a file brings CSS, xrpc shows it and asks first.
+
 If a style sheet hides so much that you cannot find the way back, press **Shift + F8**. It throws your CSS out.
 
 ## Title bar
