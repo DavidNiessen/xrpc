@@ -516,9 +516,18 @@ impl Machine {
 }
 
 fn describe(error: &rquickjs::CaughtError<'_>) -> String {
+    // Without room for an error object, the engine throws null. With room for the object
+    // but not for its text, the message is missing.
+    let silent = || {
+        format!(
+            "the plugin used up its {} MB of memory, or threw an error without a message",
+            MEMORY_LIMIT / 1024 / 1024
+        )
+    };
     let text = match error {
         rquickjs::CaughtError::Exception(exception) => {
-            let message = exception.message().unwrap_or_default();
+            let message = exception.message().filter(|text| !text.is_empty());
+            let message = message.unwrap_or_else(silent);
             let place = exception.stack().and_then(|stack| {
                 stack
                     .lines()
@@ -530,6 +539,7 @@ fn describe(error: &rquickjs::CaughtError<'_>) -> String {
                 None => message,
             }
         }
+        rquickjs::CaughtError::Value(value) if value.is_null() => silent(),
         rquickjs::CaughtError::Value(value) => value
             .as_string()
             .and_then(|text| text.to_string().ok())
@@ -880,12 +890,17 @@ mod tests {
 
     #[tokio::test]
     async fn memory_is_limited() {
-        let code = "export default { update() { const a = []; while (true) a.push(new Array(100000).fill(1)); } };";
-        let message = start(code, |_| {}).failure().await;
-        assert!(
-            message.contains("memory") || message.contains("more than"),
-            "{message}"
-        );
+        // Small pieces leave no room for the error that says so, large ones do.
+        for piece in ["new Array(100000).fill(1)", "[1]"] {
+            let code = format!(
+                "export default {{ update() {{ const a = []; while (true) a.push({piece}); }} }};"
+            );
+            let message = start(&code, |_| {}).failure().await;
+            assert!(
+                message.contains("memory") || message.contains("more than"),
+                "{piece}: {message}"
+            );
+        }
     }
 
     #[tokio::test]
@@ -915,6 +930,11 @@ mod tests {
                 "export default { update() { return Promise.reject('plain'); } };",
                 "plain",
             ),
+            (
+                "export default { update() { throw new Error(); } };",
+                "without a message",
+            ),
+            ("export default { update() { throw null; } };", "memory"),
         ];
         for (code, expected) in cases {
             let message = start(code, |_| {}).failure().await;
