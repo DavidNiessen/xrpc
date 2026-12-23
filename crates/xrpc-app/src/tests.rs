@@ -4,6 +4,7 @@ use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 
 use serde_json::{Value, json};
 use tokio::time::timeout;
+use xrpc_core::ActivityType;
 use xrpc_core::discord::Endpoints;
 use xrpc_plugins::{
     Package, Permissions, environment::FakeEnvironment, marketplace::OFFICIAL_INDEX,
@@ -17,7 +18,10 @@ use crate::{
 
 const ID: &str = "com.example.demo";
 const CODE: &str = "export default {
-    update: (xrpc) => xrpc.settings.word === 'none' ? null : { variables: { word: xrpc.settings.word } },
+    update: (xrpc) => xrpc.settings.word === 'none' ? null : {
+        variables: { word: xrpc.settings.word },
+        presence: xrpc.settings.word === 'bye' ? { type: 'listening' } : {},
+    },
 };";
 
 struct Fixture {
@@ -326,6 +330,11 @@ async fn plugins_run_with_their_settings_and_can_be_changed() {
         live.shown.unwrap().presence.state.as_deref(),
         Some("I say BYE")
     );
+    // The editor starts from what the plugin suggests, not from what the user made of it.
+    let suggested = live.sources[0].template.clone().unwrap();
+    assert_eq!(suggested.activity_type, Some(ActivityType::Listening));
+    assert_eq!(suggested.details.as_deref(), Some("Says {word}"));
+    assert_eq!(suggested.state, None);
 
     test.app.uninstall_plugin(ID).unwrap();
     test.details(None).await;

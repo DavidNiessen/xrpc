@@ -175,6 +175,7 @@ fn evaluate(
     let mut candidates = Vec::new();
     let mut sources = Vec::new();
     for id in &config.order {
+        let mut suggested = None;
         let (mut status, candidate) = if let Some(key) = id.strip_prefix("presence:") {
             let Some(presence) = config.presences.iter().find(|presence| presence.id == key) else {
                 continue;
@@ -218,6 +219,7 @@ fn evaluate(
                     } => {
                         let mut template = plugin.manifest.presence.clone();
                         template.overlay(presence);
+                        suggested = Some(template.clone());
                         template.overlay(&entry.template);
                         let status = if entry.conditions.met(now, &running) {
                             SourceState::Ready
@@ -265,6 +267,7 @@ fn evaluate(
             id: id.clone(),
             state: status,
             presence,
+            template: suggested,
             variables,
         });
     }

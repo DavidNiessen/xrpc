@@ -73,7 +73,7 @@ function Template({ plugin, view }: { plugin: Installed; view: SourceView | unde
         </div>
       ) : null}
       <PresenceEditor
-        base={plugin.manifest.presence}
+        base={view?.template ?? plugin.manifest.presence}
         value={template}
         onChange={setTemplate}
         variables={variables}
