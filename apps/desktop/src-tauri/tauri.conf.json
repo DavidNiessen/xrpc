@@ -48,6 +48,7 @@
     "longDescription": "Write your own Discord rich presence or let plugins fill it with live data, such as the song you are playing. Endlessly customisable and entirely open source.",
     "icon": [
       "icons/32x32.png",
+      "icons/64x64.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
@@ -74,8 +75,20 @@
       "infoPlist": "Info.plist"
     },
     "linux": {
-      "deb": { "section": "net" },
-      "rpm": { "release": "1" }
+      "deb": {
+        "section": "net",
+        "files": {
+          "/usr/share/metainfo/dev.niessen.xrpc.metainfo.xml": "linux/dev.niessen.xrpc.metainfo.xml",
+          "/usr/share/mime/packages/xrpc.xml": "linux/mime.xml"
+        }
+      },
+      "rpm": {
+        "release": "1",
+        "files": {
+          "/usr/share/metainfo/dev.niessen.xrpc.metainfo.xml": "linux/dev.niessen.xrpc.metainfo.xml",
+          "/usr/share/mime/packages/xrpc.xml": "linux/mime.xml"
+        }
+      }
     }
   }
 }

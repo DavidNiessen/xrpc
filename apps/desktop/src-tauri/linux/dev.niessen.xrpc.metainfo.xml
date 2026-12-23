@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.niessen.xrpc</id>
+  <launchable type="desktop-id">xrpc.desktop</launchable>
+  <name>xrpc</name>
+  <summary>Open source Discord rich presence</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="dev.niessen">
+    <name>David Niessen and the xrpc contributors</name>
+  </developer>
+  <description>
+    <p>
+      Write your own Discord rich presence, or let plugins fill it with the song you play, the code
+      you write or the weather outside. Every line, picture and button can be changed, and so can
+      the app itself.
+    </p>
+    <p>
+      Plugins run in a sandbox and reach only what you have approved. There are no accounts and no
+      telemetry. xrpc is not affiliated with Discord.
+    </p>
+  </description>
+  <url type="homepage">https://xrpc.niessen.dev</url>
+  <url type="bugtracker">https://github.com/DavidNiessen/xrpc/issues</url>
+  <url type="vcs-browser">https://github.com/DavidNiessen/xrpc</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/DavidNiessen/xrpc/main/assets/screenshots/now-dark.webp</image>
+    </screenshot>
+  </screenshots>
+  <provides>
+    <mediatype>application/x-xrpc-plugin</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+</component>
