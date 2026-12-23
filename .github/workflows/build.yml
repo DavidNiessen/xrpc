@@ -9,6 +9,7 @@ on:
       - apps/desktop/src-tauri/**
       - apps/desktop/package.json
       - crates/**
+      - scripts/finished-app/**
       - Cargo.lock
   workflow_dispatch:
   workflow_call:
@@ -93,16 +94,17 @@ jobs:
           TARGET: ${{ matrix.target }}
           # Shown in the app, so that builds between two releases can be told apart.
           XRPC_BUILD: ${{ inputs.ref && 'release' || github.event.pull_request.head.sha || github.sha }}
-      - name: Start it
+      - name: Try everything in it
         if: matrix.program
         shell: bash
         run: |
           program=$(ls target/${{ matrix.target }}/release/${{ matrix.program }})
-          start=(pnpm tsx scripts/smoke.ts "$program")
+          start=(pnpm tsx scripts/finished-app/check.ts "$program")
           if [ "$RUNNER_OS" = Linux ]; then
             start=(xvfb-run --auto-servernum dbus-run-session -- "${start[@]}")
           fi
           "${start[@]}"
+        timeout-minutes: 10
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
       - name: Collect

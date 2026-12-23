@@ -1,93 +1,77 @@
 /**
- * Starts a finished app next to a stand-in for Discord and waits until it has
- * said hello there and shown its window.
+ * Starts a finished app next to a stand-in for Discord and tries everything it
+ * can do once. On macOS, nothing reaches into the window, so there it is enough
+ * that the app says hello to Discord and shows its window.
  *
- *   tsx scripts/smoke.ts <program>
+ *   tsx scripts/finished-app/check.ts <program>
  */
-import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { existsSync } from "node:fs";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { Discord } from "./discord";
+import { drive, testPlugin } from "./drive";
+import { type RunningApp, startPlain, startWebKit, startWebView2 } from "./remote";
+import { until } from "./until";
 
 const APPLICATION = "1585309214061109382";
-const LIMIT = 60_000;
-const program = process.argv[2];
-if (!program) throw new Error("Which program?");
+const IDENTIFIER = "dev.niessen.xrpc";
+const { platform, env, argv } = process;
+if (!argv[2]) throw new Error("Which program?");
+const program = resolve(argv[2]);
 
 const folder = await mkdtemp(join(tmpdir(), "xrpc-"));
-const address =
-  process.platform === "win32" ? "\\\\?\\pipe\\discord-ipc-0" : join(folder, "discord-ipc-0");
+const own = (name: string) => join(folder, name);
+/** Only Linux lets us choose where the app keeps its files. */
+const kept = {
+  win32: [join(env.APPDATA ?? "", IDENTIFIER), join(env.LOCALAPPDATA ?? "", IDENTIFIER, "logs")],
+  darwin: [
+    join(homedir(), "Library/Application Support", IDENTIFIER),
+    join(homedir(), "Library/Logs", IDENTIFIER),
+  ],
+}[platform as string] ?? [own("data"), join(own("data"), IDENTIFIER, "logs")];
+const [data = "", logs = ""] = kept;
+if (existsSync(data) && !env.CI) {
+  throw new Error(`xrpc is in use here. This would change what is in ${data}`);
+}
 
-const waiting = new Set(["Discord was greeted", "the window is ready"]);
-const { promise: done, resolve: finish, reject: fail } = Promise.withResolvers<void>();
-const reached = (what: string) => {
-  if (!waiting.delete(what)) return;
-  console.log(`✓ ${what}`);
-  if (!waiting.size) finish();
+async function log(): Promise<string> {
+  const files = await readdir(logs).catch(() => []);
+  const texts = await Promise.all(files.map((file) => readFile(join(logs, file), "utf8")));
+  return texts.join("\n");
+}
+
+const plugin = own("check.xrpcplugin");
+await writeFile(plugin, testPlugin());
+const discord = new Discord();
+await discord.listen(platform === "win32" ? "\\\\?\\pipe\\discord-ipc-0" : own("discord-ipc-0"));
+
+const surroundings = {
+  ...env,
+  ...(platform === "win32" ? {} : { XDG_RUNTIME_DIR: folder, TMPDIR: folder }),
+  ...(platform === "linux" ? { XDG_DATA_HOME: own("data"), XDG_CONFIG_HOME: own("config") } : {}),
 };
+const start = { win32: startWebView2, linux: startWebKit }[platform as string] ?? startPlain;
 
-function frame(message: unknown): Buffer {
-  const body = Buffer.from(JSON.stringify(message));
-  const head = Buffer.alloc(8);
-  head.writeUInt32LE(1, 0);
-  head.writeUInt32LE(body.length, 4);
-  return Buffer.concat([head, body]);
-}
-
-const discord = createServer((socket) => {
-  socket.on("error", () => {});
-  let received = Buffer.alloc(0);
-  socket.on("data", (part) => {
-    received = Buffer.concat([received, part]);
-    while (received.length >= 8 && received.length >= 8 + received.readUInt32LE(4)) {
-      const end = 8 + received.readUInt32LE(4);
-      const message = JSON.parse(received.toString("utf8", 8, end));
-      const hello = received.readUInt32LE(0) === 0;
-      received = received.subarray(end);
-      if (!hello) {
-        socket.write(frame({ cmd: message.cmd, nonce: message.nonce, evt: null, data: {} }));
-        continue;
-      }
-      if (message.client_id !== APPLICATION) fail(new Error("Wrong application ID"));
-      const user = { id: "1", username: "ada", global_name: "Ada", avatar: null };
-      socket.write(frame({ cmd: "DISPATCH", evt: "READY", data: { v: 1, user } }));
-      reached("Discord was greeted");
-    }
-  });
-});
-await new Promise<void>((ready) => discord.listen(address, ready));
-
-const app = spawn(resolve(program), [], {
-  env: {
-    ...process.env,
-    ...(process.platform === "win32" ? {} : { XDG_RUNTIME_DIR: folder, TMPDIR: folder }),
-  },
-});
-let output = "";
-for (const stream of [app.stdout, app.stderr]) {
-  stream.setEncoding("utf8").on("data", (text: string) => {
-    output += text;
-    if (output.includes("the window is ready")) reached("the window is ready");
-  });
-}
-app.on("error", fail);
-app.on("exit", (code) => fail(new Error(`The app stopped by itself with ${code}`)));
-const timer = setTimeout(
-  () => fail(new Error(`Still waiting after a minute: ${[...waiting].join(", ")}`)),
-  LIMIT,
-);
-
+let app: RunningApp | undefined;
 try {
-  await done;
+  app = await start(program, [plugin], surroundings);
+  const written = async () => {
+    if (app?.exit() !== undefined) throw new Error(`The app stopped by itself with ${app.exit()}`);
+    return `${app?.output()}\n${await log()}`;
+  };
+  await until("the window is ready", async () => (await written()).includes("the window is ready"));
+  await until("Discord was greeted", () => discord.client);
+  if (discord.client !== APPLICATION) throw new Error("Wrong application ID");
+  if (app.run) await drive(app.run, discord);
+  if ((await log()).includes("panicked")) throw new Error("Something panicked");
 } catch (error) {
-  console.error(output);
+  console.error(app?.output());
+  console.error(await log());
   console.error(error);
   process.exitCode = 1;
 } finally {
-  clearTimeout(timer);
-  app.removeAllListeners("exit");
-  app.kill();
+  await app?.kill();
   discord.close();
   await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(
     () => {},
