@@ -20,12 +20,12 @@ to **The one started last**.
 
 ## Ideas for your own lines
 
-| Line | Looks like |
-| --- | --- |
-| `{artist} · {bpm\|round} BPM · {key}` | Frank Ocean · 126 BPM · 8A |
-| `[[Mixing into {otherTitle}]]` | Mixing into Midnight City, only while two decks are up |
-| `[[Next: {nextArtist}]]` | Next: M83 |
-| `Track {trackNumber} of the set` | Track 12 of the set |
+| Line                                  | Looks like                                             |
+| ------------------------------------- | ------------------------------------------------------ |
+| `{artist} · {bpm\|round} BPM · {key}` | Frank Ocean · 126 BPM · 8A                             |
+| `[[Mixing into {otherTitle}]]`        | Mixing into Midnight City, only while two decks are up |
+| `[[Next: {nextArtist}]]`              | Next: M83                                              |
+| `Track {trackNumber} of the set`      | Track 12 of the set                                    |
 
 For a timer that shows how long you have been playing, set its start to `{setStartedAt}` and leave the
 end empty.
