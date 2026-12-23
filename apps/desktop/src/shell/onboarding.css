@@ -61,6 +61,20 @@ html[data-rounded] .onboarding {
   overflow-y: auto;
 }
 
+/* Opens like the other titles, but as a picture: a font that grows wider would
+   break into other lines on its way and push the text around. */
+.onboarding-step .page-title > span {
+  transform-origin: left;
+  animation-name: unfold;
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scaleX(0.72);
+  }
+}
+
 .onboarding-text {
   max-width: 46ch;
   margin: 14px 0 26px;
