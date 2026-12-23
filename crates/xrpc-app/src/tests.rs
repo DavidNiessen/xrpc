@@ -691,3 +691,64 @@ async fn marketplaces_are_added_only_when_they_work() {
     assert_eq!(test.app.marketplaces(false).await.len(), 1);
     assert!(test.app.snapshot().marketplaces.is_empty());
 }
+
+/// The interface and the tray call from the main thread, which has no runtime.
+fn on_a_plain_thread<T: Send>(work: impl FnOnce() -> T + Send) -> T {
+    std::thread::scope(|scope| {
+        let thread = scope.spawn(|| {
+            assert!(tokio::runtime::Handle::try_current().is_err());
+            work()
+        });
+        thread.join().unwrap()
+    })
+}
+
+#[tokio::test]
+async fn every_change_works_from_a_thread_without_a_runtime() {
+    let test = Fixture::new();
+    test.publish("1.0.0", &["api.example"]);
+    test.install().await;
+    test.details(Some("Says hello")).await;
+    let app = &test.app;
+    let plugin = format!("plugin:{ID}");
+
+    on_a_plain_thread(|| app.set_enabled(&plugin, false)).unwrap();
+    test.details(None).await;
+    on_a_plain_thread(|| app.set_enabled(&plugin, true)).unwrap();
+    test.details(Some("Says hello")).await;
+
+    let backup = app.export_backup();
+    on_a_plain_thread(|| app.set_enabled(&plugin, false)).unwrap();
+    test.details(None).await;
+    on_a_plain_thread(|| app.import_backup(&backup)).unwrap();
+    test.details(Some("Says hello")).await;
+
+    on_a_plain_thread(|| {
+        let id = app.save_presence(presence("mine")).unwrap();
+        let shared = serde_json::to_string(&app.export_presence(&id).unwrap()).unwrap();
+        let copy = app.import_presence(&shared).unwrap();
+        app.set_enabled(&format!("presence:{copy}"), true).unwrap();
+        app.set_order(vec![format!("presence:{id}"), plugin.clone()])
+            .unwrap();
+        app.set_pinned(Some(plugin.clone())).unwrap();
+        app.set_pinned(None).unwrap();
+        app.set_paused(true).unwrap();
+        app.set_paused(false).unwrap();
+        app.set_theme(json!({ "mode": "dark" })).unwrap();
+        app.set_settings(app.snapshot().settings).unwrap();
+        app.delete_presence(&id).unwrap();
+        app.delete_presence(&copy).unwrap();
+        app.set_plugin_settings(ID, [("word".to_owned(), json!("bye"))].into())
+            .unwrap();
+        app.set_plugin_template(ID, Default::default()).unwrap();
+        app.set_plugin_conditions(ID, Default::default()).unwrap();
+        app.set_plugin_permissions(ID, Permissions::default())
+            .unwrap();
+        app.refresh_plugin(ID);
+        app.plugin_action(ID, "none");
+    });
+    test.details(Some("Says bye")).await;
+    on_a_plain_thread(|| app.uninstall_plugin(ID)).unwrap();
+    test.details(None).await;
+    assert!(app.snapshot().plugins.is_empty());
+}

@@ -78,6 +78,8 @@ pub enum PluginEvent {
 /// What the host lends to a plugin.
 #[derive(Clone)]
 pub struct PluginHost {
+    /// Plugins run here, no matter which thread starts them.
+    pub runtime: tokio::runtime::Handle,
     pub http: HttpClient,
     pub environment: Arc<dyn Environment>,
     pub storage: Arc<Storage>,
@@ -114,7 +116,6 @@ pub struct Plugin {
 }
 
 impl Plugin {
-    /// Must be called inside a Tokio runtime.
     pub fn start(
         manifest: Manifest,
         code: Vec<u8>,
@@ -131,7 +132,8 @@ impl Plugin {
         });
         let events: Arc<dyn Fn(PluginEvent) + Send + Sync> = Arc::new(events);
         let (actions, action) = mpsc::channel(4);
-        tokio::spawn(run(manifest, code, host, receiver, action, events));
+        let runtime = host.runtime.clone();
+        runtime.spawn(run(manifest, code, host, receiver, action, events));
         Self { config, actions }
     }
 
@@ -683,6 +685,7 @@ mod tests {
         let environment = Arc::new(FakeEnvironment::default());
         let storage = Arc::new(Storage::in_memory());
         let host = PluginHost {
+            runtime: tokio::runtime::Handle::current(),
             http: HttpClient::new("test").unwrap(),
             environment: environment.clone(),
             storage: storage.clone(),
