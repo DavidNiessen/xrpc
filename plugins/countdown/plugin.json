@@ -1,0 +1,211 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.countdown",
+  "name": "Countdown",
+  "version": "1.0.0",
+  "description": "Counts down to a birthday, a holiday, a launch or any other date.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/countdown",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#f59e0b",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["fun", "productivity"],
+  "keywords": ["birthday", "christmas", "holiday", "event", "days", "timer", "date"],
+  "interval": 60,
+  "variables": [
+    { "key": "event", "label": "Event", "example": "Trip to Lisbon" },
+    { "key": "text", "label": "Countdown text", "example": "12 days to go" },
+    { "key": "span", "label": "Time without words around it", "example": "12 days" },
+    { "key": "days", "label": "Days", "example": "12" },
+    {
+      "key": "hours",
+      "label": "Hours",
+      "description": "What is left besides the days",
+      "example": "4"
+    },
+    {
+      "key": "minutes",
+      "label": "Minutes",
+      "description": "What is left besides days and hours",
+      "example": "20"
+    },
+    {
+      "key": "nights",
+      "label": "Nights",
+      "description": "How many more times you sleep",
+      "example": "13"
+    },
+    { "key": "emoji", "label": "Emoji", "example": "✈️" },
+    {
+      "key": "image",
+      "label": "Picture",
+      "example": "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/2708-fe0f.webp"
+    },
+    { "key": "date", "label": "Date", "example": "18 July 2026" },
+    { "key": "weekday", "label": "Weekday", "example": "Saturday" },
+    {
+      "key": "years",
+      "label": "Years",
+      "description": "Since the first time, for yearly events. The age on a birthday",
+      "example": ""
+    },
+    {
+      "key": "upcoming",
+      "label": "Upcoming",
+      "description": "Has a value before the event",
+      "example": "true"
+    },
+    {
+      "key": "today",
+      "label": "Today",
+      "description": "Has a value on the day, once the event has started",
+      "example": ""
+    },
+    {
+      "key": "past",
+      "label": "Over",
+      "description": "Has a value after the day of the event",
+      "example": ""
+    },
+    {
+      "key": "startedAt",
+      "label": "Timer start",
+      "description": "Counts up after the event",
+      "example": ""
+    },
+    {
+      "key": "endsAt",
+      "label": "Timer end",
+      "description": "Counts down to the event",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "event",
+      "type": "text",
+      "label": "What are you waiting for?",
+      "group": "Event",
+      "placeholder": "Trip to Lisbon",
+      "required": true
+    },
+    {
+      "key": "date",
+      "type": "date",
+      "label": "When is it?",
+      "description": "In the time zone of this computer. Midnight stands for the whole day.",
+      "group": "Event",
+      "withTime": true,
+      "required": true
+    },
+    {
+      "key": "repeat",
+      "type": "select",
+      "label": "Repeat",
+      "description": "For a birthday, enter the real date of birth: the layout can then show the age.",
+      "group": "Event",
+      "options": [
+        { "value": "never", "label": "Never" },
+        { "value": "yearly", "label": "Every year" },
+        { "value": "weekly", "label": "Every week" }
+      ],
+      "default": "never"
+    },
+    {
+      "key": "afterwards",
+      "type": "select",
+      "label": "After the event",
+      "group": "Event",
+      "options": [
+        { "value": "hide", "label": "Show nothing" },
+        { "value": "count", "label": "Count up: 12 days ago" }
+      ],
+      "default": "hide",
+      "visibleWhen": { "key": "repeat", "equals": "never" }
+    },
+    {
+      "key": "symbol",
+      "type": "select",
+      "label": "Symbol",
+      "description": "Sets the emoji and the picture.",
+      "group": "Look",
+      "options": [
+        { "value": "party", "label": "🎉 Party" },
+        { "value": "birthday", "label": "🎂 Birthday" },
+        { "value": "christmas", "label": "🎄 Christmas" },
+        { "value": "newYear", "label": "🎆 New Year" },
+        { "value": "halloween", "label": "🎃 Halloween" },
+        { "value": "easter", "label": "🐰 Easter" },
+        { "value": "heart", "label": "❤️ Love" },
+        { "value": "wedding", "label": "💍 Wedding" },
+        { "value": "baby", "label": "👶 Baby" },
+        { "value": "graduation", "label": "🎓 Graduation" },
+        { "value": "exam", "label": "📚 Exam" },
+        { "value": "holiday", "label": "🏝️ Holiday" },
+        { "value": "flight", "label": "✈️ Flight" },
+        { "value": "concert", "label": "🎤 Concert" },
+        { "value": "game", "label": "🎮 Game" },
+        { "value": "movie", "label": "🎬 Film" },
+        { "value": "sport", "label": "🏆 Sport" },
+        { "value": "launch", "label": "🚀 Launch" },
+        { "value": "home", "label": "🏡 New home" },
+        { "value": "weekend", "label": "🍹 Weekend" },
+        { "value": "hourglass", "label": "⏳ Hourglass" },
+        { "value": "custom", "label": "My own" }
+      ],
+      "default": "party"
+    },
+    {
+      "key": "emoji",
+      "type": "text",
+      "label": "Emoji",
+      "group": "Look",
+      "placeholder": "🦄",
+      "default": "",
+      "visibleWhen": { "key": "symbol", "equals": "custom" }
+    },
+    {
+      "key": "imageUrl",
+      "type": "text",
+      "label": "Address of the picture",
+      "description": "A public https address of a PNG, JPEG, GIF or WebP file.",
+      "group": "Look",
+      "placeholder": "https://example.com/picture.png",
+      "default": "",
+      "visibleWhen": { "key": "symbol", "equals": "custom" }
+    },
+    {
+      "key": "todayText",
+      "type": "text",
+      "label": "Text on the day",
+      "group": "Look",
+      "default": "Today!"
+    },
+    {
+      "key": "timer",
+      "type": "select",
+      "label": "Live timer",
+      "description": "Discord counts in hours, so a timer over many days looks like 288:14:05.",
+      "group": "Look",
+      "options": [
+        { "value": "lastDay", "label": "In the last 24 hours" },
+        { "value": "always", "label": "Always" },
+        { "value": "never", "label": "Never" }
+      ],
+      "default": "lastDay"
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "Countdown",
+    "statusDisplay": "details",
+    "details": "[[{emoji} ]]{event}",
+    "state": "{text}",
+    "largeImage": "{image}",
+    "largeText": "{weekday}, {date}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}
