@@ -17,7 +17,7 @@ export function starterFiles(id: string, name: string): Record<string, string> {
     main: "main.js",
     icon: "icon.svg",
     accent: "#ff4f2b",
-    engines: { xrpc: ">=0.1.0" },
+    engines: { xrpc: ">=1.0.0" },
     categories: ["other"],
     interval: 15,
     permissions: { system: true },

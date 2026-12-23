@@ -15,7 +15,7 @@
   "icon": "icon.svg",
   "accent": "#3b82f6",
   "engines": {
-    "xrpc": ">=0.1.0"
+    "xrpc": ">=1.0.0"
   },
   "categories": ["development"],
   "keywords": ["vscode", "cursor", "windsurf", "zed", "jetbrains", "intellij", "sublime", "xcode"],

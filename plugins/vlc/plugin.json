@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#f48b00",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "platforms": ["windows", "macos", "linux"],
   "categories": ["video", "music"],
   "keywords": ["videolan", "film", "series", "media player"],

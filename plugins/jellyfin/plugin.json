@@ -15,7 +15,7 @@
   "icon": "icon.svg",
   "accent": "#7a5cc8",
   "engines": {
-    "xrpc": ">=0.1.0"
+    "xrpc": ">=1.0.0"
   },
   "platforms": ["windows", "macos", "linux"],
   "categories": ["video", "music"],

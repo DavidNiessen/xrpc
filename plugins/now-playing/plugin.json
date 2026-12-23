@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#6d5efc",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "platforms": ["windows", "macos", "linux"],
   "categories": ["music", "video"],
   "keywords": ["song", "media", "player", "browser", "youtube", "tidal", "deezer", "foobar2000"],

@@ -19,7 +19,7 @@ const manifest = {
   license: "MIT",
   main: "main.js",
   icon: "icon.svg",
-  engines: { xrpc: ">=0.1.0" },
+  engines: { xrpc: ">=1.0.0" },
   categories: ["other"],
   interval: 5,
   permissions: {

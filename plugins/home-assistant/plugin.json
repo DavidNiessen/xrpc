@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#18a0d7",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "categories": ["smart-home"],
   "keywords": ["hass", "smart home", "sensor", "temperature", "light", "energy"],
   "interval": 15,

@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#14b8a6",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "categories": ["system"],
   "keywords": ["cpu", "processor", "ram", "memory", "battery", "uptime", "load"],
   "interval": 10,

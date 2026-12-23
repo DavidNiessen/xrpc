@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#d946ef",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "categories": ["fun"],
   "keywords": ["quotes", "text", "random", "custom status", "lines", "shuffle"],
   "interval": 30,

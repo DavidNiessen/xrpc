@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#8957e5",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "categories": ["development", "social"],
   "keywords": ["git", "commit", "pull request", "release", "repository", "open source"],
   "interval": 60,

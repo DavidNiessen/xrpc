@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#1a6fb5",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "platforms": ["windows", "macos", "linux"],
   "categories": ["games"],
   "keywords": ["steam deck", "game", "playtime", "hours"],

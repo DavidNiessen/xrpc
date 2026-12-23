@@ -11,7 +11,7 @@
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#f59e0b",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "categories": ["fun", "productivity"],
   "keywords": ["birthday", "christmas", "holiday", "event", "days", "timer", "date"],
   "interval": 60,

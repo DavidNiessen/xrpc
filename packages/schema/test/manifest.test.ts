@@ -11,7 +11,7 @@ const valid: PluginManifestInput = {
   license: "MIT",
   main: "main.js",
   icon: "icon.svg",
-  engines: { xrpc: ">=0.1.0" },
+  engines: { xrpc: ">=1.0.0" },
   categories: ["other"],
   interval: 5,
   settings: [{ key: "server", type: "text", label: "Server" }],
@@ -55,6 +55,14 @@ describe("manifestSchema", () => {
     expect(messages({ ...valid, permissions: { network: ["{settings.host}"] } })).toContain(
       'unknown setting "host"',
     );
+  });
+
+  it("names the version that a permission needs", () => {
+    const permissions = { images: ["example.com"] };
+    const at = (xrpc: string) => messages({ ...valid, permissions, engines: { xrpc } });
+    expect(at(">=0.9.0")).toContain('the permission "images" needs at least >=1.0.0');
+    for (const range of [">=1.0.0", "^1.2.0", ">=1.10.0, <3.0.0"]) expect(at(range)).toEqual([]);
+    for (const range of ["*", "1", "<2.0.0", ">=1.0.0 <2.0.0"]) expect(at(range)).not.toEqual([]);
   });
 
   it("limits buttons to two", () => {
