@@ -94,6 +94,10 @@ jobs:
           TARGET: ${{ matrix.target }}
           # Shown in the app, so that builds between two releases can be told apart.
           XRPC_BUILD: ${{ inputs.ref && 'release' || github.event.pull_request.head.sha || github.sha }}
+      # Newer versions of Ubuntu call it webkitgtk-webdriver.
+      - name: Get what lets us into the window
+        if: matrix.program && runner.os == 'Linux'
+        run: sudo apt-get install --yes --no-install-recommends webkit2gtk-driver
       - name: Try everything in it
         if: matrix.program
         shell: bash
