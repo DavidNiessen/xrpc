@@ -1,0 +1,211 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.pomodoro",
+  "name": "Pomodoro",
+  "version": "1.0.0",
+  "description": "A focus timer with short and long breaks, so friends know when you have time.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/pomodoro",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#ef4444",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["productivity"],
+  "keywords": ["focus", "timer", "break", "study", "work", "tomato"],
+  "interval": 15,
+  "variables": [
+    {
+      "key": "message",
+      "label": "Text of the phase",
+      "description": "As written in the settings",
+      "example": "Focusing"
+    },
+    { "key": "phase", "label": "Phase", "example": "Focus" },
+    {
+      "key": "focus",
+      "label": "Focus time",
+      "description": "Has a value outside of breaks",
+      "example": "true"
+    },
+    {
+      "key": "task",
+      "label": "Task",
+      "description": "From the settings, empty during breaks",
+      "example": "Maths homework"
+    },
+    { "key": "round", "label": "Round", "example": "2" },
+    { "key": "rounds", "label": "Rounds until the long break", "example": "4" },
+    {
+      "key": "completed",
+      "label": "Finished focus times",
+      "description": "Since the timer was started",
+      "example": "5"
+    },
+    { "key": "next", "label": "Next phase", "example": "Short break" },
+    { "key": "minutes", "label": "Length of the phase in minutes", "example": "25" },
+    { "key": "remaining", "label": "Time left", "example": "12 min" },
+    { "key": "emoji", "label": "Emoji", "example": "🍅" },
+    {
+      "key": "image",
+      "label": "Picture",
+      "example": "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/1f345.webp"
+    },
+    { "key": "startedAt", "label": "Start of the phase", "example": "" },
+    { "key": "endsAt", "label": "End of the phase", "example": "" }
+  ],
+  "settings": [
+    {
+      "key": "focusMinutes",
+      "type": "number",
+      "label": "Focus",
+      "group": "Lengths",
+      "min": 1,
+      "max": 240,
+      "step": 1,
+      "unit": "min",
+      "default": 25
+    },
+    {
+      "key": "shortMinutes",
+      "type": "number",
+      "label": "Short break",
+      "group": "Lengths",
+      "min": 1,
+      "max": 120,
+      "step": 1,
+      "unit": "min",
+      "default": 5
+    },
+    {
+      "key": "longMinutes",
+      "type": "number",
+      "label": "Long break",
+      "group": "Lengths",
+      "min": 1,
+      "max": 240,
+      "step": 1,
+      "unit": "min",
+      "default": 15
+    },
+    {
+      "key": "rounds",
+      "type": "slider",
+      "label": "Rounds until the long break",
+      "description": "Changing a length or the rounds starts over with round 1.",
+      "group": "Lengths",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "key": "start",
+      "type": "select",
+      "label": "The timer starts",
+      "group": "Schedule",
+      "options": [
+        { "value": "now", "label": "When the plugin is turned on" },
+        { "value": "clock", "label": "At a fixed time of day" }
+      ],
+      "default": "now"
+    },
+    {
+      "key": "resume",
+      "type": "toggle",
+      "label": "Continue after a restart",
+      "description": "Picks up where it was if xrpc was closed for less than 15 minutes. Otherwise every start of the plugin is round 1.",
+      "group": "Schedule",
+      "default": true,
+      "visibleWhen": { "key": "start", "equals": "now" }
+    },
+    {
+      "key": "startTime",
+      "type": "text",
+      "label": "From",
+      "description": "24-hour time, for example 09:00.",
+      "group": "Schedule",
+      "placeholder": "09:00",
+      "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$",
+      "default": "09:00",
+      "visibleWhen": { "key": "start", "equals": "clock" }
+    },
+    {
+      "key": "endTime",
+      "type": "text",
+      "label": "Until",
+      "description": "May be after midnight.",
+      "group": "Schedule",
+      "placeholder": "17:00",
+      "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$",
+      "default": "17:00",
+      "visibleWhen": { "key": "start", "equals": "clock" }
+    },
+    {
+      "key": "days",
+      "type": "multiselect",
+      "label": "On these days",
+      "group": "Schedule",
+      "options": [
+        { "value": "1", "label": "Monday" },
+        { "value": "2", "label": "Tuesday" },
+        { "value": "3", "label": "Wednesday" },
+        { "value": "4", "label": "Thursday" },
+        { "value": "5", "label": "Friday" },
+        { "value": "6", "label": "Saturday" },
+        { "value": "0", "label": "Sunday" }
+      ],
+      "default": ["1", "2", "3", "4", "5"],
+      "visibleWhen": { "key": "start", "equals": "clock" }
+    },
+    {
+      "key": "task",
+      "type": "text",
+      "label": "What are you working on?",
+      "description": "Optional. Shown while you focus.",
+      "group": "Texts",
+      "placeholder": "Maths homework",
+      "default": ""
+    },
+    {
+      "key": "focusText",
+      "type": "text",
+      "label": "Text while you focus",
+      "group": "Texts",
+      "default": "Focusing"
+    },
+    {
+      "key": "shortText",
+      "type": "text",
+      "label": "Text in short breaks",
+      "group": "Texts",
+      "default": "Short break"
+    },
+    {
+      "key": "longText",
+      "type": "text",
+      "label": "Text in long breaks",
+      "group": "Texts",
+      "default": "Long break"
+    },
+    {
+      "key": "hideBreaks",
+      "type": "toggle",
+      "label": "Only show focus time",
+      "description": "The timer keeps running during breaks, but your profile shows something else.",
+      "group": "Texts",
+      "default": false
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "Pomodoro",
+    "statusDisplay": "details",
+    "details": "{message}[[: {task}]]",
+    "state": "Round {round} of {rounds}",
+    "largeImage": "{image}",
+    "largeText": "Next: {next}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}
