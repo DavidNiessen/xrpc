@@ -45,8 +45,8 @@
     {
       "key": "playedAgo",
       "label": "Played",
-      "description": "Only for the last played song",
-      "example": "12 minutes ago"
+      "description": "Such as \"12 minutes ago\", only for the last played song",
+      "example": ""
     },
     {
       "key": "plays",

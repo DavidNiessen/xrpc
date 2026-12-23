@@ -103,7 +103,7 @@
       "key": "artwork",
       "label": "Cover",
       "description": "Only for songs",
-      "example": "https://xrpc.niessen.dev/examples/poster-dusk.png"
+      "example": ""
     },
     {
       "key": "player",
