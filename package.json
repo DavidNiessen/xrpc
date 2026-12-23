@@ -14,16 +14,18 @@
     "dev:ui": "pnpm --filter @xrpc/desktop dev",
     "dev:web": "pnpm --filter @xrpc/web dev",
     "build:packages": "pnpm --filter \"./packages/*\" build",
-    "build:plugins": "node scripts/build-marketplace.mjs",
+    "build:plugins": "pnpm build:packages && tsx scripts/build-marketplace.ts",
     "build:web": "pnpm build:plugins && pnpm --filter @xrpc/web build",
-    "check": "biome check . && pnpm -r typecheck",
+    "check": "biome check . && tsc -p scripts && pnpm -r typecheck",
     "fix": "biome check --write .",
     "test": "pnpm -r test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@types/node": "^24.0.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "@xrpc/schema": "workspace:*",
+    "tsx": "^4.23.16"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

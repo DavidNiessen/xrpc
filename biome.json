@@ -7,7 +7,10 @@
       "!**/dist",
       "!**/gen",
       "!**/bindings",
+      "!apps/web/public/marketplace",
+      "!apps/web/public/schema",
       "!**/*.astro",
+      "!**/*.svg",
       "!**/CHANGELOG.md",
       "!.release-please-manifest.json"
     ]

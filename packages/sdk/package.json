@@ -1,0 +1,48 @@
+{
+  "name": "@xrpc/sdk",
+  "version": "0.0.0",
+  "description": "Write plugins for xrpc, the open source Discord rich presence app.",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://xrpc.niessen.dev/docs/plugins/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DavidNiessen/xrpc",
+    "directory": "packages/sdk"
+  },
+  "bin": {
+    "xrpc-plugin": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./music": {
+      "types": "./dist/music.d.ts",
+      "default": "./dist/music.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "devDependencies": {
+    "@xrpc/schema": "workspace:*",
+    "fflate": "^0.8.2",
+    "tsup": "^9.0.0",
+    "vitest": "^5.1.2"
+  }
+}

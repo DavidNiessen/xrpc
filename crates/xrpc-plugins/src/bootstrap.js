@@ -1,7 +1,6 @@
 // Evaluates to a function that turns the native call into the `ctx` object.
 // The types of `ctx` are in packages/sdk/src/index.ts.
 (native, infoJson, plugin) => {
-  "use strict";
   if (typeof plugin !== "object" || plugin === null || typeof plugin.update !== "function") {
     throw new TypeError("the default export must be an object with an update() function");
   }
@@ -18,9 +17,11 @@
       return String(value);
     }
   };
-  const logger = (level) => (...values) => {
-    void call("log", { level, message: values.map(show).join(" ") });
-  };
+  const logger =
+    (level) =>
+    (...values) => {
+      void call("log", { level, message: values.map(show).join(" ") });
+    };
   const log = Object.freeze({
     debug: logger("debug"),
     info: logger("info"),
