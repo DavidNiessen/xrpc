@@ -9,16 +9,20 @@ import { Mark } from "./Mark";
 const { platform } = backend.start;
 const names = { minimize: "Minimise", maximize: "Maximise", close: "Close" };
 
+const glyphs = {
+  minimize: "M0 5h10",
+  maximize: "M.5.5h9v9h-9z",
+  restore: "M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z",
+  close: "M.5.5l9 9M9.5.5l-9 9",
+  pause: "M2.5 0v10M7.5 0v10",
+  resume: "M1.5.8l7.5 4.2-7.5 4.2z",
+};
+
 /** The symbols are drawn as each system draws them: hairlines on Windows, bolder on Linux. */
-function Glyph({ button, maximized }: { button: TitleButton; maximized: boolean }) {
-  const path = {
-    minimize: "M0 5h10",
-    maximize: maximized ? "M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" : "M.5.5h9v9h-9z",
-    close: "M.5.5l9 9M9.5.5l-9 9",
-  }[button];
+function Glyph({ name }: { name: keyof typeof glyphs }) {
   return (
     <svg viewBox="0 0 10 10" aria-hidden="true">
-      <path d={path} />
+      <path d={glyphs[name]} />
     </svg>
   );
 }
@@ -34,16 +38,23 @@ function WindowButtons({ buttons, maximized }: { buttons: TitleButton[]; maximiz
 
   // Windows offers its snap layouts where this button is, so it has to know the place.
   useLayoutEffect(() => {
-    if (platform.os !== "windows") return;
+    const button = maximize.current;
+    if (platform.os !== "windows" || !button) return;
+    let last = "";
     const report = () => {
-      const box = maximize.current?.getBoundingClientRect();
-      const area = box ? ([box.x, box.y, box.width, box.height] as const) : null;
-      void call("set_maximize_area", { area: area && [...area] });
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const area: [number, number, number, number] = [x, y, width, height];
+      if (area.join() === last) return;
+      last = area.join();
+      void call("set_maximize_area", { area });
     };
     report();
-    addEventListener("resize", report);
+    // The button moves with the width of the bar, and changes with styles that come late.
+    const observer = new ResizeObserver(report);
+    for (const element of [button, button.closest("header")])
+      if (element) observer.observe(element);
     return () => {
-      removeEventListener("resize", report);
+      observer.disconnect();
       void call("set_maximize_area", { area: null });
     };
   }, []);
@@ -61,6 +72,7 @@ function WindowButtons({ buttons, maximized }: { buttons: TitleButton[]; maximiz
           key={button}
           ref={button === "maximize" ? maximize : undefined}
           type="button"
+          className="title-button"
           // The keyboard reaches the same through the menu of the window.
           tabIndex={-1}
           data-button={button}
@@ -68,7 +80,7 @@ function WindowButtons({ buttons, maximized }: { buttons: TitleButton[]; maximiz
           aria-label={button === "maximize" && maximized ? "Restore" : names[button]}
           onClick={run[button]}
         >
-          <Glyph button={button} maximized={maximized} />
+          <Glyph name={button === "maximize" && maximized ? "restore" : button} />
         </button>
       ))}
     </div>
@@ -81,6 +93,11 @@ export function TitleBar({ maximized }: { maximized: boolean }) {
   const onboarded = useStore((state) => state.snapshot.settings.onboarded);
   const own = !native && platform.os !== "macos";
   const mac = platform.os === "macos";
+  const pause = {
+    label: paused ? "Show my presence again" : "Pause: show nothing for now",
+    "aria-pressed": paused,
+    onClick: () => attempt(call("set_paused", { paused: !paused })),
+  };
   return (
     <header className="title-bar" data-tauri-drag-region>
       {own ? <WindowButtons buttons={platform.left} maximized={maximized} /> : null}
@@ -97,13 +114,14 @@ export function TitleBar({ maximized }: { maximized: boolean }) {
             <kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
           </button>
           <div className="title-end" data-tauri-drag-region>
-            <IconButton
-              label={paused ? "Show my presence again" : "Pause: show nothing for now"}
-              aria-pressed={paused}
-              onClick={() => attempt(call("set_paused", { paused: !paused }))}
-            >
-              {paused ? <Play /> : <Pause />}
-            </IconButton>
+            {own ? (
+              // It stands in line with the buttons of the window, so it is one of them.
+              <IconButton {...pause} className="title-button">
+                <Glyph name={paused ? "resume" : "pause"} />
+              </IconButton>
+            ) : (
+              <IconButton {...pause}>{paused ? <Play /> : <Pause />}</IconButton>
+            )}
           </div>
         </>
       ) : null}

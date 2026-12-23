@@ -136,7 +136,6 @@ html[data-os="macos"][data-fullscreen] .title-brand {
 .title-end {
   display: flex;
   grid-column: 4;
-  gap: 4px;
   align-items: center;
   justify-content: flex-end;
   height: 100%;
@@ -145,6 +144,7 @@ html[data-os="macos"][data-fullscreen] .title-brand {
 
 .window-buttons {
   display: flex;
+  align-items: center;
   height: 100%;
 }
 
@@ -152,20 +152,10 @@ html[data-os="macos"][data-fullscreen] .title-brand {
   grid-column: 5;
 }
 
-.window-buttons svg {
-  width: 10px;
-  height: 10px;
-  overflow: visible;
-}
-
-.window-buttons path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1;
-}
-
-.window-buttons button {
+/* Pause and the buttons of the window are one row, so they share everything. */
+.title-button {
   display: grid;
+  flex: none;
   place-items: center;
   color: var(--x-muted);
   transition:
@@ -173,40 +163,60 @@ html[data-os="macos"][data-fullscreen] .title-brand {
     color var(--x-fast);
 }
 
-html:not([data-focused]) :is(.window-buttons button, .title-brand) {
+.title-button svg {
+  width: 10px;
+  height: 10px;
+  overflow: visible;
+}
+
+.title-button path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+html:not([data-focused]) :is(.title-button, .title-brand) {
   color: var(--x-faint);
 }
 
-html[data-os="windows"] .window-buttons {
-  align-self: start;
-  height: 34px;
-}
-
-html[data-os="windows"] .window-buttons button {
-  width: 46px;
-}
-
-:is(.window-buttons button:hover, .window-buttons button[data-state]) {
+:is(.title-button:hover, .title-button[data-state]) {
   color: var(--x-text);
   background: var(--x-hover);
 }
 
-.window-buttons button:is(:active, [data-state="active"]) {
+.title-button:is(:active, [data-state="active"]) {
   background: var(--x-line-strong);
 }
 
-html[data-os="windows"] .window-buttons button[data-button="close"]:hover {
+/* As high as the bar, like the tall title bars of Windows 11. */
+html[data-os="windows"] .title-button {
+  width: 46px;
+  height: 100%;
+}
+
+html[data-os="windows"] .title-end:has(.title-button) {
+  padding: 0;
+}
+
+html[data-os="windows"] .title-button[data-button="close"]:hover {
   color: #fff;
   background: #c42b1c;
 }
 
 html[data-os="linux"] .window-buttons {
   gap: 12px;
-  align-items: center;
   padding: 0 12px;
 }
 
-html[data-os="linux"] .window-buttons button {
+html[data-os="linux"] .title-end:has(.title-button) {
+  padding: 0 12px;
+}
+
+html[data-os="linux"] .title-end:has(+ .window-buttons) {
+  padding-right: 0;
+}
+
+html[data-os="linux"] .title-button {
   width: 25px;
   height: 25px;
   color: var(--x-text);
@@ -214,12 +224,16 @@ html[data-os="linux"] .window-buttons button {
   border-radius: 50%;
 }
 
-html[data-os="linux"] .window-buttons button:hover {
+html[data-os="linux"] .title-button:is(:hover, [data-state]) {
   background: var(--x-line-strong);
 }
 
-html[data-os="linux"] .window-buttons path {
+html[data-os="linux"] .title-button path {
   stroke-width: 1.5;
+}
+
+html .title-button[aria-pressed="true"] {
+  color: var(--x-accent-text);
 }
 
 /* Navigation */
@@ -537,7 +551,6 @@ html:not([data-focused]) .backdrop[data-kind="aurora"] i {
   display: grid;
   gap: 9px;
   justify-items: end;
-  max-width: min(420px, calc(100vw - 32px));
   pointer-events: none;
 }
 
@@ -545,7 +558,8 @@ html:not([data-focused]) .backdrop[data-kind="aurora"] i {
   display: flex;
   gap: 11px;
   align-items: center;
-  max-width: 100%;
+  /* Of the window: the last message leaves the list, which then has no width to go by. */
+  max-width: min(420px, 100vw - 32px);
   padding: 7px 7px 7px 16px;
   pointer-events: auto;
   background: var(--x-overlay);
@@ -754,11 +768,22 @@ html:not([data-focused]) .backdrop[data-kind="aurora"] i {
     bottom: 76px;
     left: 12px;
     justify-items: stretch;
-    max-width: none;
   }
 
-  .title-search :is(kbd, span) {
+  .toast {
+    max-width: calc(100vw - 24px);
+  }
+
+  .title-search kbd {
     display: none;
+  }
+
+  /* Still the name of the button. */
+  .title-search span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 
   .title-search {

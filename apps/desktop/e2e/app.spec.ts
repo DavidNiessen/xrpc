@@ -187,6 +187,100 @@ for (const os of ["windows", "macos", "linux"]) {
   });
 }
 
+for (const [os, width] of [
+  ["windows", 1120],
+  ["windows", 560],
+  ["linux", 1120],
+  ["linux", 560],
+] as const) {
+  test(`pause stands in line with the window buttons on ${os} at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(`?os=${os}#/now`);
+    const buttons = page.getByRole("banner").locator(".title-button");
+    await expect(buttons).toHaveCount(4);
+    const row = () =>
+      buttons.evaluateAll((all) =>
+        all.map((button) => {
+          const [box, icon] = [button, button.firstElementChild as Element].map((element) =>
+            element.getBoundingClientRect(),
+          ) as [DOMRect, DOMRect];
+          const middle = icon.y + icon.height / 2;
+          return { x: box.x, y: middle, size: [box.width, box.height, icon.width, icon.height] };
+        }),
+      );
+    const check = async () => {
+      const [first, ...rest] = await row();
+      const step = (rest[0]?.x ?? 0) - (first?.x ?? 0);
+      const bar = await page.getByRole("banner").boundingBox();
+      expect(first?.y).toBeCloseTo((bar?.height ?? 0) / 2, 0);
+      rest.forEach((button, at) => {
+        expect(button.y).toBe(first?.y);
+        expect(button.size).toEqual(first?.size);
+        expect(button.x - (first?.x ?? 0)).toBeCloseTo(step * (at + 1), 1);
+      });
+    };
+    await check();
+    await page.getByRole("button", { name: "Pause: show nothing for now" }).first().click();
+    await check();
+  });
+}
+
+test("Windows knows where the maximise button is, from the first moment on", async ({ page }) => {
+  const matches = async () => {
+    const box = await page.getByRole("button", { name: "Maximise" }).boundingBox();
+    const area = [box?.x, box?.y, box?.width, box?.height].join();
+    await expect(page.locator("html")).toHaveAttribute("data-maximize-area", area);
+    expect(box?.width).toBe(46);
+  };
+  await page.goto("?os=windows#/now");
+  await matches();
+  await page.setViewportSize({ width: 800, height: 600 });
+  await matches();
+});
+
+for (const width of [1120, 400]) {
+  test(`a message keeps its shape while it goes at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("?#/presences/bread");
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
+    const toast = page.locator(".toast");
+    await expect.poll(() => toast.evaluate((it) => getComputedStyle(it).opacity)).toBe("1");
+    const [before, after] = await toast.evaluate(async (it: HTMLElement) => {
+      const size = () => [it.offsetWidth, it.offsetHeight];
+      const start = size();
+      it.querySelector<HTMLElement>(".toast-close")?.click();
+      // It is taken out of the list right away and fades for a while after that.
+      while (!it.dataset.motionPopId) await new Promise(requestAnimationFrame);
+      return [start, size()];
+    });
+    expect(after).toEqual(before);
+  });
+}
+
+test("a plugin opens at its top, and the list stays where it was", async ({ page }) => {
+  await page.setViewportSize({ width: 1120, height: 500 });
+  await page.goto("?#/marketplace");
+  const link = page.getByRole("link", { name: /Weather/ }).first();
+  await link.scrollIntoViewIfNeeded();
+  const top = () => page.locator(".main").evaluate((main) => main.scrollTop);
+  await expect.poll(top).toBeGreaterThan(100);
+  const before = await top();
+  await link.click();
+  await expect(page.getByRole("heading", { name: "Weather", level: 1 })).toBeVisible();
+  expect(await top()).toBe(0);
+  await page.getByRole("button", { name: "Marketplace" }).click();
+  await expect(link).toBeVisible();
+  expect(await top()).toBeCloseTo(before, -1);
+});
+
+test("the search has a name without its text", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 740 });
+  await page.goto("?#/now");
+  await page.getByRole("button", { name: "Search and commands" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
 test("the log can be opened and left again", async ({ page }) => {
   await page.goto("?#/plugins/dev.xrpc.apple-music/log");
   await expect(page.locator(".log")).toBeVisible();

@@ -513,7 +513,10 @@ export function createDemo(): Backend {
     open_url: ({ url }) => void window.open(url, "_blank", "noopener"),
     open_logs: () => {},
     open_data: () => {},
-    set_maximize_area: () => {},
+    set_maximize_area: ({ area }) => {
+      // Windows is not there to ask, so tests look here.
+      document.documentElement.dataset.maximizeArea = String(area);
+    },
     quit: () => {},
   };
   const silent = new Set<keyof Commands>(["snapshot", "live", "ready", "marketplaces"]);
