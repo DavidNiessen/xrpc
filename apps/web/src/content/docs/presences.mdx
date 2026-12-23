@@ -1,0 +1,65 @@
+---
+title: Presences
+description: Every field of a Discord rich presence, what it does and what Discord allows.
+group: Presences
+order: 1
+---
+
+import Studio from "~/islands/PresencePlayground";
+
+A presence is a set of fields. The ones you write yourself are listed under **Presences**. Those of plugins start from a default, and you can change every field of them in the same form.
+
+<Studio client:visible />
+
+## Fields
+
+Every text can contain [variables, filters and optional parts](/docs/templates/).
+
+| Field | Shown as | Limit |
+| --- | --- | --- |
+| Type | The first word: Playing, Listening to, Watching, Competing in | |
+| Name | Replaces the name of the application | 128 characters |
+| First line | `details` | 128 characters |
+| Second line | `state` | 128 characters |
+| Large image | Picture on the left | 256 characters |
+| Third line | `largeText`. Also the tooltip of the large image | 128 characters |
+| Small image | Round picture in the corner of the large one | 256 characters |
+| Small text | Tooltip of the small image | 128 characters |
+| Links | The first line, the second line and both images can lead to an address | 512 characters |
+| Buttons | Up to two, each with a label and an address | 32 and 512 characters |
+| Party | Adds "(2 of 5)" to the second line | |
+| Status line | Which line stands next to your name in the member list: name, first line or second line | |
+
+Longer texts are cut and end with "…". Addresses that are too long or not valid are left out, because Discord would refuse the whole presence. The third line does not appear on cards of the type Playing, there it is only the tooltip.
+
+## Timers
+
+| Mode | Counts |
+| --- | --- |
+| None | Nothing |
+| Session | Up, from the moment the presence became active |
+| Clock | Up, from midnight, so it shows the time of day |
+| Custom | Between a start and an end that you give in Unix milliseconds |
+
+A start alone counts up, an end alone counts down. With both, the types Listening and Watching show a progress bar.
+
+## Images
+
+Use a public `https://` address. Discord fetches the picture itself, which is why files on your computer cannot work. Square pictures of 512 by 512 pixels look best.
+
+## Buttons
+
+If a presence ends up without any button, xrpc adds one, "Get xrpc", which leads to this site. It is how the project gets known. It disappears as soon as you or the plugin set a button of your own. To have none at all, empty the list of buttons of a presence, or turn the button off everywhere in the settings.
+
+## Your own application
+
+Discord ties every presence to an application. xrpc comes with one, so you need not do anything. Reasons to use your own:
+
+- Pictures that you uploaded there can be used by their key instead of an address.
+- Its name is what older versions of Discord show if they do not know the field Name.
+
+Create one in the [Discord developer portal](https://discord.com/developers/applications), copy the **Application ID** and paste it into the settings of xrpc. No bot and no secret are needed.
+
+## Import and export
+
+A presence can be saved to a file and opened elsewhere. The file holds the fields and rules, nothing about you or your computer.

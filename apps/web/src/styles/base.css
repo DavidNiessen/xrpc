@@ -68,6 +68,26 @@
   --accent-text: var(--bone-accent);
 }
 
+/* For long texts: bone by day, ink for those who prefer it dark. */
+.paper {
+  --bg: var(--bone);
+  --raised: var(--bone-raised);
+  --fg: var(--bone-fg);
+  --muted: var(--bone-muted);
+  --accent: var(--pulse);
+  --accent-text: var(--bone-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  .paper {
+    --bg: var(--ink);
+    --raised: var(--ink-raised);
+    --fg: var(--ink-fg);
+    --muted: var(--ink-muted);
+    --accent-text: var(--ink-accent);
+  }
+}
+
 .pulse {
   --bg: var(--pulse);
   --raised: color-mix(in oklab, var(--pulse) 86%, var(--on-pulse));
@@ -77,7 +97,7 @@
   --accent-text: var(--on-pulse);
 }
 
-:is(.ink, .bone, .pulse) {
+:is(.ink, .bone, .paper, .pulse) {
   --line: color-mix(in oklab, var(--fg) 16%, transparent);
   --line-strong: color-mix(in oklab, var(--fg) 38%, transparent);
   color: var(--fg);

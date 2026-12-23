@@ -1,0 +1,28 @@
+---
+const permissions = [
+  ["Network", "Connect to the listed hosts over HTTPS. All others are refused."],
+  ["Media", "Title, artist, album, position and player of what is playing"],
+  ["Programs", "Whether the listed programs are running. A plugin can ask for the names of all of them, and the list says so"],
+  ["Window in front", "Its title and the name of the program. Not its content"],
+  ["System", "Processor, memory, battery, uptime and operating system"],
+] as const;
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Permission</th>
+      <th>What the plugin gets</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      permissions.map(([name, text]) => (
+        <tr>
+          <td>{name}</td>
+          <td>{text}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

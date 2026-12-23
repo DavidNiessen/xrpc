@@ -1,0 +1,48 @@
+---
+title: Getting started
+description: Install xrpc, write your first presence and see it on your Discord profile.
+group: Start
+order: 1
+---
+
+xrpc puts a line of your choice on your Discord profile. You write it yourself, or a plugin fills it with live data such as the song you are playing. This page takes about five minutes.
+
+## What you need
+
+- Windows, macOS or Linux
+- The Discord desktop app, running and signed in
+
+Discord in a browser does not work. A rich presence reaches Discord through a local connection that only the desktop app opens.
+
+## 1. Install the app
+
+Get the installer for your system on the [download page](/download/). It is not signed with a certificate from Microsoft or Apple yet, so the system warns you once. The download page shows how to go on.
+
+## 2. Let Discord share your activity
+
+In Discord, open **User Settings**, then **Activity Privacy**, and turn on the option that shares your activity with others. Without it, Discord accepts the presence and shows it to nobody.
+
+## 3. Write a presence
+
+1. Open **Presences** and create a new one.
+2. Choose a type. It decides the first word: Playing, Listening to, Watching or Competing in.
+3. Fill in the first and the second line. The card next to the form shows what others will see.
+4. Turn it on.
+
+Your profile changes within a few seconds. To put live values into a line, type them in braces:
+
+```txt title="Second line"
+It is {time} on a {weekday}
+```
+
+All of this is explained in [Presences](/docs/presences/) and [Templates](/docs/templates/).
+
+## 4. Add a plugin
+
+Open **Marketplace**, choose a plugin and look at what it wants to access. After you install it, it appears under **Plugins**, with its settings and its template. Good ones to begin with: [Now Playing](/marketplace/dev.xrpc.now-playing/), [Code Editor](/marketplace/dev.xrpc.code-editor/) and [Status Rotator](/marketplace/dev.xrpc.status-rotator/).
+
+## 5. Decide what wins
+
+Discord shows one presence of xrpc at a time. If several of yours are active, the one at the top of your list is shown. You can change the order, let them take turns or limit them to certain hours. See [Rules and priority](/docs/rules/).
+
+If nothing shows up, [Troubleshooting](/docs/troubleshooting/) goes through the usual reasons.

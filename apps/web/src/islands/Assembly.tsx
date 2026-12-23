@@ -73,9 +73,8 @@ const hold = 0.35;
 const Card = memo(function Card({ count }: { count: number }) {
   const [now] = useState(() => Date.now());
   const presence = useMemo(() => {
-    const template = steps
-      .slice(0, count)
-      .reduce<PresenceTemplate>((all, { adds }) => ({ ...all, ...adds }), { type: "playing" });
+    const template: PresenceTemplate = { type: "playing" };
+    for (const { adds } of steps.slice(0, count)) Object.assign(template, adds);
     const variables = {
       title: "Midnight City",
       artist: "M83",

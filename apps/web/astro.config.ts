@@ -18,9 +18,16 @@ export default defineConfig({
   integrations: [react(), mdx(), sitemap({ filter: (page) => !page.endsWith("/404/") })],
   markdown: {
     shikiConfig: {
-      themes: { light: "github-light-high-contrast", dark: "vesper" },
-      defaultColor: false,
-      wrap: false,
+      theme: "vesper",
+      transformers: [
+        {
+          name: "title",
+          pre(node) {
+            const title = /title="([^"]+)"/.exec(this.options.meta?.__raw ?? "")?.[1];
+            if (title) node.properties["data-title"] = title;
+          },
+        },
+      ],
     },
   },
   vite: { plugins: [schemaWithoutValidator] },

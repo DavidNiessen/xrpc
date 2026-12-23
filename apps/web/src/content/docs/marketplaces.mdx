@@ -1,0 +1,68 @@
+---
+title: Marketplaces
+description: Add marketplaces and single plugins from GitHub, a web address or a file, and host a marketplace of your own.
+group: Plugins
+order: 2
+---
+
+The official marketplace is always there, although you can hide it. You can add as many others as you like.
+
+## Add a marketplace
+
+Open **Marketplace** and add a source. xrpc understands these forms:
+
+| You enter | xrpc reads |
+| --- | --- |
+| `owner/repo` | `xrpc.marketplace.json` at the root of the default branch |
+| `owner/repo@v2` | The same file at a branch, tag or commit |
+| `https://github.com/owner/repo` | The same as `owner/repo` |
+| `https://example.com/index.json` | That file |
+
+Plugins of other marketplaces are not reviewed by us. They run in the same sandbox and show the same list of permissions. Add marketplaces of people you trust.
+
+## Add a single plugin
+
+**From GitHub**: enter `owner/repo`. xrpc takes the file that ends in `.xrpcplugin` from the newest release. With `owner/repo@v1.2.0` it takes the release with that tag. If there is no such file, it looks for a built plugin (`plugin.json`, `main.js` and the icon) at the root of the repository.
+
+**From a file**: drop a `.xrpcplugin` file on the window, or choose one.
+
+## Host your own
+
+A marketplace is one JSON file on any server with HTTPS. In a GitHub repository it is called `xrpc.marketplace.json` and lies at the root.
+
+```json title="xrpc.marketplace.json"
+{
+  "$schema": "https://xrpc.niessen.dev/schema/marketplace.v1.json",
+  "schemaVersion": 1,
+  "id": "com.example.market",
+  "name": "Plugins by Ada",
+  "description": "Small things I use every day.",
+  "homepage": "https://example.com",
+  "plugins": [
+    {
+      "manifest": { "manifestVersion": 1, "id": "com.example.sourdough", "...": "..." },
+      "download": "packages/com.example.sourdough-1.0.0.xrpcplugin",
+      "sha256": "64 characters, printed by xrpc-plugin pack",
+      "size": 5120,
+      "icon": "icons/com.example.sourdough.svg",
+      "readme": "readmes/com.example.sourdough.md",
+      "updatedAt": "2026-12-23T00:00:00Z"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `schemaVersion` | Always `1` |
+| `id` | Reverse domain name of the marketplace. Do not change it later |
+| `plugins[].manifest` | The complete `plugin.json` of the newest version |
+| `plugins[].download` | Address of the package |
+| `plugins[].sha256` | Checksum of the package. A download that differs is refused |
+| `plugins[].size` | Size of the package in bytes |
+| `plugins[].icon`, `readme` | Optional. Shown before the plugin is installed |
+| `plugins[].updatedAt` | Date and time in UTC |
+
+Addresses can be relative to the index. The package has to have the id and version of its entry and must not ask for more permissions than the entry shows, otherwise xrpc does not install it. An entry that is broken is skipped, the others still work.
+
+The index of the official marketplace is a good example: [index.json](/marketplace/index.json). The script that writes it is [part of the repository](https://github.com/DavidNiessen/xrpc/blob/main/scripts/build-marketplace.ts) and small.

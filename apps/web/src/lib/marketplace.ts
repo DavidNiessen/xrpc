@@ -29,6 +29,7 @@ export const plugins = readIndex()
 
 export type Plugin = (typeof plugins)[number];
 
+/** An official plugin that the texts of the site rely on. */
 export function plugin(slug: string): Plugin {
   const found = plugins.find(({ id }) => id === `dev.xrpc.${slug}`);
   if (!found) throw new Error(`There is no plugin "${slug}"`);

@@ -1,0 +1,145 @@
+---
+title: Manifest
+description: Reference of plugin.json, the manifest of an xrpc plugin, with all fields, permissions and setting types.
+group: Write a plugin
+order: 3
+---
+
+`plugin.json` describes a plugin. With the `$schema` line from the starter project, editors complete the fields and mark mistakes. `xrpc-plugin validate` checks the same, and that the template only uses variables that exist.
+
+## Fields
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `manifestVersion` | yes | Always `1` |
+| `id` | yes | Reverse domain name in lowercase, such as `com.example.sourdough`. Permanent |
+| `name` | yes | Up to 40 characters |
+| `version` | yes | [Semantic version](https://semver.org) |
+| `description` | yes | One sentence, up to 160 characters |
+| `author` | yes | `name` and, if you like, `url` |
+| `license` | yes | Such as `MIT` |
+| `main` | yes | Name of the built file, `main.js` |
+| `icon` | yes | `.svg` or `.png` in the root folder, square |
+| `engines.xrpc` | yes | Range of versions of the app, such as `>=0.1.0` |
+| `categories` | yes | One to three of the list below |
+| `interval` | yes | Seconds between updates, 1 to 3600 |
+| `presence` | yes | Default template |
+| `permissions` | | What the plugin wants to access |
+| `variables` | | What people can use in templates, up to 60 |
+| `settings` | | Form in the app, up to 60 |
+| `actions` | | Buttons in the app, up to 6 |
+| `accent` | | Colour as `#rrggbb` |
+| `platforms` | | `windows`, `macos`, `linux`. All if it is missing |
+| `keywords` | | Up to 15 words for the search |
+| `homepage`, `repository` | | Addresses with `https://` |
+
+Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, `social`, `smart-home`, `fun`, `other`.
+
+## Permissions
+
+```json
+"permissions": {
+  "network": ["api.example.com", "*.example.org", "{settings.server}"],
+  "media": true,
+  "processes": ["photoshop", "blender"],
+  "activeWindow": true,
+  "system": true
+}
+```
+
+| Permission | Allows |
+| --- | --- |
+| `network` | HTTPS to these hosts. `*.` covers subdomains, not the domain itself. `{settings.server}` stands for the host that the user typed into the setting `server`. Only that one may be local or use HTTP |
+| `media` | `ctx.media` |
+| `processes` | `ctx.processes`, limited to these names. `"*"` stands for all programs |
+| `activeWindow` | `ctx.window` |
+| `system` | `ctx.system` |
+
+Ask for as little as you can. People read the list before they install, and each new entry in an update has to be approved.
+
+## Variables
+
+```json
+{ "key": "title", "label": "Song title", "description": "Without the artist", "example": "Nights" }
+```
+
+`example` is what previews show while the plugin is not running, in the app and on this site. Choose something that looks good.
+
+## Settings
+
+All types share `key`, `label`, `description`, `group` (a heading), `required` and `visibleWhen`:
+
+```json
+{
+  "key": "token",
+  "type": "secret",
+  "label": "Access token",
+  "required": true,
+  "visibleWhen": { "key": "private", "equals": true }
+}
+```
+
+| Type | Value in `ctx.settings` | Own fields |
+| --- | --- | --- |
+| `toggle` | `boolean` | `default` |
+| `text` | `string` | `default`, `placeholder`, `pattern`, `multiline` |
+| `secret` | `string`, kept in the keychain | `placeholder` |
+| `number` | `number` or `null` | `default`, `min`, `max`, `step`, `unit` |
+| `slider` | `number` | `min` and `max` are required. `default`, `step`, `unit` |
+| `select` | `string` | `options` is required. `default` |
+| `multiselect` | `string[]` | `options` is required. `default` |
+| `color` | `string` as `#rrggbb` | `default` |
+| `list` | `string[]` | `default`, `placeholder`, `maxItems` |
+| `date` | `string` | `default`, `withTime` |
+
+`options` is a list of `{ "value": "a", "label": "A" }`. `ctx.settings` is always complete. A setting that nobody touched has its default, or an empty value of its type.
+
+## Actions
+
+```json
+"actions": [{ "key": "skip", "label": "Skip to next" }]
+```
+
+Each one becomes a button in the app that calls `action(ctx, key)`.
+
+## The template
+
+`presence` takes these fields. All texts are [templates](/docs/templates/).
+
+```json
+"presence": {
+  "type": "listening",
+  "name": "Apple Music",
+  "statusDisplay": "details",
+  "details": "{title}",
+  "detailsUrl": "{url}",
+  "state": "{artist}",
+  "stateUrl": "",
+  "largeImage": "{artwork}",
+  "largeText": "{album}",
+  "largeUrl": "",
+  "smallImage": "",
+  "smallText": "",
+  "smallUrl": "",
+  "buttons": [{ "label": "Listen", "url": "{url}" }],
+  "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" },
+  "party": { "size": "{size}", "max": "{max}" }
+}
+```
+
+`type` is `playing`, `listening`, `watching` or `competing`, `statusDisplay` is `name`, `state` or `details`, and the timer modes are `none`, `session`, `clock` and `custom`. Only `type` is required. What the fields look like is shown in [Presences](/docs/presences/).
+
+If you leave `buttons` out, the button "Get xrpc" takes its place.
+
+## The package
+
+`xrpc-plugin pack` builds a `.xrpcplugin` file, a zip archive with this content:
+
+```txt
+plugin.json
+main.js        one ES module, no imports
+icon.svg       or icon.png
+README.md
+```
+
+A package may have 5 MB, 20 MB when unpacked, and 200 files. The same source always gives the same file, so checksums can be compared.

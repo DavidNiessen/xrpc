@@ -75,7 +75,8 @@ export function renderNotes(source: string): DocumentFragment {
     }
     list = null;
     const [, marks, title] = /^(#+) (.*)/.exec(line) ?? [];
-    if (title) inline(out.appendChild(document.createElement(marks === "###" ? "h4" : "h3")), title);
+    if (title)
+      inline(out.appendChild(document.createElement(marks === "###" ? "h4" : "h3")), title);
     else if (line.trim()) inline(out.appendChild(document.createElement("p")), line);
   }
   return out;

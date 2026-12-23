@@ -1,0 +1,69 @@
+---
+title: Templates
+description: Complete reference of the template language of xrpc with variables, filters and optional parts, and a playground.
+group: Presences
+order: 2
+---
+
+import Filters from "~/components/docs/Filters.astro";
+import Playground from "~/islands/TemplatePlayground";
+
+Every text field of a presence is a template. Plain text stays as it is. Three signs do the rest: braces for a value, a bar for a filter, double brackets for a part that may disappear.
+
+<Playground client:visible />
+
+## Variables
+
+`{title}` is replaced by the value of the variable `title`. Which variables exist depends on the source. A plugin lists its own in the app and on its page in the [marketplace](/marketplace/). These work everywhere:
+
+| Variable | Value | Example |
+| --- | --- | --- |
+| `{time}` | Time of day | `14:05` |
+| `{date}` | Date | `2026-12-23` |
+| `{weekday}` | Day of the week, in English | `Wednesday` |
+| `{hostname}` | Name of your computer | `studio` |
+| `{os}` | Operating system | `Windows` |
+| `{username}` | Your display name on Discord, empty while there is no connection | `ada` |
+| `{app.version}` | Version of xrpc | `1.0.0` |
+
+A variable without a value leaves nothing behind. `false` counts as no value, `0` does not.
+
+## Filters
+
+A filter changes a value. Put it after a bar. Several run from left to right.
+
+```txt
+{artist|lower|truncate:12}
+```
+
+Arguments follow after a colon.
+
+<Filters />
+
+If a filter does not fit the value, for example `round` on a word, the value passes unchanged. A filter that does not exist is marked as an error while you type and ignored when the presence is shown.
+
+## Optional parts
+
+A part in double brackets is shown only if every variable in it has a value.
+
+```txt
+{title}[[ by {artist}]]
+```
+
+With an artist this gives "Nights by Frank Ocean". Without one it gives "Nights", and not "Nights by". Parts cannot be placed inside each other.
+
+What counts is the value after its filters. `[[{artist|default:unknown}]]` is therefore always shown.
+
+To print a word that depends on a value which is not itself shown, use `then`:
+
+```txt
+{artist}[[{paused|then: (paused)}]]
+```
+
+## Literal braces and brackets
+
+Put a backslash in front of a sign that should be printed as it is: `\{`, `\[`, `\|`, `\:` and `\\`. A single `[` needs none.
+
+## Spaces and limits
+
+Spaces at both ends of the result are removed. A line may have 128 characters, longer ones are cut. Discord refuses lines of a single character, so xrpc adds an invisible one to those.

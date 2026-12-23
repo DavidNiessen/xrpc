@@ -1,0 +1,45 @@
+---
+title: Privacy and security
+description: What xrpc stores, what it connects to, how plugins are contained and how updates are checked.
+group: Background
+order: 1
+---
+
+## What leaves your computer
+
+xrpc has no account and no telemetry. There is no server of ours that it reports to. It opens these connections:
+
+| Where | When | Why |
+| --- | --- | --- |
+| Discord on your computer | Always | To show the presence. This goes through a local pipe or socket, not over the internet |
+| `xrpc.niessen.dev` | The marketplace is opened or checked for updates | Index, icons and packages of the official plugins |
+| `github.com` | The app looks for a new version, or you add a source on GitHub | Updates, marketplaces and plugins |
+| Marketplaces you added | They are opened or checked | The same for those |
+| Hosts of your plugins | While a plugin runs | Only those in its list of permissions |
+| `cdn.discordapp.com` | While the preview shows your profile picture | Your picture |
+
+The presence itself goes from Discord on your computer to Discord, and from there to everyone who may see your profile. Pictures in it are loaded by Discord from the address you gave. Think of a presence as something public.
+
+This site sets no cookies and counts nobody. More about it on the page on [privacy](/privacy/).
+
+## What stays on it
+
+Settings, presences, themes and plugins are files in the data folder of your user. Keys and passwords of plugins are in the keychain of the system instead. An export never contains them.
+
+## How plugins are contained
+
+- Each plugin runs in an engine of its own, written in Rust and C and separate from the window of the app. It has no access to files, programs or the network.
+- All it can do is ask the app. The app checks each request against the permissions that you approved.
+- Requests to local addresses are refused unless you entered the address. The check is done on the resolved address and again after every redirect, so a public name cannot point into your network.
+- Memory, time, storage and the number of requests are limited.
+- Packages are checked against the checksum in the marketplace. Archives with links or paths that lead out of the folder are refused.
+
+What a sandbox cannot prevent: a plugin that may see your media and may talk to a host can send the one to the other. Whether that is fine is what the list of permissions is for.
+
+## How updates are checked
+
+Updates of the app are signed with a key of the project. The app refuses a file whose signature does not fit. This works independently of the certificates from Microsoft and Apple, which the installers do not have yet.
+
+## Report a weakness
+
+Please do not open a public issue. Use [private reporting on GitHub](https://github.com/DavidNiessen/xrpc/security/advisories/new) instead.

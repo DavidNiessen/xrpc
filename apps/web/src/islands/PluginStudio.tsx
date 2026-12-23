@@ -19,7 +19,9 @@ export default function PluginStudio({ example }: { example: Example }) {
   const [changes, setChanges] = useState<Partial<PresenceTemplate>>({});
   const [active, setActive] = useState<Field | null>(null);
   const presence = useMemo(() => demoPresence(example, changes), [example, changes]);
-  const shown = fields.filter(([key]) => key !== "largeText" || example.presence.type !== "playing");
+  const shown = fields.filter(
+    ([key]) => key !== "largeText" || example.presence.type !== "playing",
+  );
 
   return (
     <div className="plugin-studio">
@@ -34,7 +36,11 @@ export default function PluginStudio({ example }: { example: Example }) {
             onBlur={() => setActive(null)}
           />
         ))}
-        <button type="button" disabled={!Object.keys(changes).length} onClick={() => setChanges({})}>
+        <button
+          type="button"
+          disabled={!Object.keys(changes).length}
+          onClick={() => setChanges({})}
+        >
           Back to the default
         </button>
       </div>

@@ -1,4 +1,4 @@
-const tones = ["ink", "bone", "pulse"] as const;
+const tones = ["ink", "bone", "paper", "pulse"] as const;
 
 /** Takes over the colours of the section behind it, hides on the way down and runs the menu. */
 export function startHeader() {

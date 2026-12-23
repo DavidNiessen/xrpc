@@ -1,0 +1,116 @@
+---
+import "@xrpc/preview/preview.css";
+import "~/styles/docs.css";
+import { getCollection, render } from "astro:content";
+import DocsSearch from "~/components/docs/Search.astro";
+import { groups } from "~/content.config";
+import Base from "~/layouts/Base.astro";
+import { EDIT, SITE } from "~/lib/site";
+
+const address = (id: string) => (id === "index" ? "/docs/" : `/docs/${id}/`);
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  const rank = ({ data }: (typeof docs)[number]) => groups.indexOf(data.group) * 100 + data.order;
+  docs.sort((a, b) => rank(a) - rank(b));
+  return docs.map((entry, at) => ({
+    params: { slug: entry.id === "index" ? undefined : entry.id },
+    props: { entry, docs, previous: docs[at - 1], next: docs[at + 1] },
+  }));
+}
+
+const { entry, docs, previous, next } = Astro.props;
+const { Content, headings } = await render(entry);
+const contents = headings.filter(({ depth }) => depth === 2 || depth === 3);
+const { title, description } = entry.data;
+---
+
+<Base
+  title={`${title} - xrpc docs`}
+  description={description}
+  image="docs"
+  tone="paper"
+  data={{
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: title,
+    description,
+    url: `${SITE}${address(entry.id)}`,
+  }}
+>
+  <div class="docs paper" data-tone="paper">
+    <aside class="side">
+      <DocsSearch />
+      <details class="pages" data-pages>
+        <summary>{title}</summary>
+        <nav aria-label="Docs">
+          {
+            groups.map((group) => (
+              <>
+                <h2>{group}</h2>
+                <ul role="list">
+                  {docs
+                    .filter(({ data }) => data.group === group)
+                    .map(({ id, data }) => (
+                      <li>
+                        <a href={address(id)} aria-current={id === entry.id ? "page" : undefined}>
+                          {data.title}
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </>
+            ))
+          }
+        </nav>
+      </details>
+    </aside>
+    <article class="prose" data-pagefind-body>
+      <h1>{title}</h1>
+      <p class="description">{description}</p>
+      <Content />
+      <footer data-pagefind-ignore>
+        <a class="edit" href={`${EDIT}/${entry.id}.mdx`}>Improve this page on GitHub</a>
+        <nav aria-label="Next pages">
+          {
+            previous ? (
+              <a href={address(previous.id)} rel="prev">
+                <small>Before</small>
+                {previous.data.title}
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            next ? (
+              <a href={address(next.id)} rel="next">
+                <small>Next</small>
+                {next.data.title}
+              </a>
+            ) : null
+          }
+        </nav>
+      </footer>
+    </article>
+    {
+      contents.length > 1 ? (
+        <nav class="contents" aria-label="On this page" data-contents>
+          <h2>On this page</h2>
+          <ul role="list">
+            {contents.map(({ depth, slug, text }) => (
+              <li data-depth={depth}>
+                <a href={`#${slug}`}>{text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null
+    }
+  </div>
+</Base>
+
+<script>
+  import { startDocs } from "~/scripts/docs";
+  startDocs();
+</script>

@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: the rules follow the order of the scene */
 .rules {
   display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);

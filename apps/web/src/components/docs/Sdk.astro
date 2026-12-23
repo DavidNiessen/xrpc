@@ -1,0 +1,20 @@
+---
+/** Shows types straight from the source of the SDK, so that the reference is never out of date. */
+import { Code } from "astro:components";
+import source from "../../../../../packages/sdk/src/index.ts?raw";
+
+interface Props {
+  types: string[];
+}
+
+const code = Astro.props.types
+  .map((name) => {
+    const pattern = new RegExp(`^export (?:interface|type|class) ${name}\\b[\\s\\S]*?^\\}`, "m");
+    const found = pattern.exec(source)?.[0];
+    if (!found) throw new Error(`The SDK has no type "${name}"`);
+    return found.replace("export ", "");
+  })
+  .join("\n\n");
+---
+
+<Code code={code} lang="ts" theme="vesper" />

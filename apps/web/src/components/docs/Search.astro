@@ -1,0 +1,148 @@
+<button class="open" type="button" data-search-open>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20"></path></svg>
+  Search the docs
+  <kbd>/</kbd>
+</button>
+
+<dialog class="paper" aria-label="Search the docs" data-search>
+  <form method="dialog">
+    <input
+      type="search"
+      placeholder="Search the docs"
+      aria-label="Search the docs"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button type="submit">Close</button>
+  </form>
+  <p role="status" data-search-status></p>
+  <ul role="list" data-search-results></ul>
+</dialog>
+
+<style>
+  .open {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 18px;
+    color: var(--muted);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 24px;
+  }
+
+  :global(html:not(.js)) .open {
+    display: none;
+  }
+
+  svg {
+    width: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  kbd {
+    padding: 1px 8px;
+    margin-left: auto;
+    font-size: 0.8rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+  }
+
+  dialog {
+    width: min(720px, calc(100vw - 24px));
+    max-height: min(680px, 80svh);
+    padding: 12px;
+    margin: 9svh auto auto;
+    overflow-y: auto;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 28px;
+  }
+
+  dialog[open] {
+    animation: arrive var(--x-base) var(--x-ease-out);
+  }
+
+  dialog::backdrop {
+    background: rgb(12 11 10 / 0.6);
+  }
+
+  @keyframes arrive {
+    from {
+      clip-path: circle(20% at 50% 0);
+      opacity: 0;
+    }
+    to {
+      clip-path: circle(150% at 50% 0);
+    }
+  }
+
+  form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 52px;
+    padding: 0 12px;
+    font-size: 1.2rem;
+    background: none;
+    border: 0;
+    outline: none;
+  }
+
+  form button {
+    min-height: 44px;
+    padding: 0 16px;
+    color: var(--muted);
+  }
+
+  p {
+    padding: 0 12px;
+    color: var(--muted);
+  }
+
+  p:not(:empty) {
+    padding-block: 14px;
+  }
+
+  ul :global(a) {
+    display: block;
+    padding: 12px;
+    text-decoration: none;
+    border-radius: 16px;
+  }
+
+  ul :global(a:is(:hover, :focus-visible)) {
+    background: color-mix(in oklab, var(--fg) 9%, transparent);
+    outline: none;
+  }
+
+  ul :global(strong) {
+    display: block;
+    font-weight: 600;
+  }
+
+  ul :global(span) {
+    font-size: 0.93rem;
+    color: var(--muted);
+  }
+
+  ul :global(mark) {
+    font-weight: 600;
+    color: var(--accent-text);
+    background: none;
+  }
+
+  @media (width < 1000px) {
+    kbd {
+      display: none;
+    }
+  }
+</style>
