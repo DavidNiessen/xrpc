@@ -20,9 +20,10 @@ to **The one started last**.
 
 ## Next to your name
 
-The small line in the member list says **Playing rekordbox**. Under **Next to your name** you can change
-it to **Listening to rekordbox** or to the title of the track. Discord then also draws a progress bar on
-the card, which it does not do for **Playing**. There the card counts up from the start of the track.
+The small line in the member list says **Listening to rekordbox**. Under **Next to your name** you can
+change it to the title of the track, or to **Playing rekordbox**. Discord draws no progress bar for
+**Playing**. There the card counts up from the start of the track, and tempo, key and deck stand behind
+the artist.
 
 ## Ideas for your own lines
 

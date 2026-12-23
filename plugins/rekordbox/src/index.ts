@@ -15,7 +15,7 @@ interface Settings {
   deck: Choice["deck"];
   patience: number;
   showPaused: boolean;
-  headline: "playing" | "listening" | "track";
+  headline: "listening" | "track" | "playing";
   hide: string[];
   cleanTitles: boolean;
   keys: KeyNotation;
@@ -99,18 +99,17 @@ function describe(track: Track, settings: Settings) {
   return { title: settings.cleanTitles ? cleanTitle(title) : title, artist };
 }
 
-/**
- * Discord only draws the progress bar and a third line on cards that say "Listening to". The
- * manifest is made for "Playing", which has neither.
- */
-function asListening(headline: Settings["headline"]): Partial<PresenceTemplate> {
-  return {
-    type: "listening",
-    statusDisplay: headline === "track" ? "details" : "name",
-    state: "{artist}",
-    timestamps: { mode: "custom", start: "{startedAt}", end: "{endsAt}" },
-  };
-}
+/** What the line next to the name changes about the presence in the manifest. */
+const headlines: Record<Settings["headline"], Partial<PresenceTemplate>> = {
+  listening: {},
+  track: { statusDisplay: "details" },
+  // Discord draws no progress bar and no third line on cards that say "Playing".
+  playing: {
+    type: "playing",
+    state: "[[{artist} · ]][[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
+    timestamps: { mode: "custom", start: "{startedAt}" },
+  },
+};
 
 /** Counts what has been on air since the last long break. */
 function countTrack({ title, artist }: Track, now: number) {
@@ -202,7 +201,7 @@ export default definePlugin<Settings>({
         trackNumber: set.tracks,
         setStartedAt: set.startedAt,
       },
-      ...(settings.headline !== "playing" && { presence: asListening(settings.headline) }),
+      presence: headlines[settings.headline],
     };
     shown = { result, at: now };
     return result;

@@ -156,12 +156,12 @@
       "key": "headline",
       "type": "select",
       "label": "Next to your name",
-      "description": "The small line in the member list. Listening adds a progress bar to the card, and gives tempo, key and deck a line of their own.",
-      "default": "playing",
+      "description": "The small line in the member list. With Playing, Discord shows a timer on the card in place of the progress bar.",
+      "default": "listening",
       "options": [
-        { "value": "playing", "label": "Playing rekordbox" },
         { "value": "listening", "label": "Listening to rekordbox" },
-        { "value": "track", "label": "Listening to the track" }
+        { "value": "track", "label": "Listening to the track" },
+        { "value": "playing", "label": "Playing rekordbox" }
       ],
       "group": "Display"
     },
@@ -205,15 +205,15 @@
     }
   ],
   "presence": {
-    "type": "playing",
+    "type": "listening",
     "name": "rekordbox",
     "statusDisplay": "name",
     "details": "{title}[[{paused|then: (paused)}]]",
     "detailsUrl": "{url}",
-    "state": "[[{artist} · ]][[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
+    "state": "{artist}",
     "stateUrl": "{artistUrl}",
     "largeImage": "{artwork}",
     "largeText": "[[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
-    "timestamps": { "mode": "custom", "start": "{startedAt}" }
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
   }
 }

@@ -199,34 +199,37 @@ describe("rekordbox", () => {
     await wait(2000);
     const presence = await host.render();
     expect(presence).toMatchObject({
-      type: "playing",
-      name: "rekordbox",
-      statusDisplay: "name",
-      details: "Paper Lanterns",
-      state: "Nora Vale · 126 BPM · 12A · Deck 1",
-      largeText: "126 BPM · 12A · Deck 1",
-    });
-    expect(presence?.start).toBeGreaterThan(0);
-    expect(presence?.end).toBeUndefined();
-  });
-
-  it.each([
-    ["listening", "name"],
-    ["track", "details"],
-  ])("can say Listening to: %s", async (headline, statusDisplay) => {
-    const { host, pass } = await open({ settings: { headline } });
-    desk.players[0].playing = true;
-    await pass(4);
-    const presence = await host.render();
-    expect(presence).toMatchObject({
       type: "listening",
       name: "rekordbox",
-      statusDisplay,
+      statusDisplay: "name",
       details: "Paper Lanterns",
       state: "Nora Vale",
       largeText: "126 BPM · 12A · Deck 1",
     });
     expect(Number(presence?.end)).toBeGreaterThan(Number(presence?.start));
+  });
+
+  it("can put the track next to the name", async () => {
+    const { host, pass } = await open({ settings: { headline: "track" } });
+    desk.players[0].playing = true;
+    await pass(4);
+    expect(await host.render()).toMatchObject({ type: "listening", statusDisplay: "details" });
+  });
+
+  it("keeps everything visible when it says Playing", async () => {
+    const { host, pass } = await open({ settings: { headline: "playing" } });
+    desk.players[0].playing = true;
+    await pass(4);
+    const presence = await host.render();
+    expect(presence).toMatchObject({
+      type: "playing",
+      name: "rekordbox",
+      statusDisplay: "name",
+      details: "Paper Lanterns",
+      state: "Nora Vale · 126 BPM · 12A · Deck 1",
+    });
+    expect(presence?.start).toBeGreaterThan(0);
+    expect(presence?.end).toBeUndefined();
   });
 
   it("marks a paused track", async () => {
