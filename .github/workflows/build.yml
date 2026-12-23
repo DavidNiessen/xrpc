@@ -91,6 +91,8 @@ jobs:
         run: pnpm tauri build --ci --target "$TARGET" -- --locked
         env:
           TARGET: ${{ matrix.target }}
+          # Shown in the app, so that builds between two releases can be told apart.
+          XRPC_BUILD: ${{ inputs.ref && 'release' || github.event.pull_request.head.sha || github.sha }}
       - name: Start it
         if: matrix.program
         shell: bash

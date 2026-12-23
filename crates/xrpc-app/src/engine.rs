@@ -82,7 +82,7 @@ async fn step(inner: &Arc<Inner>) {
         DiscordState::Connected { user, .. } => Some(user.display_name.as_str()),
         _ => None,
     };
-    let builtins = builtin_variables(name, &inner.options.version.to_string());
+    let builtins = builtin_variables(name, &inner.options.release().to_string());
     let surroundings = Surroundings {
         now: Local::now(),
         running,

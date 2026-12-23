@@ -163,7 +163,7 @@ README.md       shown in the marketplace
   "main": "main.js",
   "icon": "icon.svg",
   "accent": "#fa2d48",
-  "engines": { "xrpc": ">=0.1.0" },
+  "engines": { "xrpc": ">=1.0.0" },
   "platforms": ["windows", "macos", "linux"],
   "categories": ["music"],
   "keywords": ["itunes"],

@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.plex",
   "name": "Plex",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the films, series and music you play from your own Plex Media Server.",
   "author": {
     "name": "xrpc",
@@ -15,7 +15,7 @@
   "icon": "icon.svg",
   "accent": "#e5a00d",
   "engines": {
-    "xrpc": ">=0.1.0"
+    "xrpc": ">=1.0.0"
   },
   "platforms": ["windows", "macos", "linux"],
   "categories": ["video", "music"],

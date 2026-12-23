@@ -136,6 +136,26 @@ export const permissionsSchema = z.strictObject({
   system: z.boolean().optional(),
 });
 
+/**
+ * The version of xrpc that brought a permission. Versions before it refuse a manifest with it,
+ * so a plugin has to say in `engines` that it needs this one.
+ */
+export const permissionSince: Record<keyof z.infer<typeof permissionsSchema>, string> = {
+  network: "1.0.0",
+  images: "1.0.0",
+  media: "1.0.0",
+  processes: "1.0.0",
+  activeWindow: "1.0.0",
+  system: "1.0.0",
+};
+
+/** The lowest version comes first, then perhaps one that is too new. */
+const enginesPattern = /^(?:>=|\^|~)(\d+\.\d+\.\d+)(?:, ?<\d+\.\d+\.\d+)?$/;
+
+function isBefore(version: string, other: string) {
+  return version.localeCompare(other, "en", { numeric: true }) < 0;
+}
+
 export const manifestSchema = z
   .strictObject({
     $schema: z.string().optional(),
@@ -158,7 +178,13 @@ export const manifestSchema = z
       .string()
       .regex(/^#[0-9a-f]{6}$/i)
       .optional(),
-    engines: z.strictObject({ xrpc: z.string().min(1).max(60) }),
+    engines: z.strictObject({
+      xrpc: z
+        .string()
+        .max(60)
+        .regex(enginesPattern, "has to be like >=1.0.0, ^1.2.0 or >=1.2.0, <3.0.0")
+        .describe("Versions of xrpc that can run it. Permissions of later versions need these."),
+    }),
     platforms: z.array(z.enum(platforms)).min(1).optional().describe("All when omitted."),
     categories: z.array(z.enum(categories)).min(1).max(3),
     keywords: z.array(z.string().max(30)).max(15).optional(),
@@ -205,6 +231,15 @@ export const manifestSchema = z
       }
       variableKeys.add(variable.key);
     });
+    const lowest = enginesPattern.exec(manifest.engines.xrpc)?.[1];
+    for (const [permission, since] of Object.entries(permissionSince)) {
+      if (!lowest || !(permission in manifest.permissions) || !isBefore(lowest, since)) continue;
+      ctx.addIssue({
+        code: "custom",
+        path: ["engines", "xrpc"],
+        message: `the permission "${permission}" needs at least >=${since}`,
+      });
+    }
     for (const permission of ["network", "images"] as const) {
       const types = permission === "network" ? ["text"] : ["text", "list"];
       manifest.permissions[permission]?.forEach((host, index) => {
