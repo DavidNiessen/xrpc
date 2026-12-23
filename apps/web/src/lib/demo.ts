@@ -37,9 +37,13 @@ export function demoPresence(
   for (const key of ["largeImage", "smallImage"] as const) {
     if (presence[key]) presence[key] = localPicture(presence[key]);
   }
-  // Timers start at a full second, so that the server and the browser agree on the text.
-  const rest = presence.start ? (now - presence.start) % 1000 : 0;
-  if (presence.start) presence.start += rest;
-  if (presence.end) presence.end += rest;
+  // Timers sit in the middle of a second, so that the server and the browser agree on the text.
+  const anchor = presence.start ?? presence.end;
+  if (anchor) {
+    const middle = Math.floor(Math.abs(anchor - now) / 1000) * 1000 + 500;
+    const shift = now + Math.sign(anchor - now) * middle - anchor;
+    if (presence.start) presence.start += shift;
+    if (presence.end) presence.end += shift;
+  }
   return presence;
 }
