@@ -1,7 +1,7 @@
 //! Installed plugins and what they are doing.
 
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -36,6 +36,8 @@ pub struct Installed {
     pub activity: Activity,
     pub log: VecDeque<LogEntry>,
     pub update: Option<UpdateView>,
+    /// Hosts of pictures that were left out, so that each is only reported once.
+    pub refused: BTreeSet<String>,
     /// Tells events of an earlier run from those of the current one.
     pub run: u64,
 }
@@ -65,9 +67,13 @@ pub fn data_url(name: &str, bytes: &[u8]) -> Option<String> {
     ))
 }
 
+pub fn data_file(data: &Path, id: &str) -> PathBuf {
+    data.join(format!("{id}.json"))
+}
+
 impl Installed {
     pub fn new(package: &Package, data: &Path) -> Self {
-        let file = data.join(format!("{}.json", package.manifest.id));
+        let file = data_file(data, &package.manifest.id);
         Self {
             icon: data_url(&package.manifest.icon, package.icon()),
             readme: package.readme(),
@@ -78,6 +84,7 @@ impl Installed {
             activity: Activity::Idle(SourceState::Off),
             log: VecDeque::new(),
             update: None,
+            refused: BTreeSet::new(),
             run: 0,
         }
     }
@@ -174,7 +181,7 @@ pub fn store_settings(
         .filter(|setting| setting.is_secret())
     {
         if let Some(Value::String(value)) = values.remove(&setting.key) {
-            secrets.set(&secret_key(&manifest.id, &setting.key), value.trim())?;
+            put_secret(&manifest.id, entry, &setting.key, &value, secrets)?;
         }
     }
     values.retain(|key, _| manifest.settings.iter().any(|setting| setting.key == *key));
@@ -182,14 +189,47 @@ pub fn store_settings(
     Ok(())
 }
 
-pub fn forget_secrets(manifest: &Manifest, secrets: &dyn SecretStore) {
-    for setting in manifest
+fn put_secret(
+    id: &str,
+    entry: &mut PluginEntry,
+    key: &str,
+    value: &str,
+    secrets: &dyn SecretStore,
+) -> Result<(), String> {
+    let value = value.trim();
+    secrets.set(&secret_key(id, key), value)?;
+    if value.is_empty() {
+        entry.secrets.remove(key);
+    } else {
+        entry.secrets.insert(key.to_owned());
+    }
+    Ok(())
+}
+
+/// A new version can turn a text into a secret. What the user typed then moves
+/// from the settings file into the keychain.
+pub fn move_secrets(manifest: &Manifest, entry: &mut PluginEntry, secrets: &dyn SecretStore) {
+    let keys = manifest
         .settings
         .iter()
-        .filter(|setting| setting.is_secret())
-    {
-        if let Err(error) = secrets.set(&secret_key(&manifest.id, &setting.key), "") {
-            tracing::warn!(%error, plugin = manifest.id, "could not remove a secret");
+        .filter(|setting| setting.is_secret());
+    for setting in keys {
+        let Some(Value::String(value)) = entry.settings.remove(&setting.key) else {
+            continue;
+        };
+        if value.trim().is_empty() || entry.secrets.contains(&setting.key) {
+            continue;
+        }
+        if let Err(error) = put_secret(&manifest.id, entry, &setting.key, &value, secrets) {
+            tracing::warn!(%error, plugin = manifest.id, "could not move a secret");
+        }
+    }
+}
+
+pub fn forget_secrets(id: &str, entry: &PluginEntry, secrets: &dyn SecretStore) {
+    for key in &entry.secrets {
+        if let Err(error) = secrets.set(&secret_key(id, key), "") {
+            tracing::warn!(%error, plugin = id, "could not remove a secret");
         }
     }
 }

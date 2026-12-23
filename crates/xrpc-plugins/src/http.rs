@@ -619,7 +619,11 @@ mod tests {
     #[tokio::test]
     async fn downloads_never_go_to_local_addresses() {
         let client = HttpClient::new("test").unwrap();
-        for url in ["https://127.0.0.1:1/x", "https://[::1]:1/x", "https://192.168.1.1/x"] {
+        for url in [
+            "https://127.0.0.1:1/x",
+            "https://[::1]:1/x",
+            "https://192.168.1.1/x",
+        ] {
             let result = client.download(&Url::parse(url).unwrap(), 10).await;
             assert!(matches!(result, Err(HttpError::Local(_))), "{result:?}");
         }

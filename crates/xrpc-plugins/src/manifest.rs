@@ -403,7 +403,10 @@ impl Manifest {
     /// An address has no default here: it opens a door, so it only counts once
     /// the user has seen it, which is when a plugin is installed.
     pub fn complete_settings(&self, stored: &BTreeMap<String, Value>) -> BTreeMap<String, Value> {
-        let addresses: BTreeSet<_> = self.address_settings().map(|setting| &setting.key).collect();
+        let addresses: BTreeSet<_> = self
+            .address_settings()
+            .map(|setting| &setting.key)
+            .collect();
         self.settings
             .iter()
             .map(|setting| {

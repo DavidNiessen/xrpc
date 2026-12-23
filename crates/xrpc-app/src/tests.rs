@@ -58,11 +58,12 @@ fn manifest(version: &str, network: &[&str]) -> Value {
 }
 
 fn package(version: &str, network: &[&str]) -> Package {
+    pack(&manifest(version, network))
+}
+
+fn pack(manifest: &Value) -> Package {
     let files = BTreeMap::from([
-        (
-            "plugin.json".to_owned(),
-            manifest(version, network).to_string().into_bytes(),
-        ),
+        ("plugin.json".to_owned(), manifest.to_string().into_bytes()),
         ("main.js".to_owned(), CODE.into()),
         (
             "icon.svg".to_owned(),
@@ -87,11 +88,15 @@ impl Fixture {
     }
 
     fn publish(&self, version: &str, network: &[&str]) {
-        let package = package(version, network).to_zip().unwrap();
+        self.publish_as(&manifest(version, network));
+    }
+
+    fn publish_as(&self, manifest: &Value) {
+        let package = pack(manifest).to_zip().unwrap();
         let index = json!({
             "schemaVersion": 1, "id": "dev.xrpc.official", "name": "Official", "description": "",
             "plugins": [{
-                "manifest": manifest(version, network), "download": "demo.xrpcplugin",
+                "manifest": manifest, "download": "demo.xrpcplugin",
                 "sha256": sha256_hex(&package), "size": package.len(), "readme": "demo.md",
                 "updatedAt": "2026-12-23T00:00:00Z",
             }],
@@ -114,8 +119,21 @@ impl Fixture {
         };
         let preview = self.app.prepare_install(request).await.unwrap();
         self.app
-            .confirm_install(&preview.token, &preview.manifest.permissions)
+            .confirm_install(&preview.token, &preview.manifest.permissions, false)
             .unwrap();
+    }
+
+    fn set(&self, values: Value) {
+        let values = serde_json::from_value(values).unwrap();
+        self.app.set_plugin_settings(ID, values).unwrap();
+    }
+
+    fn secret(&self, key: &str) -> Option<String> {
+        self.app.inner.options.secrets.get(&format!("{ID}/{key}"))
+    }
+
+    fn setting(&self, key: &str) -> Value {
+        self.app.snapshot().plugins[0].settings[key].clone()
     }
 
     fn version(&self) -> String {
@@ -343,7 +361,11 @@ async fn updates_only_come_alone_when_they_want_nothing_new() {
     let preview = test.app.prepare_install(request).await.unwrap();
     assert_eq!(preview.installed.as_deref(), Some("1.1.0"));
     test.app.cancel_install(&preview.token);
-    assert!(test.app.confirm_install(&preview.token, &revoked).is_err());
+    assert!(
+        test.app
+            .confirm_install(&preview.token, &revoked, false)
+            .is_err()
+    );
     assert_eq!(test.version(), "1.1.0");
     test.install().await;
     assert_eq!(test.version(), "1.2.0");
@@ -418,7 +440,7 @@ async fn files_and_folders_can_be_installed_and_folders_reload() {
         .unwrap();
     assert_eq!(preview.readme.as_deref(), Some("# Demo"));
     test.app
-        .confirm_install(&preview.token, &Permissions::default())
+        .confirm_install(&preview.token, &Permissions::default(), false)
         .unwrap();
     test.details(Some("Says hello")).await;
     assert!(test.app.update_request(ID).is_err());
@@ -430,7 +452,7 @@ async fn files_and_folders_can_be_installed_and_folders_reload() {
     };
     let preview = test.app.prepare_install(request).await.unwrap();
     test.app
-        .confirm_install(&preview.token, &Permissions::default())
+        .confirm_install(&preview.token, &Permissions::default(), false)
         .unwrap();
     assert_eq!(test.version(), "2.0.0");
     let source = test.app.snapshot().plugins.remove(0).source;
@@ -465,6 +487,177 @@ async fn files_and_folders_can_be_installed_and_folders_reload() {
     test.details(Some("Says hello")).await;
     test.app.uninstall_plugin(ID).unwrap();
     assert!(folder.join("main.js").exists());
+}
+
+/// A plugin for a server at home, whose address the plugin suggests.
+fn for_a_server(version: &str, suggested: &str) -> Value {
+    let mut manifest = manifest(version, &["{settings.server}"]);
+    let settings = manifest["settings"].as_array_mut().unwrap();
+    settings
+        .push(json!({ "key": "server", "type": "text", "label": "Server", "default": suggested }));
+    manifest
+}
+
+#[tokio::test]
+async fn an_update_cannot_choose_the_server() {
+    let test = Fixture::new();
+    test.publish_as(&for_a_server("1.0.0", "http://localhost:8080"));
+    test.install().await;
+    assert_eq!(test.setting("server"), json!("http://localhost:8080"));
+
+    test.publish_as(&for_a_server("1.1.0", "http://192.168.1.1"));
+    test.app.check_plugin_updates().await;
+    assert_eq!(test.version(), "1.1.0");
+    assert_eq!(test.setting("server"), json!("http://localhost:8080"));
+
+    test.set(json!({ "server": "" }));
+    test.publish_as(&for_a_server("1.2.0", "http://192.168.1.2"));
+    test.app.check_plugin_updates().await;
+    assert_eq!(test.version(), "1.2.0");
+    assert_eq!(test.setting("server"), json!(""));
+}
+
+#[tokio::test]
+async fn another_plugin_with_the_same_id_starts_with_nothing() {
+    let test = Fixture::new();
+    test.publish("1.0.0", &["a.example"]);
+    test.install().await;
+    test.set(json!({ "word": "mine", "token": "secret" }));
+    let data = test
+        .folder
+        .path()
+        .join("app/data")
+        .join(format!("{ID}.json"));
+    let store = |value: &str| {
+        let state = lock(&test.app.inner.state);
+        state.installed[ID]
+            .storage
+            .set("note", json!(value))
+            .unwrap();
+    };
+    store("private");
+    assert!(data.exists());
+
+    let file = test.folder.path().join("demo.xrpcplugin");
+    std::fs::write(&file, package("2.0.0", &["a.example"]).to_zip().unwrap()).unwrap();
+    let request = InstallRequest::File { path: file };
+    let preview = test.app.prepare_install(request.clone()).await.unwrap();
+    let official = PluginSource::Marketplace {
+        source: String::new(),
+    };
+    assert_eq!(preview.replaces, Some(official));
+    assert!(preview.asks_for.network.contains("a.example"));
+    let granted = Permissions::default();
+    test.app
+        .confirm_install(&preview.token, &granted, false)
+        .unwrap();
+    assert_eq!(test.setting("word"), json!("hello"));
+    assert_eq!(test.secret("token"), None);
+    assert!(!data.exists());
+
+    test.set(json!({ "word": "mine", "token": "secret" }));
+    store("private");
+    let preview = test.app.prepare_install(request).await.unwrap();
+    assert_eq!(preview.replaces, Some(PluginSource::File));
+    test.app
+        .confirm_install(&preview.token, &granted, true)
+        .unwrap();
+    assert_eq!(test.setting("word"), json!("mine"));
+    assert_eq!(test.secret("token").as_deref(), Some("secret"));
+    assert!(data.exists());
+    test.app.uninstall_plugin(ID).unwrap();
+    assert_eq!(test.secret("token"), None);
+    assert!(!data.exists());
+}
+
+#[tokio::test]
+async fn a_backup_cannot_send_saved_keys_elsewhere() {
+    let test = Fixture::new();
+    test.publish_as(&for_a_server("1.0.0", "http://nas.local"));
+    test.install().await;
+    test.set(json!({ "word": "mine", "server": "http://nas.local", "token": "secret" }));
+    let mut backup: Value = serde_json::from_str(&test.app.export_backup()).unwrap();
+    let plugin = &mut backup["config"]["plugins"][ID];
+    plugin["settings"] =
+        json!({ "word": "theirs", "server": "https://evil.example", "token": "x" });
+    plugin["source"] = json!({ "kind": "direct", "source": "evil/plugin" });
+    test.app.import_backup(&backup.to_string()).unwrap();
+
+    assert_eq!(test.setting("word"), json!("theirs"));
+    assert_eq!(test.setting("server"), json!("http://nas.local"));
+    assert_eq!(test.secret("token").as_deref(), Some("secret"));
+    let plugin = test.app.snapshot().plugins.remove(0);
+    assert!(matches!(plugin.source, PluginSource::Marketplace { .. }));
+    assert_eq!(plugin.secrets, ["token"]);
+}
+
+#[tokio::test]
+async fn a_text_that_becomes_a_secret_leaves_the_settings_file() {
+    let test = Fixture::new();
+    test.publish("1.0.0", &[]);
+    test.install().await;
+    test.set(json!({ "word": "hunter2" }));
+    let mut next = manifest("1.1.0", &[]);
+    next["settings"][0] = json!({ "key": "word", "type": "secret", "label": "Word" });
+    test.publish_as(&next);
+    test.app.check_plugin_updates().await;
+    assert_eq!(test.secret("word").as_deref(), Some("hunter2"));
+    let saved = std::fs::read_to_string(test.folder.path().join("app/config.json")).unwrap();
+    assert!(!saved.contains("hunter2"), "{saved}");
+    test.details(Some("Says hunter2")).await;
+
+    // The next version no longer knows the secret, but it still has to go.
+    next["version"] = json!("1.2.0");
+    next["settings"] = json!([]);
+    test.publish_as(&next);
+    test.app.check_plugin_updates().await;
+    assert_eq!(test.version(), "1.2.0");
+    test.app.uninstall_plugin(ID).unwrap();
+    assert_eq!(test.secret("word"), None);
+}
+
+#[tokio::test]
+async fn pictures_need_a_permission_or_the_user() {
+    let test = Fixture::new();
+    let mut demo = manifest("1.0.0", &[]);
+    demo["permissions"] = json!({ "images": ["cdn.example"] });
+    demo["presence"]["largeImage"] = json!("https://cdn.example/{word}.png");
+    demo["presence"]["smallImage"] = json!("https://evil.example/{word}.png");
+    demo["presence"]["smallText"] = json!("{word}");
+    test.publish_as(&demo);
+    test.install().await;
+    let pictures = |live: &LiveView| {
+        let presence = live.shown.clone()?.presence;
+        Some((
+            presence.large_image,
+            presence.small_image,
+            presence.small_text,
+        ))
+    };
+    let live = test.details(Some("Says hello")).await;
+    let large = Some("https://cdn.example/hello.png".to_owned());
+    assert_eq!(pictures(&live), Some((large.clone(), None, None)));
+    let log = test.app.log(ID);
+    let lines: Vec<_> = log
+        .iter()
+        .filter(|entry| entry.message.contains("evil.example"))
+        .collect();
+    assert_eq!(lines.len(), 1, "{log:?}");
+    assert!(!lines[0].message.contains("hello"));
+
+    let template = xrpc_core::PresenceTemplate {
+        small_image: Some("https://mine.example/{word}.png".into()),
+        ..Default::default()
+    };
+    test.app.set_plugin_template(ID, template).unwrap();
+    let small = Some("https://mine.example/hello.png".to_owned());
+    test.until(|live| pictures(live).is_some_and(|(_, image, _)| image == small))
+        .await;
+    test.app
+        .set_plugin_permissions(ID, Permissions::default())
+        .unwrap();
+    test.until(|live| pictures(live).is_some_and(|(image, ..)| image.is_none()))
+        .await;
 }
 
 #[tokio::test]

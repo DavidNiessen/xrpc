@@ -62,7 +62,11 @@ impl Storage {
     }
 
     pub fn keys(&self) -> Vec<String> {
-        self.lock().iter().flatten().map(|(key, _)| key.clone()).collect()
+        self.lock()
+            .iter()
+            .flatten()
+            .map(|(key, _)| key.clone())
+            .collect()
     }
 
     /// Deletes everything for good. A plugin that is still about to stop can
