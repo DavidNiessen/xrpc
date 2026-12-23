@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use xrpc_core::PresenceTemplate;
 
+use crate::environment::readable_app;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ManifestError {
     #[error("plugin.json is not valid: {0}")]
@@ -62,6 +64,9 @@ pub struct Permissions {
     pub active_window: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub system: bool,
+    /// Programs from [`READABLE_APPS`](crate::environment::READABLE_APPS) whose window may be read.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub accessibility: BTreeSet<String>,
 }
 
 impl Permissions {
@@ -80,6 +85,7 @@ impl Permissions {
             && self.media <= granted.media
             && self.active_window <= granted.active_window
             && self.system <= granted.system
+            && self.accessibility.is_subset(&granted.accessibility)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -102,6 +108,7 @@ impl Permissions {
             processes,
             active_window: self.active_window && !other.active_window,
             system: self.system && !other.system,
+            accessibility: &self.accessibility - &other.accessibility,
         }
     }
 
@@ -122,6 +129,7 @@ impl Permissions {
             processes,
             active_window: self.active_window && granted.active_window,
             system: self.system && granted.system,
+            accessibility: &self.accessibility & &granted.accessibility,
         }
     }
 }
@@ -392,6 +400,12 @@ impl Manifest {
                 &format!("permissions.images: \"{host}\" is neither a host nor a text setting"),
             )?;
         }
+        for app in &self.permissions.accessibility {
+            check(
+                readable_app(app).is_some(),
+                &format!("permissions.accessibility has the unknown program \"{app}\""),
+            )?;
+        }
         Ok(())
     }
 
@@ -558,6 +572,8 @@ pub(crate) mod tests {
         assert!(parse(|m| m["permissions"]["files"] = json!(true)).is_err());
         let error = parse(|m| m["permissions"]["processes"] = json!("all")).unwrap_err();
         assert!(error.to_string().contains("a list or \"*\""), "{error}");
+        assert!(parse(|m| m["permissions"]["accessibility"] = json!(["rekordbox"])).is_ok());
+        assert!(parse(|m| m["permissions"]["accessibility"] = json!(["chrome"])).is_err());
         for host in [
             "*",
             "localhost",

@@ -54,6 +54,22 @@ describe("createTestHost", () => {
     expect((await context.http.fetch("http://nas.local/x")).json()).toBe(1);
   });
 
+  it("shows the window of the programs in the manifest", async () => {
+    const reader = {
+      ...manifest,
+      engines: { xrpc: ">=1.1.0" },
+      permissions: { accessibility: ["rekordbox"] },
+    };
+    const { context, state } = createTestHost(plugin, reader);
+    const { accessibility } = context;
+    expect(await accessibility.read("rekordbox")).toEqual({ state: "closed", elements: [] });
+    state.screen = { state: "ready", elements: [{ name: "One" }, { name: "Two" }] };
+    const [, two] = (await accessibility.read("rekordbox")).elements;
+    expect((await accessibility.refresh("rekordbox", [two?.id ?? 0])).elements).toEqual([two]);
+    const { context: other } = createTestHost(plugin, manifest);
+    await expect(other.accessibility.read("rekordbox")).rejects.toThrow("rekordbox");
+  });
+
   it("rejects variables that the manifest does not list", async () => {
     const host = createTestHost(
       definePlugin({ update: () => ({ variables: { typo: 1 } }) }),

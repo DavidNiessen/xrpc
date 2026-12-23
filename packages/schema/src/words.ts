@@ -1,4 +1,5 @@
 /** Words for what a manifest says, the same in the app and on the website. */
+import { readableAppNames } from "./apps";
 import type { Category, PluginManifest } from "./manifest";
 
 export const categoryNames: Record<Category, string> = {
@@ -85,6 +86,12 @@ export function explainPermissions({
     list.push({
       title: "Read system figures",
       text: "Processor, memory, battery, uptime and the name of the operating system.",
+    });
+  }
+  for (const app of permissions.accessibility ?? []) {
+    list.push({
+      title: `Read the window of ${readableAppNames[app]}`,
+      text: "Texts and controls in its main window, the way a screen reader does. Lists and password fields are left out, and nothing can be pressed or changed.",
     });
   }
   return list;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hostPattern, manifestSchema, type PluginManifestInput } from "../src/index";
+import { hostPattern, manifestSchema, type PluginManifestInput, readableApps } from "../src/index";
+import apps from "../testdata/apps.json";
 
 const valid: PluginManifestInput = {
   manifestVersion: 1,
@@ -55,6 +56,15 @@ describe("manifestSchema", () => {
     expect(messages({ ...valid, permissions: { network: ["{settings.host}"] } })).toContain(
       'unknown setting "host"',
     );
+  });
+
+  it("only knows the programs that the app can read", () => {
+    expect(readableApps).toEqual(apps);
+    const engines = { xrpc: ">=1.1.0" };
+    const ask = (accessibility: string[]) =>
+      messages({ ...valid, engines, permissions: { accessibility } });
+    expect(ask(["rekordbox"])).toEqual([]);
+    expect(ask(["chrome"])).not.toEqual([]);
   });
 
   it("names the version that a permission needs", () => {

@@ -18,6 +18,8 @@ import type {
   PluginContext,
   PluginIdle,
   PluginUpdate,
+  Screen,
+  ScreenElement,
   SystemInfo,
 } from "./index";
 
@@ -33,6 +35,11 @@ export interface TestResponse {
   text?: string;
 }
 
+export interface TestScreen {
+  state: Screen["state"];
+  elements?: Partial<ScreenElement>[];
+}
+
 export interface TestHostOptions {
   settings?: Record<string, unknown>;
   http?: (request: TestRequest) => TestResponse | Promise<TestResponse>;
@@ -40,6 +47,8 @@ export interface TestHostOptions {
   processes?: string[];
   window?: ActiveWindow | null;
   system?: Partial<SystemInfo>;
+  /** What is in the window of the program in `accessibility`. Closed by default. */
+  screen?: TestScreen;
   storage?: Record<string, JsonValue>;
   platform?: "windows" | "macos" | "linux";
 }
@@ -75,6 +84,20 @@ const song: MediaSession = {
   artworkUrl: null,
   url: null,
   current: false,
+};
+
+const element: ScreenElement = {
+  id: 0,
+  role: "text",
+  name: "",
+  value: null,
+  min: null,
+  max: null,
+  checked: null,
+  x: 0,
+  y: 0,
+  width: 0,
+  height: 0,
 };
 
 function defaults(manifest: PluginManifest): Record<string, unknown> {
@@ -113,6 +136,7 @@ export function createTestHost<S extends object>(
     processes: options.processes ?? [],
     window: options.window ?? null,
     system: options.system ?? {},
+    screen: options.screen ?? { state: "closed" },
     storage: options.storage ?? {},
   };
   const known = new Set(manifest.settings.map((setting) => setting.key));
@@ -239,6 +263,22 @@ export function createTestHost<S extends object>(
           battery: null,
           ...state.system,
         };
+      },
+    },
+    accessibility: {
+      read: async (app) => {
+        if (!permissions.accessibility?.includes(app)) {
+          throw new Error(`the plugin has no permission to read "${app}"`);
+        }
+        const { state: open, elements = [] } = state.screen;
+        return {
+          state: open,
+          elements: elements.map((part, index) => ({ ...element, id: index + 1, ...part })),
+        };
+      },
+      refresh: async (app, ids) => {
+        const screen = await context.accessibility.read(app);
+        return { ...screen, elements: screen.elements.filter(({ id }) => ids.includes(id)) };
       },
     },
   };
