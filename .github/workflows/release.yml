@@ -53,7 +53,7 @@ jobs:
         with:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile --ignore-scripts --filter @xrpc/desktop
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: installers-*
           merge-multiple: true
@@ -85,12 +85,12 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.tag }}
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: installers-*
           merge-multiple: true
           path: out
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signatures
           path: out
@@ -101,7 +101,7 @@ jobs:
           gh release view "$TAG" --json body --jq .body > notes.md
           pnpm tsx scripts/release.ts describe out "$TAG" notes.md
       # Shows where a file was built and from what: gh attestation verify <file> --repo DavidNiessen/xrpc
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: out/*
       - name: Upload, then show it to everyone
