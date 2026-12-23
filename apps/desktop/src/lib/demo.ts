@@ -252,7 +252,7 @@ export function createDemo(): Backend {
     if (visible) visible.state = { state: "shown" };
     return {
       discord:
-        scene === "offline"
+        scene === "offline" || query.has("offline")
           ? { status: "searching" }
           : {
               status: "connected",

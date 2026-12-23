@@ -18,6 +18,15 @@ test("the introduction leads to the first plugin", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Marketplace", level: 1 })).toBeVisible();
 });
 
+test("the introduction mentions Discord only when it is missing", async ({ page }) => {
+  await page.goto("?demo=first&offline");
+  await expect(page.getByText("Discord is not running.")).toBeVisible();
+  await page.goto("?demo=first");
+  await expect(page.getByRole("heading", { name: "Say it on your profile" })).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(page.getByRole("dialog")).not.toContainText("Discord is");
+});
+
 test("a presence can be written, seen, and deleted with a way back", async ({ page }) => {
   await page.goto("?#/presences");
   await page.getByRole("button", { name: "New", exact: true }).click();

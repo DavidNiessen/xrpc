@@ -82,26 +82,12 @@ html[data-rounded] .onboarding {
   color: var(--x-muted);
 }
 
-.onboarding-discord {
-  display: inline-flex;
-  gap: 13px;
-  align-items: center;
-  padding: 12px 18px;
-  background: var(--x-surface);
-  border: 1px solid var(--x-line-strong);
-  border-radius: var(--x-radius-m);
-}
-
-.onboarding-discord i {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  background: var(--x-warn);
-  border-radius: 50%;
-}
-
-.onboarding-discord[data-found] i {
-  background: var(--x-live);
+/* Keeps its room, so that the title does not move when it appears. */
+.onboarding-missing {
+  max-width: 46ch;
+  min-height: 3em;
+  text-wrap: pretty;
+  font-weight: 560;
 }
 
 .onboarding-looks {
