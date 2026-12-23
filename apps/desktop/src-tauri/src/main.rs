@@ -33,7 +33,11 @@ fn main() {
         }))
         .plugin(
             tauri_plugin_log::Builder::new()
-                .level(log::LevelFilter::Info)
+                .level(log::LevelFilter::Warn)
+                .level_for("xrpc", log::LevelFilter::Info)
+                .level_for("xrpc_app", log::LevelFilter::Info)
+                .level_for("xrpc_core", log::LevelFilter::Info)
+                .level_for("xrpc_plugins", log::LevelFilter::Info)
                 .max_file_size(1_000_000)
                 .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
                 .build(),
