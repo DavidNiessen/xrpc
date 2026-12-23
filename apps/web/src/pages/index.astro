@@ -3,6 +3,7 @@ import "@xrpc/preview/preview.css";
 import Channels from "~/components/landing/Channels.astro";
 import Finale from "~/components/landing/Finale.astro";
 import Hero from "~/components/landing/Hero.astro";
+import Intro from "~/components/landing/Intro.astro";
 import Lines from "~/components/landing/Lines.astro";
 import Rules from "~/components/landing/Rules.astro";
 import Sandbox from "~/components/landing/Sandbox.astro";
@@ -10,12 +11,36 @@ import Sources from "~/components/landing/Sources.astro";
 import Statement from "~/components/landing/Statement.astro";
 import Themes from "~/components/landing/Themes.astro";
 import Base from "~/layouts/Base.astro";
+import { REPO, SITE } from "~/lib/site";
 ---
 
 <Base
   title="xrpc: write your own Discord rich presence"
   description="An open source app that puts anything on your Discord profile: your own words, the song you play, the game, the file you edit. For Windows, macOS and Linux."
+  data={{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "xrpc",
+    url: SITE,
+    description: "Write your own Discord rich presence.",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows, macOS, Linux",
+    license: "https://opensource.org/license/mit",
+    downloadUrl: `${SITE}/download/`,
+    sameAs: REPO,
+    offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
+  }}
 >
+  <script is:inline slot="head">
+    try {
+      const root = document.documentElement;
+      if (root.classList.contains("motion") && !sessionStorage.getItem("xrpc-intro")) {
+        root.classList.add("intro");
+        sessionStorage.setItem("xrpc-intro", "played");
+      }
+    } catch {}
+  </script>
+  <Intro />
   <Hero />
   <Statement />
   <Lines />
