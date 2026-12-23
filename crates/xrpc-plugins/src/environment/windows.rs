@@ -118,7 +118,7 @@ pub async fn media() -> Result<Vec<MediaSession>, String> {
     .map_err(|error: windows::core::Error| error.message())
 }
 
-fn process_name(window: HWND) -> Option<String> {
+pub fn process_name(window: HWND) -> Option<String> {
     let mut pid = 0;
     let mut buffer = [0u16; 1024];
     let mut length = buffer.len() as u32;

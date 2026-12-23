@@ -9,8 +9,10 @@ use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System, Update
 use xrpc_core::engine::process_key;
 
 use super::{
-    ActiveWindow, Environment, MediaSession, PlaybackState, Reading, SystemInfo, cached::Cached,
+    ActiveWindow, Environment, MediaSession, PlaybackState, Reading, SystemInfo,
+    cached::Cached,
     platform,
+    screen::{ReadableApp, Screen, ScreenReader},
 };
 
 /// The real computer.
@@ -21,6 +23,7 @@ pub struct DesktopEnvironment {
     processes: Cached<BTreeSet<String>>,
     window: Cached<Option<ActiveWindow>>,
     info: Cached<SystemInfo>,
+    screens: ScreenReader,
 }
 
 impl Default for DesktopEnvironment {
@@ -31,6 +34,7 @@ impl Default for DesktopEnvironment {
             processes: Cached::new(Duration::from_secs(4)),
             window: Cached::new(Duration::from_secs(1)),
             info: Cached::new(Duration::from_secs(1)),
+            screens: ScreenReader::default(),
         }
     }
 }
@@ -141,6 +145,14 @@ impl Environment for DesktopEnvironment {
             .boxed()
     }
 
+    fn screen(&self, app: &'static ReadableApp) -> Reading<'_, Screen> {
+        self.screens.read(app).boxed()
+    }
+
+    fn screen_elements(&self, app: &'static ReadableApp, ids: Vec<u64>) -> Reading<'_, Screen> {
+        self.screens.refresh(app, ids).boxed()
+    }
+
     fn idle(&self) -> BoxFuture<'_, Option<Duration>> {
         platform::idle().boxed()
     }
@@ -148,7 +160,7 @@ impl Environment for DesktopEnvironment {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::READABLE_APPS, *};
 
     #[tokio::test]
     async fn reads_this_computer() {
@@ -161,5 +173,6 @@ mod tests {
         let _ = environment.media().await;
         let _ = environment.active_window().await;
         let _ = environment.idle().await;
+        let _ = environment.screen(&READABLE_APPS[0]).await;
     }
 }

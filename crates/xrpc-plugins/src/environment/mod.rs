@@ -10,6 +10,7 @@ mod desktop;
     path = "other.rs"
 )]
 mod platform;
+mod screen;
 #[cfg(any(test, feature = "testing"))]
 mod testing;
 
@@ -19,6 +20,10 @@ use futures::future::BoxFuture;
 use serde::{Deserialize, Serialize};
 
 pub use desktop::DesktopEnvironment;
+pub use screen::{
+    Element, ElementValue, READABLE_APPS, ReadableApp, Role, Screen, ScreenState, readable_app,
+    screen_access,
+};
 #[cfg(any(test, feature = "testing"))]
 pub use testing::FakeEnvironment;
 
@@ -108,6 +113,10 @@ pub trait Environment: Send + Sync + 'static {
     fn processes(&self) -> Reading<'_, BTreeSet<String>>;
     fn active_window(&self) -> Reading<'_, Option<ActiveWindow>>;
     fn system(&self) -> Reading<'_, SystemInfo>;
+    /// The texts and controls in the main window of the program.
+    fn screen(&self, app: &'static ReadableApp) -> Reading<'_, Screen>;
+    /// The same elements again, by the ids from an earlier `screen`.
+    fn screen_elements(&self, app: &'static ReadableApp, ids: Vec<u64>) -> Reading<'_, Screen>;
     /// Time since the last key press or mouse movement, if the system tells.
     fn idle(&self) -> BoxFuture<'_, Option<Duration>>;
 }
