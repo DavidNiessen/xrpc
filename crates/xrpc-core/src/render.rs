@@ -57,13 +57,13 @@ pub struct RenderedPresence {
     pub small_url: Option<String>,
     pub buttons: Vec<PresenceButton>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(type = "number")]
+    #[ts(optional, type = "number")]
     pub start: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(type = "number")]
+    #[ts(optional, type = "number")]
     pub end: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(type = "[number, number]")]
+    #[ts(optional, type = "[number, number]")]
     pub party: Option<(i64, i64)>,
 }
 

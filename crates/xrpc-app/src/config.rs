@@ -31,7 +31,10 @@ pub struct Settings {
     /// Nothing is shown while one of these programs runs.
     pub hidden_while: Vec<String>,
     pub close_to_tray: bool,
+    /// Only when the system starts the app, not when the user does.
     pub start_minimized: bool,
+    /// Title bar of the system in place of the one that wears the theme.
+    pub native_frame: bool,
     pub check_updates: bool,
     pub update_plugins: bool,
     pub show_official: bool,
@@ -48,7 +51,8 @@ impl Default for Settings {
             idle_minutes: None,
             hidden_while: Vec::new(),
             close_to_tray: true,
-            start_minimized: false,
+            start_minimized: true,
+            native_frame: false,
             check_updates: true,
             update_plugins: true,
             show_official: true,

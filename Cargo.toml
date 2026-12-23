@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "apps/desktop/src-tauri"]
 
 [workspace.package]
 version = "0.0.0"
@@ -11,6 +11,7 @@ repository = "https://github.com/DavidNiessen/xrpc"
 authors = ["David Niessen and the xrpc contributors"]
 
 [workspace.dependencies]
+xrpc-app = { path = "crates/xrpc-app" }
 xrpc-core = { path = "crates/xrpc-core" }
 xrpc-plugins = { path = "crates/xrpc-plugins" }
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "std", "serde"] }

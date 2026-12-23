@@ -1,0 +1,81 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "xrpc",
+  "version": "../package.json",
+  "identifier": "dev.niessen.xrpc",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:5183",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "ipc: http://ipc.localhost",
+        "img-src": "'self' data: https:",
+        "font-src": "'self' data:",
+        "style-src": "'self' 'unsafe-inline'",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"],
+      "freezePrototype": true
+    }
+  },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["xrpc"] } },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgzQzIxMEEwQTU4QkVBQjAKUldTdzZvdWxvQkRDZ3pKVUJBaHhldzNYMWNRbDBVRmh5RDJTSlJ0RjZMOGk0Q1FCZVN1TWZMY2gK",
+      "endpoints": ["https://github.com/DavidNiessen/xrpc/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "category": "SocialNetworking",
+    "publisher": "xrpc",
+    "homepage": "https://xrpc.niessen.dev",
+    "license": "MIT",
+    "licenseFile": "../../../LICENSE",
+    "copyright": "Copyright © 2026 David Niessen and the xrpc contributors",
+    "shortDescription": "Open source Discord rich presence",
+    "longDescription": "Write your own Discord rich presence or let plugins fill it with live data, such as the song you are playing. Endlessly customisable and entirely open source.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": ["xrpcplugin"],
+        "name": "xrpc plugin",
+        "description": "Plugin for xrpc",
+        "mimeType": "application/x-xrpc-plugin",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-",
+      "infoPlist": "Info.plist"
+    },
+    "linux": {
+      "deb": { "section": "net" },
+      "rpm": { "release": "1" }
+    }
+  }
+}
