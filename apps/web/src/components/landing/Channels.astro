@@ -71,7 +71,7 @@ const bars = plugins.toSorted((a, b) => hue(a.accent) - hue(b.accent));
       const upright = innerWidth < 860;
       const total = upright ? list.clientHeight : list.clientWidth;
       const wide = upright
-        ? Math.min(420, total - last * Math.min(22, Math.max(14, total * 0.028)))
+        ? Math.min(420, total - last * Math.min(22, Math.max(14, total * 0.026)))
         : Math.min(Math.max(620, total * 0.35), Math.max(440, total * 0.42));
       const thin = (total - wide) / last;
       list.style.setProperty("--wide", `${wide}px`);
@@ -288,33 +288,38 @@ const bars = plugins.toSorted((a, b) => hue(a.accent) - hue(b.accent));
       .open {
         width: 100%;
         height: var(--wide, 400px);
-        padding: 18px var(--gutter);
+        padding: 14px var(--gutter);
       }
+    }
 
-      .about {
-        gap: 8px;
-      }
+    :global(.motion) .open {
+      row-gap: 12px;
+    }
 
-      .about :global(.elastic) {
-        --size: min(3.1rem, 6svh) !important;
-      }
+    :global(.motion) .about {
+      gap: 8px;
+    }
 
-      .about p {
-        max-width: none;
-        font-size: 0.95rem;
-      }
+    :global(.motion) .about :global(.elastic) {
+      --size: min(2.8rem, 5.6svh) !important;
+    }
 
-      /* The whole panel is the link. */
-      .about a {
-        height: 0;
-        padding: 0;
-        overflow: hidden;
-      }
+    :global(.motion) .about p {
+      max-width: none;
+      font-size: 0.95rem;
+    }
+
+    /* The whole panel is the link. */
+    :global(.motion) .about a {
+      height: 0;
+      padding: 0;
+      margin-top: -8px;
+      overflow: hidden;
     }
   }
 
   /* On a small phone the card says more than the texts. */
-  @media (width < 860px) and (height < 740px) {
+  @media (width < 860px) and (height < 800px) {
     :global(.motion) :is(header, .about) p {
       display: none;
     }
