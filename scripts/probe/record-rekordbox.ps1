@@ -4,10 +4,14 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File record-rekordbox.ps1 -Seconds 120 -Out <folder>
 #
+# It waits up to -WaitMinutes for rekordbox to start and for a track to play, looking
+# every ten seconds, and only then records.
+#
 # Rows of lists, trees and tables are cut to the first two, so the recording holds
 # the decks and the mixer, not the music library.
 param(
-  [int]$Seconds = 60,
+  [int]$Seconds = 120,
+  [int]$WaitMinutes = 90,
   [Parameter(Mandatory = $true)][string]$Out
 )
 $ErrorActionPreference = 'Stop'
@@ -157,12 +161,39 @@ public static class Recorder
 '@
 Add-Type -TypeDefinition $source -ReferencedAssemblies UIAutomationClient, UIAutomationTypes, WindowsBase
 
-$process = Get-Process -Name rekordbox -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $process) { Write-Output 'rekordbox is not running. Nothing was recorded.'; exit 1 }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $log = Join-Path $Out 'summary.txt'
 function Note([string]$line) { Write-Output $line; [IO.File]::AppendAllText($log, "$line`n", $utf8) }
+
+# The times that all windows show together. They change while a track plays.
+function Read-Times($process) {
+  $times = @()
+  foreach ($window in [Recorder]::Windows($process.Id)) {
+    $ms = 0.0; $count = 0; $skipped = 0
+    try { $text = [Recorder]::Dump($window, [ref]$ms, [ref]$count, [ref]$skipped) } catch { continue }
+    $times += [regex]::Matches($text, '"-?\d{1,3}:\d\d(\.\d+)?"') | ForEach-Object { $_.Value }
+  }
+  return ($times -join ' ')
+}
+
+$giveUp = (Get-Date).AddMinutes($WaitMinutes)
+$process = $null
+$opened = $null
+Note 'Ready. Waiting for rekordbox.'
+while ($true) {
+  if ((Get-Date) -gt $giveUp) { Note 'No track was played in time. Nothing was recorded.'; exit 1 }
+  $process = Get-Process -Name rekordbox -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $process) { $opened = $null; Start-Sleep -Seconds 5; continue }
+  if (-not $opened) { $opened = Get-Date; Note 'rekordbox is open. Waiting for a track to play.' }
+  $before = Read-Times $process
+  Start-Sleep -Milliseconds 1500
+  $after = Read-Times $process
+  if ($before -and $after -and $before -ne $after) { Note 'A track plays.'; break }
+  # The times may not be readable at all. That is worth a recording too.
+  if ((Get-Date) -gt $opened.AddMinutes(10)) { Note 'No running time found, recording anyway.'; break }
+  Start-Sleep -Seconds 8
+}
 
 Note "rekordbox $($process.MainModule.FileVersionInfo.FileVersion), Windows $([Environment]::OSVersion.Version), culture $((Get-Culture).Name)"
 $cpu = $process.TotalProcessorTime
