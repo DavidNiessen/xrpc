@@ -26,7 +26,8 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 #[derive(Debug)]
 pub struct Storage {
     path: Option<PathBuf>,
-    values: Mutex<BTreeMap<String, Value>>,
+    /// `None` once the storage was erased.
+    values: Mutex<Option<BTreeMap<String, Value>>>,
 }
 
 impl Storage {
@@ -37,41 +38,55 @@ impl Storage {
             .unwrap_or_default();
         Self {
             path: Some(path),
-            values: Mutex::new(values),
+            values: Mutex::new(Some(values)),
         }
     }
 
     pub fn in_memory() -> Self {
         Self {
             path: None,
-            values: Mutex::default(),
+            values: Mutex::new(Some(BTreeMap::new())),
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Value>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, Option<BTreeMap<String, Value>>> {
         self.values
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub fn get(&self, key: &str) -> Value {
-        self.lock().get(key).cloned().unwrap_or(Value::Null)
+        let values = self.lock();
+        let value = values.as_ref().and_then(|values| values.get(key));
+        value.cloned().unwrap_or(Value::Null)
     }
 
     pub fn keys(&self) -> Vec<String> {
-        self.lock().keys().cloned().collect()
+        self.lock().iter().flatten().map(|(key, _)| key.clone()).collect()
+    }
+
+    /// Deletes everything for good. A plugin that is still about to stop can
+    /// not bring it back.
+    pub fn erase(&self) -> io::Result<()> {
+        *self.lock() = None;
+        match self.path.as_ref().map(std::fs::remove_file) {
+            Some(Err(error)) if error.kind() != io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        }
     }
 
     /// `null` removes the key.
     pub fn set(&self, key: &str, value: Value) -> io::Result<()> {
         let mut values = self.lock();
-        let mut next = values.clone();
+        let Some(mut next) = values.clone() else {
+            return Ok(());
+        };
         if value.is_null() {
             next.remove(key);
         } else {
             next.insert(key.to_owned(), value);
         }
-        if next == *values {
+        if values.as_ref() == Some(&next) {
             return Ok(());
         }
         let bytes = serde_json::to_vec(&next)?;
@@ -84,7 +99,7 @@ impl Storage {
         if let Some(path) = &self.path {
             write_atomic(path, &bytes)?;
         }
-        *values = next;
+        *values = Some(next);
         Ok(())
     }
 }
@@ -108,5 +123,9 @@ mod tests {
         assert_eq!(again.keys(), ["a"]);
         assert!(again.set("big", json!("x".repeat(MAX_BYTES))).is_err());
         assert_eq!(again.keys(), ["a"]);
+        again.erase().unwrap();
+        again.set("a", json!(1)).unwrap();
+        assert_eq!(again.get("a"), Value::Null);
+        assert!(!folder.path().join("data/demo.json").exists());
     }
 }

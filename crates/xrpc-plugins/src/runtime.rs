@@ -341,10 +341,14 @@ async fn update(
     Ok(update)
 }
 
-/// Milliseconds since `epoch` at which the script last got control.
+/// Ends a script that keeps the engine busy.
 struct Watchdog {
     epoch: Instant,
+    /// Milliseconds since `epoch` at which the script last got control.
     resumed: AtomicU64,
+    /// When the whole call has to be over. Without this, a script could go on
+    /// for ever with calls to the host that are answered at once.
+    deadline: AtomicU64,
 }
 
 impl Watchdog {
@@ -352,12 +356,21 @@ impl Watchdog {
         self.epoch.elapsed().as_millis() as u64
     }
 
+    fn start(&self) {
+        let limit = (CALL_LIMIT + Duration::from_secs(1)).as_millis() as u64;
+        self.deadline
+            .store(self.elapsed() + limit, Ordering::Relaxed);
+        self.resume();
+    }
+
     fn resume(&self) {
         self.resumed.store(self.elapsed(), Ordering::Relaxed);
     }
 
     fn expired(&self) -> bool {
-        self.elapsed() - self.resumed.load(Ordering::Relaxed) > SCRIPT_LIMIT.as_millis() as u64
+        let now = self.elapsed();
+        now > self.deadline.load(Ordering::Relaxed)
+            || now - self.resumed.load(Ordering::Relaxed) > SCRIPT_LIMIT.as_millis() as u64
     }
 }
 
@@ -402,6 +415,7 @@ impl Machine {
             watchdog: Watchdog {
                 epoch: Instant::now(),
                 resumed: AtomicU64::new(0),
+                deadline: AtomicU64::new(u64::MAX),
             },
         });
         let watched = Arc::clone(&services);
@@ -427,7 +441,7 @@ impl Machine {
             "platform": std::env::consts::OS,
         })
         .to_string();
-        self.services.watchdog.resume();
+        self.services.watchdog.start();
         let work = self
             .context
             .async_with(async move |ctx| -> Result<(), String> {
@@ -457,7 +471,7 @@ impl Machine {
         detail: Option<String>,
     ) -> Result<Value, Failure> {
         let settings = serde_json::to_string(settings).map_err(|error| error.to_string())?;
-        self.services.watchdog.resume();
+        self.services.watchdog.start();
         let work = self
             .context
             .async_with(async move |ctx| -> Result<String, String> {
@@ -528,6 +542,9 @@ async fn native(services: Arc<Services>, op: String, input: String) -> rquickjs:
         Ok(input) => services.dispatch(&op, input).await,
         Err(error) => Err(Failure::Permanent(error.to_string())),
     };
+    // Many calls are answered without waiting for anything. The rest of the app,
+    // and whoever wants to stop the plugin, still has to get a turn.
+    tokio::task::yield_now().await;
     services.watchdog.resume();
     Ok(match result {
         Ok(value) => json!({ "ok": value }),
@@ -672,7 +689,9 @@ mod tests {
             app_version: "1.0.0".into(),
         };
         let (sender, events) = event_channel();
-        let settings = manifest.complete_settings(&BTreeMap::new());
+        let mut settings = BTreeMap::new();
+        manifest.accept_addresses(&mut settings);
+        let settings = manifest.complete_settings(&settings);
         let plugin = Plugin::start(
             manifest.clone(),
             code.into(),
@@ -830,6 +849,30 @@ mod tests {
             let message = start(code, |_| {}).failure().await;
             assert!(message.contains("more than 2 seconds"), "{message}");
         }
+    }
+
+    #[tokio::test]
+    async fn quick_calls_to_the_host_do_not_keep_a_script_alive() {
+        let code = "export default { async update(ctx) {
+            for (let n = 0; ; n++) {
+                await ctx.storage.get('x');
+                if (n === 100) await ctx.storage.set('busy', true);
+            }
+        } };";
+        let Fixture {
+            plugin, storage, ..
+        } = start(code, |_| {});
+        // This test has a single thread, so it only gets here if the script lets go of it.
+        while storage.get("busy").is_null() {
+            sleep(Duration::from_millis(5)).await;
+        }
+        drop(plugin);
+        let stopped = async {
+            while Arc::strong_count(&storage) > 1 {
+                sleep(Duration::from_millis(20)).await;
+            }
+        };
+        timeout(Duration::from_secs(6), stopped).await.unwrap();
     }
 
     #[tokio::test]
