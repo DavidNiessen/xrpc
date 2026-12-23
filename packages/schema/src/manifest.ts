@@ -122,6 +122,11 @@ export const actionSchema = z.strictObject({
 
 export const permissionsSchema = z.strictObject({
   network: z.array(z.string().regex(hostPattern)).max(20).optional(),
+  images: z
+    .array(z.union([z.literal("*"), z.string().regex(hostPattern)]))
+    .max(20)
+    .optional()
+    .describe("Hosts of pictures in the presence, in addition to those in network."),
   media: z.boolean().optional(),
   processes: z
     .union([z.literal("*"), z.array(z.string().min(1).max(100)).max(100)])
@@ -200,16 +205,22 @@ export const manifestSchema = z
       }
       variableKeys.add(variable.key);
     });
-    manifest.permissions.network?.forEach((host, index) => {
-      const setting = /^\{settings\.(.+)\}$/.exec(host)?.[1];
-      if (setting && !settingKeys.has(setting)) {
+    for (const permission of ["network", "images"] as const) {
+      const types = permission === "network" ? ["text"] : ["text", "list"];
+      manifest.permissions[permission]?.forEach((host, index) => {
+        const key = /^\{settings\.(.+)\}$/.exec(host)?.[1];
+        if (!key) return;
+        const setting = manifest.settings.find((other) => other.key === key);
+        if (setting && types.includes(setting.type)) return;
         ctx.addIssue({
           code: "custom",
-          path: ["permissions", "network", index],
-          message: `unknown setting "${setting}"`,
+          path: ["permissions", permission, index],
+          message: setting
+            ? `the setting "${key}" has to be of the type ${types.join(" or ")}`
+            : `unknown setting "${key}"`,
         });
-      }
-    });
+      });
+    }
   });
 
 export type Category = (typeof categories)[number];
