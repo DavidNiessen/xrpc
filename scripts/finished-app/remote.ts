@@ -44,7 +44,10 @@ export function startPlain(program: string, args: string[], env: NodeJS.ProcessE
   return start(program, args, env);
 }
 
-/** WebView2 on Windows speaks the protocol of the developer tools of Chrome. */
+/**
+ * WebView2 on Windows speaks the protocol of the developer tools of Chrome. For
+ * an administrator, the port has to be in the registry, see `build.yml`.
+ */
 export async function startWebView2(
   program: string,
   args: string[],
