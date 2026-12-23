@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.lastfm",
   "name": "Last.fm",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows what you are scrobbling, no matter which phone, speaker or computer plays it.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",

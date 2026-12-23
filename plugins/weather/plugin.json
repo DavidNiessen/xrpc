@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.weather",
   "name": "Weather",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the current weather of your city. The city itself stays hidden unless you want to show it.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",

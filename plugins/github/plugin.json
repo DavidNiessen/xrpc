@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.github",
   "name": "GitHub",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows your latest public activity on GitHub, with a button to the repository.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",

@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.spotify",
   "name": "Spotify",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the song you are playing in the Spotify app, with cover, links and progress.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",

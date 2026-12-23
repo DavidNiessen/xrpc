@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.jellyfin",
   "name": "Jellyfin",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the films, series and music you play from your own Jellyfin server.",
   "author": {
     "name": "xrpc",

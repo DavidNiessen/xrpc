@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.lichess",
   "name": "Lichess",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows your current game on Lichess with opponent, opening and board, plus a button to watch.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",

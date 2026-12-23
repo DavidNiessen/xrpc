@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.steam",
   "name": "Steam",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the Steam game you are playing with its artwork and your hours, even on a Steam Deck.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",

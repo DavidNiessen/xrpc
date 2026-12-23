@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.vlc",
   "name": "VLC",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows the film, episode or song in VLC, with clean titles instead of file names.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
