@@ -61,10 +61,13 @@ const find = (id: string) => {
 };
 
 const SITE = "https://xrpc.niessen.dev";
-const cover = (hue: number) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="hsl(${hue} 70% 22%)"/><circle cx="54" cy="30" r="26" fill="hsl(${hue + 24} 90% 62%)"/><circle cx="26" cy="58" r="16" fill="hsl(${hue + 70} 80% 74%)"/></svg>`,
-  )}`;
+const covers = import.meta.glob<string>("../../../web/public/examples/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const cover = (name: string) =>
+  new URL(covers[`../../../web/public/examples/${name}.png`] ?? "", location.href).href;
 
 function pluginView(id: string, change: Partial<PluginView> = {}): PluginView {
   const { manifest, icon, readme } = find(id);
@@ -130,7 +133,7 @@ function filled(): Snapshot {
           name: "bread rise",
           details: "Second proof, no peeking",
           state: "It is {time} on a {weekday}",
-          largeImage: cover(18),
+          largeImage: cover("cover-coral"),
           largeText: "Rye, this time",
           timestamps: { mode: "session" },
           buttons: [{ label: "Ask for the recipe", url: SITE }],
@@ -233,15 +236,12 @@ export function createDemo(): Backend {
       }
       const variables = plugin?.manifest ? exampleVariables(plugin.manifest, began + 60_000) : {};
       if (plugin?.id === "dev.xrpc.apple-music") {
-        Object.assign(variables, { artwork: cover(335), startedAt: now - 71_000 });
+        Object.assign(variables, { artwork: cover("cover-coral"), startedAt: now - 71_000 });
         Object.assign(variables, { endsAt: now + 143_000 });
       }
       const template = own?.template ?? { ...plugin?.manifest?.presence, ...plugin?.template };
       const all = { ...builtins(), ...variables };
       const rendered = renderPresence({ type: "playing", ...template }, all, clock);
-      // Covers of the demo are data URLs, which Discord and so the real renderer refuse.
-      const image = template.largeImage === "{artwork}" ? variables.artwork : template.largeImage;
-      if (String(image).startsWith("data:")) rendered.largeImage = String(image);
       if (!rendered.buttons.length && snapshot.settings.promote && !template.buttons) {
         rendered.buttons.push({ label: "Get xrpc", url: SITE });
       }
@@ -536,7 +536,7 @@ export function createDemo(): Backend {
         report();
       },
       watch(callback) {
-        report = () => callback({ maximized, focused: true });
+        report = () => callback({ maximized, focused: true, fullscreen: false });
         report();
       },
     },

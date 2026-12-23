@@ -83,7 +83,9 @@ export interface WindowControls {
   toggleMaximize(): void;
   close(): void;
   /** Calls back with every change, and once at the start. */
-  watch(callback: (state: { maximized: boolean; focused: boolean }) => void): void;
+  watch(
+    callback: (state: { maximized: boolean; focused: boolean; fullscreen: boolean }) => void,
+  ): void;
 }
 
 export interface Backend {
@@ -119,11 +121,12 @@ async function createTauri(start: Backend["start"]): Promise<Backend> {
       close: () => void current.close(),
       watch(callback) {
         const report = async () => {
-          const [maximized, focused] = await Promise.all([
+          const [maximized, focused, fullscreen] = await Promise.all([
             current.isMaximized(),
             current.isFocused(),
+            current.isFullscreen(),
           ]);
-          callback({ maximized, focused });
+          callback({ maximized, focused, fullscreen });
         };
         void report();
         void current.onResized(report);

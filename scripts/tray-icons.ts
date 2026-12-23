@@ -13,9 +13,11 @@ const tile = icon.replace('viewBox="0 0 1024 1024"', 'viewBox="64 64 896 896"');
 const paused = tile
   .replaceAll("#ff4f2b", "#8d867b")
   .replaceAll("#f3efe8", "#8d867b")
-  .replace("stop-opacity=\".55\"", "stop-opacity=\"0\"");
+  .replace('stop-opacity=".55"', 'stop-opacity="0"');
 // macOS colours template images itself and only looks at their alpha channel.
-const template = (dot: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 56 56" fill="none">
+const template = (
+  dot: string,
+) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 56 56" fill="none">
   <path d="M10 10c14 12 14 32 0 44M54 10c-14 12-14 32 0 44" stroke="#000" stroke-width="7" stroke-linecap="round" />
   ${dot}
 </svg>`;

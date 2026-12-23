@@ -78,6 +78,7 @@ function WindowButtons({ buttons, maximized }: { buttons: TitleButton[]; maximiz
 export function TitleBar({ maximized }: { maximized: boolean }) {
   const paused = useStore((state) => state.snapshot.paused);
   const native = useStore((state) => state.snapshot.settings.nativeFrame);
+  const onboarded = useStore((state) => state.snapshot.settings.onboarded);
   const own = !native && platform.os !== "macos";
   const mac = platform.os === "macos";
   return (
@@ -87,20 +88,25 @@ export function TitleBar({ maximized }: { maximized: boolean }) {
         <Mark />
         <span data-tauri-drag-region>xrpc</span>
       </div>
-      <button type="button" className="title-search" onClick={() => set({ palette: true })}>
-        <Search aria-hidden="true" />
-        <span>Search and commands</span>
-        <kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
-      </button>
-      <div className="title-end" data-tauri-drag-region>
-        <IconButton
-          label={paused ? "Show my presence again" : "Pause: show nothing for now"}
-          aria-pressed={paused}
-          onClick={() => attempt(call("set_paused", { paused: !paused }))}
-        >
-          {paused ? <Play /> : <Pause />}
-        </IconButton>
-      </div>
+      {onboarded ? (
+        <>
+          {" "}
+          <button type="button" className="title-search" onClick={() => set({ palette: true })}>
+            <Search aria-hidden="true" />
+            <span>Search and commands</span>
+            <kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
+          </button>
+          <div className="title-end" data-tauri-drag-region>
+            <IconButton
+              label={paused ? "Show my presence again" : "Pause: show nothing for now"}
+              aria-pressed={paused}
+              onClick={() => attempt(call("set_paused", { paused: !paused }))}
+            >
+              {paused ? <Play /> : <Pause />}
+            </IconButton>
+          </div>
+        </>
+      ) : null}
       {own ? <WindowButtons buttons={platform.right} maximized={maximized} /> : null}
     </header>
   );

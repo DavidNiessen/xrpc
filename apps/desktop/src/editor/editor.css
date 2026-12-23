@@ -1,10 +1,12 @@
 .editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
 }
 
 .editor-preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-content: start;
   min-width: 0;
@@ -17,6 +19,7 @@
 
 .editor-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: calc(20px * var(--x-density));
   align-content: start;
   min-width: 0;
@@ -92,13 +95,17 @@
   align-items: end;
 }
 
+/* One line above the form, as much as there is room for next to it. */
 .editor-values ul {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
-  max-height: 232px;
   margin-top: 10px;
-  overflow-y: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.editor-values li {
+  flex: none;
 }
 
 .editor-values li {
@@ -157,12 +164,13 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  border: 1px solid transparent;
+  border: 1px solid var(--x-line-strong);
   border-radius: var(--x-radius-m);
 }
 
-.template-colors {
+.template-box > .template-colors {
   background: var(--x-surface);
+  border-color: transparent;
 }
 
 .template-box textarea {
@@ -175,20 +183,19 @@
   color: transparent;
   caret-color: var(--x-text);
   background: none;
-  border-color: var(--x-line-strong);
   outline: none;
   transition: border-color var(--x-fast);
 }
 
-.template-box textarea:hover {
+.template-box > textarea:hover {
   border-color: var(--x-faint);
 }
 
-.template-box textarea:focus {
+.template-box > textarea:focus {
   border-color: var(--x-accent-text);
 }
 
-.template-box textarea[aria-invalid] {
+.template-box > textarea[aria-invalid] {
   border-color: var(--x-danger);
 }
 
@@ -287,15 +294,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-@container detail (width >= 700px) {
+@container detail (width >= 640px) {
   .editor {
-    grid-template-columns: minmax(0, 1fr) minmax(270px, 340px);
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 340px);
   }
 
   .editor-preview {
     position: sticky;
     top: 12px;
     order: 1;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .editor-values ul {
+    flex-wrap: wrap;
   }
 }
 

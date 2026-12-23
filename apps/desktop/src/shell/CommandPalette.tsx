@@ -188,6 +188,8 @@ function List({ close }: { close: () => void }) {
   return (
     <>
       <input
+        // biome-ignore lint/a11y/noAutofocus: opened to type right away
+        autoFocus
         className="palette-input"
         role="combobox"
         aria-expanded="true"
@@ -253,7 +255,7 @@ export function CommandPalette() {
     return () => removeEventListener("keydown", press);
   }, []);
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => set({ palette: next })}>
+    <Dialog.Root modal="trap-focus" open={open} onOpenChange={(next) => set({ palette: next })}>
       <Dialog.Portal>
         <Dialog.Backdrop className="dialog-backdrop" />
         <Dialog.Popup className="dialog palette" aria-label="Search and commands">

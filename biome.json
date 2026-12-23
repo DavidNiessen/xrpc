@@ -21,7 +21,9 @@
   "linter": {
     "rules": {
       "preset": "recommended",
-      "suspicious": { "noTemplateCurlyInString": "off" },
+      "suspicious": { "noTemplateCurlyInString": "off", "noConfusingVoidType": "off" },
+      "complexity": { "noImportantStyles": "off" },
+      "style": { "noDescendingSpecificity": "off" },
       "correctness": { "useExhaustiveDependencies": "error", "noUnusedImports": "error" }
     }
   }

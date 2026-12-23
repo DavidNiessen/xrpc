@@ -16,7 +16,7 @@
 }
 
 /* Linux windows without a frame of the system draw their own edge. */
-.app[data-rounded] {
+html[data-rounded] .app {
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--x-line-strong);
 }
@@ -37,6 +37,7 @@
 
 .mark circle {
   fill: var(--x-accent);
+  r: 6.5px;
 }
 
 /* Title bar */
@@ -69,11 +70,11 @@
   translate: 4px 0;
 }
 
-.app[data-os="macos"] .title-brand {
+html[data-os="macos"] .title-brand {
   padding-left: 92px;
 }
 
-.app[data-os="macos"][data-fullscreen] .title-brand {
+html[data-os="macos"][data-fullscreen] .title-brand {
   padding-left: 22px;
 }
 
@@ -162,16 +163,16 @@
     color var(--x-fast);
 }
 
-.app:not([data-focused]) :is(.window-buttons button, .title-brand) {
+html:not([data-focused]) :is(.window-buttons button, .title-brand) {
   color: var(--x-faint);
 }
 
-.app[data-os="windows"] .window-buttons {
+html[data-os="windows"] .window-buttons {
   align-self: start;
   height: 34px;
 }
 
-.app[data-os="windows"] .window-buttons button {
+html[data-os="windows"] .window-buttons button {
   width: 46px;
 }
 
@@ -184,18 +185,18 @@
   background: var(--x-line-strong);
 }
 
-.app[data-os="windows"] .window-buttons button[data-button="close"]:hover {
+html[data-os="windows"] .window-buttons button[data-button="close"]:hover {
   color: #fff;
   background: #c42b1c;
 }
 
-.app[data-os="linux"] .window-buttons {
+html[data-os="linux"] .window-buttons {
   gap: 12px;
   align-items: center;
   padding: 0 12px;
 }
 
-.app[data-os="linux"] .window-buttons button {
+html[data-os="linux"] .window-buttons button {
   width: 25px;
   height: 25px;
   color: var(--x-text);
@@ -203,11 +204,11 @@
   border-radius: 50%;
 }
 
-.app[data-os="linux"] .window-buttons button:hover {
+html[data-os="linux"] .window-buttons button:hover {
   background: var(--x-line-strong);
 }
 
-.app[data-os="linux"] .window-buttons path {
+html[data-os="linux"] .window-buttons path {
   stroke-width: 1.5;
 }
 
@@ -400,7 +401,6 @@
   position: absolute;
   top: 42%;
   right: -4vmax;
-  mask-image: radial-gradient(closest-side, #000 20%, transparent);
   width: 110vmax;
   height: 110vmax;
   translate: 50% -50%;
@@ -414,7 +414,7 @@
 }
 
 .signal i {
-  opacity: 0.34;
+  opacity: 0.5;
   scale: calc(0.14 + var(--at) * 0.155);
   transition: opacity var(--x-slow);
 }
@@ -436,7 +436,7 @@
   }
 
   14% {
-    opacity: 0.4;
+    opacity: 0.85;
   }
 
   to {
@@ -468,8 +468,8 @@ html:is([data-motion="off"], [data-motion="calm"]) .signal b {
   display: none;
 }
 
-.app:not([data-focused]) .signal i,
-.app:not([data-focused]) .backdrop[data-kind="aurora"] i {
+html:not([data-focused]) .signal i,
+html:not([data-focused]) .backdrop[data-kind="aurora"] i {
   animation-play-state: paused;
 }
 
@@ -630,7 +630,7 @@ html:is([data-motion="off"], [data-motion="calm"]) .signal b {
 }
 
 /* Command palette */
-.palette {
+.dialog.palette {
   position: fixed;
   top: 12vh;
   left: 50%;
@@ -747,7 +747,16 @@ html:is([data-motion="off"], [data-motion="calm"]) .signal b {
     max-width: none;
   }
 
-  .title-search kbd {
+  .title-search :is(kbd, span) {
     display: none;
+  }
+
+  .title-search {
+    justify-content: center;
+    justify-self: start;
+    width: 38px;
+    padding: 0;
+    background: none;
+    border-color: transparent;
   }
 }

@@ -9,6 +9,7 @@ import { go } from "~/lib/route";
 import { attempt, changeSettings, set, useStore } from "~/lib/store";
 import { revealTheme, useTheme } from "~/lib/theme";
 import { Button, SwitchRow } from "~/ui";
+import { Mark } from "./Mark";
 
 function Discord() {
   const discord = useStore((state) => state.live.discord);
@@ -167,11 +168,7 @@ export function Onboarding() {
         style={{ "--step": step } as CSSProperties}
         aria-hidden="true"
       >
-        <svg viewBox="0 0 64 64">
-          <path d="M10 10c14 12 14 32 0 44" />
-          <path d="M54 10c-14 12-14 32 0 44" />
-          <circle cx="32" cy="32" r="5.5" />
-        </svg>
+        <Mark />
       </div>
       <AnimatePresence mode="wait">
         <motion.div

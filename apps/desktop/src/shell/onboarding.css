@@ -9,7 +9,7 @@
   outline: none;
 }
 
-.app[data-rounded] .onboarding {
+html[data-rounded] .onboarding {
   border-radius: 0 0 12px 12px;
 }
 
@@ -20,7 +20,7 @@
   overflow: hidden;
 }
 
-.onboarding-waves svg {
+.onboarding-waves .mark {
   position: absolute;
   top: 50%;
   right: -18vmin;
@@ -30,7 +30,7 @@
   translate: 0 -50%;
 }
 
-.onboarding-waves path {
+.onboarding-waves .mark path {
   fill: none;
   stroke: var(--x-surface);
   stroke-width: 8;
@@ -38,16 +38,15 @@
   transition: translate 900ms var(--x-ease-out);
 }
 
-.onboarding-waves path:nth-child(1) {
+.onboarding-waves .mark path:nth-child(1) {
   translate: calc(var(--step) * -5px) 0;
 }
 
-.onboarding-waves path:nth-child(2) {
+.onboarding-waves .mark path:nth-child(2) {
   translate: calc(var(--step) * 5px) 0;
 }
 
-.onboarding-waves circle {
-  fill: var(--x-accent);
+.onboarding-waves .mark circle {
   transform-origin: 32px 32px;
   scale: calc(1 + var(--step) * 0.32);
   transition: scale 900ms var(--x-ease-spring);

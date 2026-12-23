@@ -38,7 +38,7 @@ export function App() {
   const { theme, motion: level } = useTheme();
   const native = useStore((state) => state.snapshot.settings.nativeFrame);
   const onboarded = useStore((state) => state.snapshot.settings.onboarded);
-  const [state, setState] = useState({ maximized: false, focused: true });
+  const [state, setState] = useState({ maximized: false, focused: true, fullscreen: false });
   const View = views[page];
 
   useEffect(() => {
@@ -53,6 +53,15 @@ export function App() {
     return () => removeEventListener("keydown", press);
   }, []);
 
+  // On the root, because dialogs and menus live outside of the app.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.os = platform.os;
+    root.toggleAttribute("data-rounded", platform.rounded && !native && !state.maximized);
+    root.toggleAttribute("data-focused", state.focused);
+    root.toggleAttribute("data-fullscreen", state.fullscreen);
+  }, [native, state]);
+
   const speed = theme.motionSpeed;
   return (
     <MotionConfig
@@ -64,13 +73,7 @@ export function App() {
       }
     >
       <Tooltip.Provider delay={450}>
-        <div
-          className="app"
-          data-os={platform.os}
-          data-rail={theme.navigation === "rail" ? "" : undefined}
-          data-rounded={platform.rounded && !native && !state.maximized ? "" : undefined}
-          data-focused={state.focused ? "" : undefined}
-        >
+        <div className="app" data-rail={theme.navigation === "rail" ? "" : undefined}>
           <Backdrop />
           <TitleBar maximized={state.maximized} />
           <Navigation rail={theme.navigation === "rail"} />

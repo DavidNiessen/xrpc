@@ -81,16 +81,16 @@
   margin-bottom: 24px;
 }
 
-.detail-head > div:first-of-type,
+.detail-head > div:first-of-type:not(.detail-actions),
 .detail-head > .detail-name {
-  flex: 1 1 200px;
+  flex: 1 1 260px;
   min-width: 0;
 }
 
 .detail-name {
   width: 100%;
   padding: 2px 0;
-  font-size: 1.75rem;
+  font-size: 1.6rem;
   background: none;
   border: 0;
   border-bottom: 2px solid transparent;
