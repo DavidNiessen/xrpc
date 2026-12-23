@@ -1,0 +1,88 @@
+---
+/** A link that looks like a button. Its two ends are the arcs of the mark. */
+import type { HTMLAttributes } from "astro/types";
+
+interface Props extends HTMLAttributes<"a"> {
+  variant?: "solid" | "line";
+}
+const { variant = "solid", class: className, ...rest } = Astro.props;
+---
+
+<a class:list={["button", variant, className]} data-magnetic {...rest}>
+  <span><slot /></span>
+</a>
+
+<style>
+  .button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    padding: 0 28px;
+    font-weight: 550;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    isolation: isolate;
+    border-radius: 28px;
+    transition: color var(--x-base) var(--x-ease-out);
+  }
+
+  .button::before,
+  .button::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: "";
+    border-radius: inherit;
+  }
+
+  .solid {
+    color: var(--on-pulse);
+    --rest: var(--pulse);
+    --over: var(--fg);
+  }
+
+  .line {
+    --rest: transparent;
+    --over: var(--fg);
+  }
+
+  .line::before {
+    box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  }
+
+  :global(.pulse) .solid {
+    color: var(--pulse);
+    --rest: var(--on-pulse);
+    --over: var(--bone);
+  }
+
+  .button::before {
+    background: var(--rest);
+  }
+
+  /* The fill comes in from both sides and meets in the middle. */
+  .button::after {
+    background:
+      radial-gradient(ellipse at 0 50%, var(--over) 70%, transparent 71%) no-repeat 0 50% / 0 400%,
+      radial-gradient(ellipse at 100% 50%, var(--over) 70%, transparent 71%) no-repeat 100% 50% / 0 400%;
+    clip-path: inset(0 round 28px);
+    transition: background-size var(--x-slow) var(--x-ease-out);
+  }
+
+  @media (hover: hover) {
+    .button:hover {
+      color: var(--bg);
+    }
+
+    :global(.pulse) .solid:hover {
+      color: var(--bone-fg);
+    }
+
+    .button:hover::after {
+      background-size: 75% 400%;
+    }
+  }
+</style>

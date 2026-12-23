@@ -1,0 +1,116 @@
+---
+import "~/styles/base.css";
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import Footer from "~/components/Footer.astro";
+import Header from "~/components/Header.astro";
+import anybody from "~/fonts/anybody.woff2?url";
+import { SITE } from "~/lib/site";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Name of the picture in /og/. */
+  image?: string;
+  /** Colours at the top of the page, for the header and the browser. */
+  tone?: "ink" | "bone" | "pulse";
+  index?: boolean;
+  data?: Record<string, unknown>;
+  footer?: boolean;
+}
+
+const {
+  title,
+  description,
+  image = "home",
+  tone = "ink",
+  index = true,
+  data,
+  footer = true,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE).href;
+const picture = `${SITE}/og/${image}.png`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {index ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex" />}
+    <link rel="preload" href={anybody} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={geist} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#0c0b0a" />
+    <meta name="color-scheme" content="dark light" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="xrpc" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={picture} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      {
+        const root = document.documentElement;
+        root.classList.add("js");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) root.classList.add("motion");
+        try {
+          const theme = JSON.parse(sessionStorage.getItem("xrpc-page-theme") || "null");
+          for (const key in theme?.variables) root.style.setProperty(key, theme.variables[key]);
+        } catch {}
+      }
+    </script>
+    {
+      data ? (
+        <script
+          is:inline
+          type="application/ld+json"
+          set:html={JSON.stringify(data).replaceAll("<", "\\u003c")}
+        />
+      ) : null
+    }
+    <slot name="head" />
+  </head>
+  <body class={tone}>
+    <a class="skip" href="#content">Skip to content</a>
+    <Header tone={tone} />
+    <main id="content" tabindex="-1"><slot /></main>
+    {footer ? <Footer /> : null}
+    <script>
+      import { startElastic } from "~/scripts/elastic";
+      import { startMagnets } from "~/scripts/magnet";
+
+      startElastic();
+      startMagnets();
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    padding: 12px 18px;
+    color: var(--bone-fg);
+    background: var(--bone);
+    border-radius: 12px;
+  }
+
+  .skip:not(:focus) {
+    transform: translateY(-200%);
+  }
+
+  main {
+    outline: none;
+  }
+</style>

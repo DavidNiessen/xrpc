@@ -1,0 +1,310 @@
+---
+/** The official plugins as the colour bars of a test picture. The one in the middle of the scroll opens. */
+import { PresenceCard } from "@xrpc/preview";
+import { hue, textOn } from "~/lib/color";
+import { demoPresence } from "~/lib/demo";
+import { plugins } from "~/lib/marketplace";
+import Elastic from "../Elastic.astro";
+
+const bars = plugins.toSorted((a, b) => hue(a.accent) - hue(b.accent));
+---
+
+<section class="channels ink" data-tone="ink" data-channels style={`--count:${bars.length}`}>
+  <div class="stage">
+    <header class="wrap">
+      <Elastic lines={["Pick a channel"]} width={92} size="min(8.6vw, 13svh)" />
+      <p>
+        {bars.length} official plugins, reviewed and kept in the same repository as the app.{" "}
+        <a href="/marketplace/">See them all</a>
+      </p>
+    </header>
+    <ul role="list" data-bars>
+      {
+        bars.map((entry) => (
+          <li
+            class="bar"
+            style={`--bar:${entry.accent};--on-bar:${textOn(entry.accent)}`}
+            data-bar
+            data-accent={entry.accent}
+          >
+            <span class="spine" aria-hidden="true">
+              <img src={entry.icon} alt="" width="28" height="28" loading="lazy" />
+              <span>{entry.manifest.name}</span>
+            </span>
+            <div class="open">
+              <div class="about">
+                <Elastic
+                  as="h3"
+                  lines={entry.manifest.name.split(" ")}
+                  label={entry.manifest.name}
+                  width={104}
+                  size="min(7rem, 13svh)"
+                  unfold={false}
+                />
+                <p>{entry.manifest.description}</p>
+                <a href={entry.page}>
+                  About this plugin<span class="sr-only">: {entry.manifest.name}</span>
+                </a>
+              </div>
+              <PresenceCard presence={demoPresence(entry.manifest)} />
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { calm, sendSignal } from "~/scripts/motion";
+  import { onProgress, scrollToPosition } from "~/scripts/scroll";
+
+  const section = document.querySelector<HTMLElement>("[data-channels]");
+  const list = section?.querySelector<HTMLElement>("[data-bars]");
+  if (section && list && !calm()) {
+    const bars = [...list.querySelectorAll<HTMLElement>("[data-bar]")];
+    const last = bars.length - 1;
+    let position = 0;
+    let open = -1;
+
+    const place = () => {
+      const upright = innerWidth < 860;
+      const total = upright ? list.clientHeight : list.clientWidth;
+      const wide = upright
+        ? Math.min(420, total - last * Math.min(22, Math.max(14, total * 0.028)))
+        : Math.min(620, Math.max(440, total * 0.42));
+      const thin = (total - wide) / last;
+      list.style.setProperty("--wide", `${wide}px`);
+      list.style.setProperty("--thin", `${thin}px`);
+      let offset = 0;
+      bars.forEach((bar, at) => {
+        const share = Math.max(0, 1 - Math.abs(at - position));
+        const eased = share * share * (3 - 2 * share);
+        bar.style.transform = upright
+          ? `translate3d(0, ${offset}px, 0)`
+          : `translate3d(${offset}px, 0, 0)`;
+        bar.style.setProperty("--open", eased.toFixed(3));
+        offset += thin + (wide - thin) * eased;
+      });
+      const next = Math.round(position);
+      if (next === open) return;
+      open = next;
+      bars.forEach((bar, at) => {
+        bar.toggleAttribute("data-active", at === open);
+      });
+      sendSignal(bars[open]?.dataset.accent ?? "#ff4f2b");
+    };
+
+    onProgress(section, (progress) => {
+      // Every bar gets a moment of rest before the next one opens.
+      const raw = progress * last;
+      const at = Math.floor(raw);
+      const between = Math.min(1, Math.max(0, (raw - at - 0.2) / 0.6));
+      position = at + between * between * (3 - 2 * between);
+      place();
+    });
+    new ResizeObserver(place).observe(list);
+
+    const goTo = (at: number) => {
+      const length = section.offsetHeight - innerHeight;
+      scrollToPosition(section.offsetTop + (length * at) / last);
+    };
+    bars.forEach((bar, at) => {
+      bar.addEventListener("click", (event) => {
+        if (at === open || (event.target as Element).closest("a")) return;
+        goTo(at);
+      });
+      bar.addEventListener("focusin", () => {
+        list.scrollTo(0, 0);
+        if (at !== open) goTo(at);
+      });
+    });
+  }
+</script>
+
+<style>
+  .stage {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(20px, 3.4svh, 40px);
+    padding-top: calc(var(--header) + 12px);
+  }
+
+  header {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 16px 48px;
+    align-items: end;
+  }
+
+  header p {
+    max-width: 38ch;
+    justify-self: end;
+    line-height: 1.4;
+  }
+
+  .bar {
+    position: relative;
+    color: var(--on-bar);
+    background: var(--bar);
+  }
+
+  .spine {
+    display: none;
+  }
+
+  .open {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 380px);
+    gap: 24px 48px;
+    align-items: end;
+    padding: 32px var(--gutter);
+  }
+
+  .about {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+
+  .about p {
+    max-width: 32ch;
+    font-size: 1.1rem;
+    line-height: 1.35;
+  }
+
+  .about a {
+    justify-self: start;
+    padding: 6px 0;
+    font-weight: 600;
+  }
+
+  .about a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  :global(.motion) {
+    .channels {
+      height: calc(var(--count) * 46svh + 100svh);
+    }
+
+    .stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+    }
+
+    [data-bars] {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .bar {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      will-change: transform;
+    }
+
+    .bar[data-active] {
+      cursor: auto;
+    }
+
+    .spine {
+      position: absolute;
+      inset: 0 auto 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: var(--thin, 50px);
+      padding: 18px 0;
+      font-family: var(--x-font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-stretch: 90%;
+      line-height: 1;
+      white-space: nowrap;
+      writing-mode: vertical-rl;
+      opacity: calc(1 - var(--open) * 3);
+    }
+
+    .open {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: space-between;
+      align-items: start;
+      width: var(--wide, 620px);
+      height: 100%;
+      padding: clamp(20px, 3vw, 40px);
+      visibility: hidden;
+      opacity: calc(var(--open) * 2.2 - 1.2);
+    }
+
+    .bar[data-active] .open {
+      visibility: visible;
+    }
+  }
+
+  @media (width < 860px) {
+    header {
+      grid-template-columns: 1fr;
+    }
+
+    header p {
+      justify-self: start;
+      font-size: 0.9rem;
+    }
+
+    .open {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    :global(.motion) {
+      .spine {
+        inset: 0 0 auto;
+        justify-content: flex-start;
+        width: auto;
+        height: var(--thin, 24px);
+        padding: 0 var(--gutter);
+        font-size: min(0.85rem, calc(var(--thin) * 0.7));
+        writing-mode: horizontal-tb;
+        flex-direction: row-reverse;
+        justify-content: space-between;
+      }
+
+      .spine img {
+        width: auto;
+        height: min(18px, calc(var(--thin) - 5px));
+      }
+
+      .open {
+        width: 100%;
+        height: var(--wide, 400px);
+        padding: 18px var(--gutter);
+      }
+
+      .about {
+        gap: 8px;
+      }
+
+      .about :global(.elastic) {
+        --size: min(3.1rem, 6svh) !important;
+      }
+
+      .about p {
+        max-width: none;
+        font-size: 0.95rem;
+      }
+
+      /* The whole panel is the link. */
+      .about a {
+        height: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+    }
+  }
+</style>

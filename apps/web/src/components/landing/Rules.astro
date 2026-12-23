@@ -1,0 +1,74 @@
+---
+import RulesDay, { type Source } from "~/islands/Rules";
+import { toExample } from "~/lib/demo";
+import { plugin } from "~/lib/marketplace";
+import Elastic from "../Elastic.astro";
+
+const source = (
+  slug: string,
+  rule: string,
+  active: Source["active"],
+  name = plugin(slug).manifest.name,
+): Source => ({
+  id: slug,
+  name,
+  accent: plugin(slug).accent,
+  rule,
+  active,
+  example: toExample(plugin(slug).manifest),
+});
+
+const lunch: Source = {
+  id: "lunch",
+  name: "Lunch break",
+  accent: "#ff4f2b",
+  rule: "Your own words, 12:30 to 13:30",
+  active: [[12.5, 13.5]],
+  example: {
+    variables: [],
+    presence: {
+      type: "playing",
+      name: "Lunch",
+      details: "Soup, probably",
+      state: "Back at 13:30",
+      largeImage: "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/2615.webp",
+    },
+  },
+};
+
+const sources = [
+  source("steam", "While a game is running", [[19.5, 21.75]]),
+  lunch,
+  source("code-editor", "Monday to Friday, 9:00 to 17:30", [[9, 17.5]]),
+  source("spotify", "Whenever music plays", [
+    [7.75, 10.5],
+    [12, 13.25],
+    [16.5, 22.25],
+  ]),
+];
+---
+
+<section class="section bone dome" data-tone="bone">
+  <div class="wrap">
+    <div class="top">
+      <Elastic lines={["The right line", "at the right time"]} width={92} size="8.4vw" />
+      <p class="lead">
+        Show something only while a program runs or between two times of day. When several want the
+        stage, you decide the order. Drag through a day.
+      </p>
+    </div>
+    <RulesDay client:visible={{ rootMargin: "40%" }} sources={sources} />
+  </div>
+</section>
+
+<style>
+  .section {
+    padding: calc(var(--space) * 0.8) 0;
+  }
+
+  .top {
+    display: grid;
+    gap: 28px;
+    margin-bottom: clamp(48px, 7vw, 112px);
+  }
+</style>

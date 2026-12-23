@@ -1,0 +1,121 @@
+---
+import { MemberRow } from "@xrpc/preview";
+import { demoPresence, localPicture } from "~/lib/demo";
+import { plugin } from "~/lib/marketplace";
+import { SITE } from "~/lib/site";
+
+const text =
+  "Discord has a line for what you are doing. Left alone, it prints the name of a program. With xrpc you decide what it says, down to the last word.";
+
+const show = (slug: string) => demoPresence(plugin(slug).manifest);
+const members = [
+  {
+    user: { name: "ada", avatar: localPicture(`${SITE}/examples/avatar-coral.png`) },
+    presence: show("code-editor"),
+    before: "Visual Studio Code",
+  },
+  { user: { name: "juno" }, presence: show("spotify"), before: "Google Chrome" },
+  { user: { name: "nightowl" }, presence: show("lichess"), before: "Google Chrome" },
+  {
+    user: { name: "tomek" },
+    presence: { ...show("countdown"), name: "with suitcases", details: "12 days to Lisbon" },
+    before: "Calendar",
+  },
+];
+---
+
+<section class="statement bone dome" data-tone="bone">
+  <div class="wrap">
+    <p class="words" data-words>
+      {text.split(" ").map((word) => <><span>{word}</span>{" "}</>)}
+    </p>
+    <div class="list">
+      <figure>
+        <figcaption>Without xrpc</figcaption>
+        <div class="rows">
+          {
+            members.map(({ user, before }) => (
+              <MemberRow user={user} presence={{ type: "playing", name: before, buttons: [] }} />
+            ))
+          }
+        </div>
+      </figure>
+      <figure>
+        <figcaption>With xrpc</figcaption>
+        <div class="rows">
+          {
+            members.map(({ user, presence }) => (
+              <MemberRow user={user} presence={{ ...presence, statusDisplay: "details" }} />
+            ))
+          }
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from "~/scripts/scroll";
+  import { calm } from "~/scripts/motion";
+
+  const words = document.querySelectorAll("[data-words] span");
+  if (!calm()) {
+    gsap.fromTo(
+      words,
+      { opacity: 0.16 },
+      {
+        opacity: 1,
+        stagger: 0.1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "[data-words]",
+          start: "top 78%",
+          end: "bottom 45%",
+          scrub: true,
+        },
+      },
+    );
+  }
+</script>
+
+<style>
+  .statement {
+    padding: calc(var(--space) * 0.8) 0;
+  }
+
+  .words {
+    max-width: 20em;
+    font-size: clamp(1.9rem, 4.6vw, 5rem);
+    font-weight: 500;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px clamp(24px, 5vw, 96px);
+    max-width: 980px;
+    margin: clamp(56px, 8vw, 120px) 0 0 auto;
+  }
+
+  figcaption {
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .rows {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    background: #2b2d31;
+    border-radius: 18px;
+  }
+
+  @media (width < 700px) {
+    .list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,33 @@
+---
+import "@xrpc/preview/preview.css";
+import Channels from "~/components/landing/Channels.astro";
+import Finale from "~/components/landing/Finale.astro";
+import Hero from "~/components/landing/Hero.astro";
+import Lines from "~/components/landing/Lines.astro";
+import Rules from "~/components/landing/Rules.astro";
+import Sandbox from "~/components/landing/Sandbox.astro";
+import Sources from "~/components/landing/Sources.astro";
+import Statement from "~/components/landing/Statement.astro";
+import Themes from "~/components/landing/Themes.astro";
+import Base from "~/layouts/Base.astro";
+---
+
+<Base
+  title="xrpc: write your own Discord rich presence"
+  description="An open source app that puts anything on your Discord profile: your own words, the song you play, the game, the file you edit. For Windows, macOS and Linux."
+>
+  <Hero />
+  <Statement />
+  <Lines />
+  <Channels />
+  <Rules />
+  <Sandbox />
+  <Themes />
+  <Sources />
+  <Finale />
+</Base>
+
+<script>
+  import { startScroll } from "~/scripts/scroll";
+  startScroll();
+</script>

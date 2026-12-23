@@ -1,0 +1,210 @@
+.sandbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 40px clamp(32px, 5vw, 80px);
+  align-items: center;
+}
+
+.sandbox .sandbox-stage {
+  display: none;
+  position: relative;
+  height: clamp(320px, 36vw, 560px);
+  margin-left: calc(-1 * var(--gutter));
+  overflow: clip;
+}
+
+.motion .sandbox .sandbox-stage {
+  display: block;
+}
+
+.sandbox .sandbox-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sandbox .sandbox-stage path {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: clamp(16px, 2.5vw, 40px);
+  stroke-linecap: round;
+}
+
+.sandbox .sandbox-stage i {
+  position: absolute;
+  top: 50%;
+  width: clamp(18px, 2.4vw, 36px);
+  aspect-ratio: 1;
+  background: var(--pulse);
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+
+.sandbox .sandbox-stage b {
+  position: absolute;
+  bottom: 4%;
+  left: var(--gutter);
+  font-family: var(--x-font-display);
+  font-size: clamp(1rem, 2vw, 1.8rem);
+  font-weight: 800;
+  font-stretch: 100%;
+  line-height: 1;
+}
+
+.sandbox .sandbox-stage b:last-of-type {
+  right: 0;
+  left: auto;
+  text-align: right;
+}
+
+.sandbox .sandbox-stage span {
+  position: absolute;
+  left: 0;
+  z-index: 1;
+  padding: 9px 14px;
+  font-family: var(--x-font-mono);
+  font-size: clamp(0.72rem, 1.05vw, 0.95rem);
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+}
+
+.sandbox .sandbox-stage span[data-verdict="allowed"] {
+  color: #0c0b0a;
+  background: var(--live);
+  border-color: transparent;
+}
+
+.sandbox .sandbox-stage span[data-verdict="refused"] {
+  color: var(--on-pulse);
+  background: var(--pulse);
+  border-color: transparent;
+}
+
+.sandbox .sandbox-grants {
+  display: grid;
+  gap: 4px;
+}
+
+.sandbox .sandbox-grants h3 {
+  margin-bottom: 8px;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.sandbox .sandbox-grants label {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 0;
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+}
+
+.sandbox .sandbox-grants label span {
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.sandbox .sandbox-grants strong {
+  display: block;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sandbox .sandbox-grants p {
+  padding-top: 16px;
+  font-size: 0.95rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+.sandbox input[type="checkbox"] {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  background: var(--line-strong);
+  border-radius: 16px;
+  transition: background-color var(--x-base);
+}
+
+.sandbox input[type="checkbox"]::before {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  content: "";
+  background: var(--fg);
+  border-radius: 12px;
+  transition: transform var(--x-slow) var(--x-ease-spring);
+}
+
+.sandbox input[type="checkbox"]:checked {
+  background: var(--live);
+}
+
+.sandbox input[type="checkbox"]:checked::before {
+  background: var(--ink);
+  transform: translateX(24px);
+}
+
+.sandbox .sandbox-log {
+  padding: 0;
+  list-style: none;
+}
+
+.sandbox .sandbox-log li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sandbox .sandbox-log li[data-verdict="allowed"] span {
+  color: var(--live);
+}
+
+.sandbox .sandbox-log li[data-verdict="refused"] span {
+  color: var(--accent-text);
+}
+
+/* With motion the stage shows the same thing, so the list is only read aloud. */
+.motion .sandbox .sandbox-log {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+html:not(.motion) .sandbox .sandbox-log {
+  order: -1;
+}
+
+@media (width < 900px) {
+  .sandbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sandbox .sandbox-stage {
+    height: 340px;
+    margin-right: calc(-1 * var(--gutter));
+  }
+
+  .sandbox .sandbox-stage b:last-of-type {
+    right: var(--gutter);
+    max-width: 5em;
+  }
+}

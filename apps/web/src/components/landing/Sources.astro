@@ -1,0 +1,135 @@
+---
+import Elastic from "../Elastic.astro";
+
+const ways = [
+  ["A repository", "ada/my-plugins", "Any public GitHub repository can be a marketplace."],
+  ["A fixed version", "ada/my-plugins@v2", "Pin a branch or a tag if you like it steady."],
+  ["An address", "https://plugins.example.com/index.json", "It is one JSON file on any HTTPS host."],
+  ["A file", "sourdough-timer.xrpcplugin", "Drop it on the window. That is all."],
+];
+const facts = [
+  ["No account", "Discord already knows who you are. xrpc has no need to."],
+  ["No telemetry", "The app reports nothing to us, not even that you opened it."],
+  ["No server of ours", "xrpc talks to Discord on your own machine. Plugins talk to what they list."],
+  ["No secrets", "Every line of the app, the plugins and this page is MIT licensed."],
+] as const;
+---
+
+<section class="section bone dome" data-tone="bone">
+  <div class="wrap">
+    <div class="top">
+      <Elastic lines={["Bring your own"]} width={104} size="9.4vw" />
+      <p class="lead">
+        The official marketplace is a start, not a fence. Add others, or a single plugin, from
+        wherever they live.
+      </p>
+    </div>
+    <dl>
+      {
+        ways.map(([name, example, text]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>
+              <code>{example}</code>
+              <span>{text}</span>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="more"><a href="/docs/marketplaces/">How to host a marketplace</a></p>
+    <ul role="list" class="facts">
+      {
+        facts.map(([title, text]) => (
+          <li>
+            <Elastic as="h3" lines={[title]} fill width={80} size="100vw" />
+            <p>{text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .section {
+    padding: calc(var(--space) * 0.8) 0;
+  }
+
+  .top {
+    display: grid;
+    gap: 28px;
+  }
+
+  dl {
+    margin-top: clamp(40px, 6vw, 88px);
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+    gap: 4px 32px;
+    align-items: baseline;
+    padding: clamp(14px, 1.7vw, 26px) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 32px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0;
+  }
+
+  code {
+    font-size: clamp(1rem, 2vw, 1.9rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    transition: color var(--x-fast);
+  }
+
+  dl > div:hover code {
+    color: var(--accent-text);
+  }
+
+  dd span {
+    max-width: 32ch;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .more {
+    padding-top: 18px;
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(40px, 6vw, 96px) clamp(32px, 6vw, 110px);
+    margin-top: calc(var(--space) * 0.8);
+  }
+
+  .facts p {
+    max-width: 38ch;
+    margin-top: 12px;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  @media (width < 700px) {
+    dl > div,
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

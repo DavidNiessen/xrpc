@@ -1,0 +1,41 @@
+---
+import ThemeStudio from "~/islands/ThemeStudio";
+import { toExample } from "~/lib/demo";
+import { plugin } from "~/lib/marketplace";
+import Elastic from "../Elastic.astro";
+
+const source = (slug: string, text: string) => {
+  const { manifest, icon } = plugin(slug);
+  return { name: manifest.name, icon, text, example: toExample(manifest) };
+};
+const sources = [
+  source("spotify", "Midnight City by M83"),
+  source("code-editor", "Editing checkout.ts"),
+  source("pomodoro", "Focusing, 12 min left"),
+];
+---
+
+<section class="section ink" data-tone="ink">
+  <div class="wrap">
+    <div class="top">
+      <Elastic lines={["Make it", "unrecognisable"]} width={84} size="10vw" />
+      <p class="lead">
+        The app derives all of its colours from one accent and keeps text readable whatever you
+        choose. This is the same code, running here. If sliders are not enough, write CSS.
+      </p>
+    </div>
+    <ThemeStudio client:visible={{ rootMargin: "40%" }} sources={sources} />
+  </div>
+</section>
+
+<style>
+  .section {
+    padding: 0 0 calc(var(--space) * 0.8);
+  }
+
+  .top {
+    display: grid;
+    gap: 28px;
+    margin-bottom: clamp(40px, 6vw, 88px);
+  }
+</style>

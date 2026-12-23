@@ -1,0 +1,212 @@
+.rules {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 40px clamp(32px, 7vw, 120px);
+  align-items: end;
+}
+
+.rules .rules-clock {
+  display: block;
+  margin-bottom: 14px;
+  font-family: var(--x-font-display);
+  font-size: clamp(3.4rem, 7vw, 6.5rem);
+  font-weight: 800;
+  font-stretch: 90%;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+}
+
+.rules .rules-card {
+  min-height: 196px;
+}
+
+.rules .rules-now p {
+  min-height: 3.1em;
+  margin: 6px 0 14px;
+  line-height: 1.4;
+}
+
+.rules .rules-mode {
+  display: inline-flex;
+  padding: 4px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 26px;
+}
+
+.rules .rules-mode button {
+  min-height: 42px;
+  padding: 0 18px;
+  font-weight: 550;
+  border-radius: 22px;
+  transition:
+    background-color var(--x-base),
+    color var(--x-base);
+}
+
+.rules .rules-mode button[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--fg);
+}
+
+.rules .rules-day {
+  position: relative;
+}
+
+.rules ol {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.rules li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 14px 0 18px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+
+.rules .rules-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  align-items: baseline;
+}
+
+.rules .rules-name span {
+  color: var(--muted);
+}
+
+.rules .rules-move {
+  display: flex;
+  gap: 2px;
+}
+
+.rules .rules-move button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 20px;
+}
+
+.rules .rules-move button:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.rules .rules-move button:disabled {
+  cursor: default;
+  opacity: 0.25;
+}
+
+.rules .rules-move svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rules .rules-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 26px;
+  background: color-mix(in oklab, var(--fg) 6%, transparent);
+  border-radius: 13px;
+}
+
+.rules .rules-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--source);
+  border-radius: 13px;
+  opacity: 0.3;
+  transition: opacity var(--x-base);
+}
+
+.rules li[data-winner] .rules-track i {
+  opacity: 1;
+}
+
+.rules .rules-track b {
+  position: absolute;
+  top: -7px;
+  bottom: -7px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--fg);
+  border-radius: 2px;
+}
+
+/* From here on nobody is at the computer. */
+.rules .rules-track s {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--bg) 0 4px,
+    color-mix(in oklab, var(--fg) 26%, var(--bg)) 4px 6px
+  );
+  border-radius: 0 13px 13px 0;
+}
+
+.rules .rules-time {
+  position: relative;
+  height: 44px;
+}
+
+.rules .rules-time span {
+  position: absolute;
+  top: 44px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.rules .rules-time input {
+  position: absolute;
+  top: 0;
+  left: -14px;
+  width: calc(100% + 28px);
+  height: 44px;
+  margin: 0;
+  cursor: grab;
+  appearance: none;
+  background: none;
+}
+
+.rules .rules-time input::-webkit-slider-thumb {
+  width: 30px;
+  height: 30px;
+  appearance: none;
+  background: var(--pulse);
+  border: 3px solid var(--fg);
+  border-radius: 50%;
+}
+
+.rules .rules-time input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--pulse);
+  border: 3px solid var(--fg);
+  border-radius: 50%;
+}
+
+@media (width < 900px) {
+  .rules {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rules .rules-now {
+    display: grid;
+  }
+
+  .rules .rules-mode {
+    justify-self: start;
+  }
+}

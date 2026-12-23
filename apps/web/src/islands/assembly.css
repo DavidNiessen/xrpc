@@ -1,0 +1,95 @@
+.assembly {
+  display: contents;
+}
+
+.assembly .assembly-code {
+  grid-column: 1;
+}
+
+.assembly .assembly-card {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  min-height: 400px;
+}
+
+.assembly .xp-card {
+  box-shadow: 0 32px 80px rgb(60 30 10 / 0.25);
+}
+
+.assembly dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  font-family: var(--x-font-mono);
+  font-size: clamp(0.8rem, 1.5vw, 1.4rem);
+  line-height: 1.25;
+}
+
+.assembly :is(dt, dd) {
+  padding: clamp(6px, 1.1svh, 13px) 0;
+  border-top: 1px solid var(--line);
+}
+
+.assembly dt {
+  padding-right: clamp(16px, 3vw, 56px);
+  color: var(--muted);
+  transition: color var(--x-base);
+}
+
+.assembly dt[data-state="open"] {
+  color: var(--line-strong);
+}
+
+.assembly dt[data-state="active"] {
+  color: var(--fg);
+}
+
+.assembly dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.assembly dd[data-typing]::after {
+  margin-left: 1px;
+  content: "▌";
+  color: var(--pulse);
+}
+
+.assembly .t-variable {
+  color: var(--accent-text);
+}
+
+.assembly .t-optional {
+  color: var(--muted);
+}
+
+.assembly .assembly-note {
+  min-height: 4.2em;
+  padding-top: 18px;
+  font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+  line-height: 1.4;
+  border-top: 1px solid var(--line);
+  animation: note var(--x-slow) var(--x-ease-out);
+}
+
+@keyframes note {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@media (width < 860px) {
+  /* On a phone the profile head gives its space to the code. */
+  .assembly .xp-user {
+    display: none;
+  }
+
+  .assembly .assembly-card {
+    grid-row: 2;
+    grid-column: 1;
+    align-self: start;
+    height: 186px;
+    min-height: 0;
+  }
+}

@@ -1,0 +1,3 @@
+*.png, small/       Drawn for xrpc by apps/web/scripts/artwork.ts, MIT
+emoji/              Microsoft Fluent Emoji, MIT, https://github.com/microsoft/fluentui-emoji
+languages/          programming-languages-logos, MIT, https://github.com/abranhe/programming-languages-logos

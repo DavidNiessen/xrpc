@@ -1,0 +1,244 @@
+---
+import { navigation, REPO } from "~/lib/site";
+import Elastic from "./Elastic.astro";
+import Mark from "./Mark.astro";
+
+interface Props {
+  tone: string;
+}
+const path = Astro.url.pathname;
+const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
+---
+
+<header class:list={["header", Astro.props.tone]} data-header>
+  <a class="home" href="/" aria-label="xrpc, home">
+    <Mark />
+    <span aria-hidden="true">xrpc</span>
+  </a>
+  <nav class="links" aria-label="Main">
+    {
+      navigation.map(({ label, href }) => (
+        <a href={href} aria-current={current(href)}>
+          {label}
+        </a>
+      ))
+    }
+    <a href={REPO}>GitHub</a>
+  </nav>
+  <button class="toggle" type="button" aria-expanded="false" aria-controls="menu" data-toggle>
+    <span class="sr-only">Menu</span>
+    <Mark />
+  </button>
+</header>
+
+<div class="menu pulse" id="menu" data-menu inert>
+  <nav aria-label="Menu">
+    {
+      navigation.map(({ label, href }) => (
+        <a href={href} aria-current={current(href)}>
+          <Elastic as="p" lines={[label]} fill size="24vw" />
+        </a>
+      ))
+    }
+  </nav>
+  <p><a href={REPO}>Source on GitHub</a></p>
+</div>
+
+<noscript>
+  <style>
+    .header .links {
+      display: flex !important;
+    }
+    .header .toggle {
+      display: none !important;
+    }
+  </style>
+</noscript>
+
+<script>
+  import { startHeader } from "~/scripts/header";
+  startHeader();
+</script>
+
+<style>
+  .header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header);
+    padding: 0 var(--gutter);
+    pointer-events: none;
+    background-color: transparent;
+    transition:
+      color var(--x-base) var(--x-ease-out),
+      background-color var(--x-base) var(--x-ease-out),
+      translate var(--x-slow) var(--x-ease-out);
+  }
+
+  .header[data-hidden]:not(:focus-within) {
+    translate: 0 -110%;
+  }
+
+  .header[data-solid] {
+    background: var(--bg);
+  }
+
+  .header:has([aria-expanded="true"]) {
+    background: none;
+  }
+
+  .header > * {
+    pointer-events: auto;
+  }
+
+  .home {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-family: var(--x-font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    font-stretch: 110%;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .home span {
+    transition: font-stretch var(--x-slow) var(--x-ease-out);
+  }
+
+  .home :global(svg) {
+    width: 34px;
+    height: 34px;
+  }
+
+  @media (hover: hover) {
+    .home:hover span {
+      font-stretch: 150%;
+    }
+
+    .home:hover :global(.mark-left) {
+      transform: translateX(-5px);
+    }
+
+    .home:hover :global(.mark-right) {
+      transform: translateX(5px);
+    }
+  }
+
+  .links {
+    display: flex;
+    gap: clamp(18px, 2.4vw, 40px);
+    font-weight: 500;
+  }
+
+  .links a {
+    position: relative;
+    padding: 10px 0;
+    text-decoration: none;
+  }
+
+  .links a::after {
+    position: absolute;
+    right: 0;
+    bottom: 6px;
+    left: 0;
+    height: 2px;
+    content: "";
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform var(--x-base) var(--x-ease-out);
+  }
+
+  .links a:is(:hover, [aria-current])::after {
+    transform: none;
+  }
+
+  .toggle {
+    display: none;
+    width: 48px;
+    height: 48px;
+    margin-right: -8px;
+    place-items: center;
+  }
+
+  /* The mark lying on its side makes a menu icon, and standing up a cross. */
+  .toggle :global(svg) {
+    width: 30px;
+    height: 30px;
+    rotate: 90deg;
+    transition: rotate var(--x-slow) var(--x-ease-out);
+  }
+
+  .toggle :global(circle) {
+    transform: scale(0);
+  }
+
+  .toggle[aria-expanded="true"] :global(svg) {
+    rotate: 0deg;
+  }
+
+  .toggle[aria-expanded="true"] :global(.mark-left) {
+    transform: translateX(7px);
+  }
+
+  .toggle[aria-expanded="true"] :global(.mark-right) {
+    transform: translateX(-7px);
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(var(--header) + 32px) var(--gutter) 32px;
+    overflow-y: auto;
+    visibility: hidden;
+    clip-path: circle(0 at 120% 36px);
+    transition:
+      clip-path var(--x-slow) var(--x-ease-in-out),
+      visibility 0s var(--x-slow);
+  }
+
+  .menu[data-open] {
+    visibility: visible;
+    clip-path: circle(160vmax at 120% 36px);
+    transition:
+      clip-path 700ms var(--x-ease-in-out),
+      visibility 0s;
+  }
+
+  .menu nav {
+    display: grid;
+    gap: 28px;
+  }
+
+  .menu nav a {
+    text-decoration: none;
+  }
+
+  @media (width < 720px) {
+    .header .home {
+      font-size: 1.35rem;
+    }
+
+    .links {
+      display: none;
+    }
+
+    .toggle {
+      display: grid;
+    }
+  }
+
+  @media (width >= 720px) {
+    .menu {
+      display: none;
+    }
+  }
+</style>

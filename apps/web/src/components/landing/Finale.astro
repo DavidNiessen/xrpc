@@ -1,0 +1,51 @@
+---
+import { REPO } from "~/lib/site";
+import Button from "../Button.astro";
+import Elastic from "../Elastic.astro";
+---
+
+<section class="finale pulse dome" data-tone="pulse">
+  <div class="wrap">
+    <Elastic lines={["Now you", "are talking"]} fill width={70} size="100vw" />
+    <div class="row">
+      <p class="lead">
+        Free, MIT licensed, for Windows, macOS and Linux. All it needs is the Discord desktop app.
+      </p>
+      <div class="actions">
+        <Button href="/download/">
+          <span data-system>Download xrpc</span>
+        </Button>
+        <Button href={REPO} variant="line">Read the source</Button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { detectSystem } from "~/lib/system";
+
+  const label = document.querySelector("[data-system]");
+  const system = await detectSystem();
+  if (label && system.label) label.textContent = `Download for ${system.label}`;
+</script>
+
+<style>
+  .finale {
+    padding: calc(var(--space) * 0.7) 0;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 64px;
+    align-items: end;
+    justify-content: space-between;
+    margin-top: clamp(40px, 6vw, 96px);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>
