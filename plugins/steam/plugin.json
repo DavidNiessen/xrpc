@@ -1,0 +1,124 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.steam",
+  "name": "Steam",
+  "version": "1.0.0",
+  "description": "Shows the Steam game you are playing with its artwork and your hours, even on a Steam Deck.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/steam",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#1a6fb5",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["games"],
+  "keywords": ["steam deck", "game", "playtime", "hours"],
+  "interval": 20,
+  "permissions": { "network": ["api.steampowered.com"] },
+  "variables": [
+    { "key": "game", "label": "Game", "example": "Stardew Valley" },
+    { "key": "appId", "label": "App ID", "example": "413150" },
+    {
+      "key": "artwork",
+      "label": "Artwork",
+      "description": "Header picture from the Steam store",
+      "example": "https://xrpc.niessen.dev/examples/game-moss.png"
+    },
+    {
+      "key": "storeUrl",
+      "label": "Store page",
+      "example": "https://store.steampowered.com/app/413150"
+    },
+    {
+      "key": "playtime",
+      "label": "Total playtime",
+      "example": "124 hours"
+    },
+    {
+      "key": "hours",
+      "label": "Total hours",
+      "description": "Only the number",
+      "example": "124"
+    },
+    {
+      "key": "recentPlaytime",
+      "label": "Playtime in the last two weeks",
+      "example": "9 hours"
+    },
+    { "key": "player", "label": "Steam name", "example": "nightowl" },
+    {
+      "key": "avatar",
+      "label": "Steam avatar",
+      "example": "https://xrpc.niessen.dev/examples/avatar-coral.png"
+    },
+    {
+      "key": "profileUrl",
+      "label": "Steam profile",
+      "example": "https://steamcommunity.com/profiles/76561197960287930"
+    },
+    {
+      "key": "startedAt",
+      "label": "Start time",
+      "description": "When xrpc first saw this session",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "apiKey",
+      "type": "secret",
+      "label": "Steam Web API key",
+      "description": "Free, from steamcommunity.com/dev/apikey.",
+      "required": true,
+      "group": "Account"
+    },
+    {
+      "key": "steamId",
+      "type": "text",
+      "label": "SteamID64",
+      "description": "17 digits starting with 7656. Steam shows it under your name in the account details.",
+      "placeholder": "76561197960287930",
+      "pattern": "^\\s*7656\\d{13}\\s*$",
+      "required": true,
+      "group": "Account"
+    },
+    {
+      "key": "showPlaytime",
+      "type": "toggle",
+      "label": "Show playtime",
+      "description": "Your hours in total and in the last two weeks.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "nonSteam",
+      "type": "toggle",
+      "label": "Show games that are not from Steam",
+      "description": "Shortcuts you added to your library. They have no artwork.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "hidden",
+      "type": "list",
+      "label": "Never show these games",
+      "description": "Part of the name or the app ID.",
+      "placeholder": "Wallpaper Engine",
+      "maxItems": 100,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "{game}",
+    "statusDisplay": "name",
+    "details": "[[{playtime} played]]",
+    "state": "[[{recentPlaytime} in the last two weeks]]",
+    "largeImage": "{artwork}",
+    "largeText": "{game}",
+    "largeUrl": "{storeUrl}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}" }
+  }
+}

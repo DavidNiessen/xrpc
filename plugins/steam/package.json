@@ -1,0 +1,16 @@
+{
+  "name": "@xrpc-plugins/steam",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "xrpc-plugin build",
+    "dev": "xrpc-plugin dev",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@xrpc/sdk": "workspace:*",
+    "vitest": "^5.1.2"
+  }
+}
