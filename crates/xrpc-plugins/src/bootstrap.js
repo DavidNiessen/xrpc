@@ -5,7 +5,11 @@
     throw new TypeError("the default export must be an object with an update() function");
   }
   const { parse, stringify } = JSON;
-  const call = async (op, input) => parse(await native(op, stringify(input ?? null)));
+  const call = async (op, input) => {
+    const { ok, error, temporary } = parse(await native(op, stringify(input ?? null)));
+    if (error === undefined) return ok;
+    throw temporary ? Object.assign(new Error(error), { temporary }) : new Error(error);
+  };
   const info = Object.freeze(parse(infoJson));
 
   const show = (value) => {
@@ -116,10 +120,15 @@
       system: Object.freeze({ info: () => call("system") }),
     });
 
-  return async (phase, settings) => {
+  return async (phase, settings, detail) => {
     const handler = plugin[phase];
-    if (typeof handler !== "function") return "null";
-    const result = await handler.call(plugin, context(parse(settings)));
-    return phase === "update" ? (stringify(result ?? null) ?? "null") : "null";
+    if (typeof handler !== "function") return "{}";
+    try {
+      const result = await handler.call(plugin, context(parse(settings)), detail);
+      return phase === "update" ? stringify({ ok: result ?? null }) : "{}";
+    } catch (error) {
+      if (error?.temporary !== true) throw error;
+      return stringify({ temporary: String(error.message) });
+    }
   };
 };

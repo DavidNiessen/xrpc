@@ -14,8 +14,8 @@ use std::{
 };
 
 use rquickjs::{
-    AsyncContext, AsyncRuntime, CatchResultExt, Ctx, Exception, Function, JsLifetime, Module,
-    Promise, Value as JsValue,
+    AsyncContext, AsyncRuntime, CatchResultExt, Function, JsLifetime, Module, Promise,
+    Value as JsValue,
     prelude::{Async, Func},
 };
 use serde::{Deserialize, Serialize};
@@ -28,7 +28,7 @@ use xrpc_core::{PresenceTemplate, Variables, engine::process_key};
 
 use crate::{
     environment::Environment,
-    http::{AllowedHosts, HttpClient, HttpRequest},
+    http::{AllowedHosts, HttpClient, HttpError, HttpRequest},
     manifest::{Manifest, Permissions, ProcessAccess},
     storage::Storage,
 };
@@ -92,10 +92,25 @@ struct Config {
     refresh: u64,
 }
 
+/// Why an update gave nothing.
+#[derive(Debug, PartialEq)]
+enum Failure {
+    /// Expected to go away by itself, for example while the network is down.
+    Temporary(String),
+    Permanent(String),
+}
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self::Permanent(message)
+    }
+}
+
 /// Handle of a running plugin. Dropping it stops the plugin.
 #[derive(Debug)]
 pub struct Plugin {
     config: watch::Sender<Config>,
+    actions: mpsc::Sender<String>,
 }
 
 impl Plugin {
@@ -115,8 +130,9 @@ impl Plugin {
             refresh: 0,
         });
         let events: Arc<dyn Fn(PluginEvent) + Send + Sync> = Arc::new(events);
-        tokio::spawn(run(manifest, code, host, receiver, events));
-        Self { config }
+        let (actions, action) = mpsc::channel(4);
+        tokio::spawn(run(manifest, code, host, receiver, action, events));
+        Self { config, actions }
     }
 
     /// Takes effect with an immediate update.
@@ -128,6 +144,12 @@ impl Plugin {
             config.permissions = permissions;
             changed
         });
+    }
+
+    /// Presses one of the buttons in the manifest. Extra presses are dropped
+    /// while the plugin is still busy with earlier ones.
+    pub fn action(&self, key: &str) {
+        let _ = self.actions.try_send(key.to_owned());
     }
 
     pub fn refresh(&self) {
@@ -142,10 +164,13 @@ async fn run(
     code: Vec<u8>,
     host: PluginHost,
     mut config: watch::Receiver<Config>,
+    mut actions: mpsc::Receiver<String>,
     events: Events,
 ) {
     let mut machine: Option<Machine> = None;
-    let mut failures = 0;
+    let mut failures = 0u32;
+    let mut outages = 0u32;
+    let mut pressed: Option<String> = None;
     loop {
         let mut current = config.borrow_and_update().clone();
         current.permissions = manifest.permissions.intersect(&current.permissions);
@@ -159,27 +184,38 @@ async fn run(
         }
 
         let outcome = tokio::select! {
-            outcome = update(&mut machine, &manifest, &code, &host, &events, &current) => outcome,
+            outcome = update(&mut machine, &manifest, &code, &host, &events, &current, pressed.take()) => outcome,
             // Dropping the handle ends even an update that is still waiting.
             () = closed(&config) => break,
         };
         let interval = Duration::from_secs(manifest.interval.into());
         let wait = match outcome {
             Ok(update) => {
-                failures = 0;
-                let next = update.as_ref().and_then(|update| update.next_update);
-                match update {
-                    Some(update) => events(PluginEvent::Active {
-                        variables: update.variables,
-                        presence: Box::new(update.presence),
-                    }),
-                    None => events(PluginEvent::Inactive),
-                }
-                next.map_or(interval, |ms| {
+                (failures, outages) = (0, 0);
+                let Update {
+                    variables,
+                    presence,
+                    next_update,
+                } = update.unwrap_or_default();
+                events(match variables {
+                    Some(variables) => PluginEvent::Active {
+                        variables,
+                        presence: Box::new(presence),
+                    },
+                    None => PluginEvent::Inactive,
+                });
+                next_update.map_or(interval, |ms| {
                     Duration::from_millis(ms.clamp(1000.0, 86_400_000.0) as u64)
                 })
             }
-            Err(message) => {
+            Err(Failure::Temporary(message)) => {
+                outages += 1;
+                events(PluginEvent::Failed(message));
+                (interval * 2u32.pow(outages.min(6)))
+                    .min(MAX_RETRY)
+                    .max(interval)
+            }
+            Err(Failure::Permanent(message)) => {
                 // The engine may be in the middle of something, so it starts afresh.
                 machine = None;
                 failures += 1;
@@ -204,6 +240,7 @@ async fn run(
                     break;
                 }
             }
+            action = actions.recv() => pressed = action,
             () = media_change(&*host.environment), if current.permissions.media && failures == 0 => {}
         }
     }
@@ -211,7 +248,7 @@ async fn run(
         let settings = config.borrow().settings.clone();
         let _ = timeout(
             Duration::from_secs(3),
-            machine.call("deactivate", &settings),
+            machine.call("deactivate", &settings, None),
         )
         .await;
     }
@@ -243,12 +280,21 @@ async fn media_change(environment: &dyn Environment) {
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Update {
+    /// Missing while the plugin has nothing to show.
     #[serde(default)]
-    variables: Variables,
+    variables: Option<Variables>,
     #[serde(default)]
     presence: PresenceTemplate,
     #[serde(default)]
     next_update: Option<f64>,
+}
+
+/// What the function of `bootstrap.js` returns.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Answer {
+    ok: Value,
+    temporary: Option<String>,
 }
 
 async fn update(
@@ -258,7 +304,8 @@ async fn update(
     host: &PluginHost,
     events: &Events,
     config: &Config,
-) -> Result<Option<Update>, String> {
+    action: Option<String>,
+) -> Result<Option<Update>, Failure> {
     let engine = |error: rquickjs::Error| format!("could not start: {error}");
     if machine.is_none() {
         let fresh = Machine::new(host.clone(), Arc::clone(events))
@@ -266,23 +313,26 @@ async fn update(
             .map_err(engine)?;
         fresh.grant(config);
         fresh.load(manifest, code).await?;
-        fresh.call("activate", &config.settings).await?;
+        fresh.call("activate", &config.settings, None).await?;
         *machine = Some(fresh);
     }
     let Some(machine) = machine else {
         return Ok(None);
     };
     machine.grant(config);
-    let result = machine.call("update", &config.settings).await?;
-    let mut update: Option<Update> = serde_json::from_str(&result)
+    if let Some(action) = action.filter(|key| manifest.actions.iter().any(|a| a.key == *key)) {
+        machine
+            .call("action", &config.settings, Some(action))
+            .await?;
+    }
+    let result = machine.call("update", &config.settings, None).await?;
+    let mut update: Option<Update> = serde_json::from_value(result)
         .map_err(|error| format!("update() returned something unexpected: {error}"))?;
-    if let Some(update) = &mut update {
-        if update.variables.len() > MAX_VARIABLES {
-            return Err(format!(
-                "update() returned more than {MAX_VARIABLES} variables"
-            ));
+    if let Some(variables) = update.as_mut().and_then(|update| update.variables.as_mut()) {
+        if variables.len() > MAX_VARIABLES {
+            return Err(format!("update() returned more than {MAX_VARIABLES} variables").into());
         }
-        for value in update.variables.values_mut() {
+        for value in variables.values_mut() {
             if let xrpc_core::Value::Text(text) = value {
                 *text = xrpc_core::template::truncate(text, MAX_TEXT);
             }
@@ -382,8 +432,8 @@ impl Machine {
             .context
             .async_with(async move |ctx| -> Result<(), String> {
                 let result = async {
-                    let native = Func::from(Async(move |ctx, op: String, input: String| {
-                        native(ctx, Arc::clone(&services), op, input)
+                    let native = Func::from(Async(move |op: String, input: String| {
+                        native(Arc::clone(&services), op, input)
                     }));
                     let (module, evaluated) = Module::declare(ctx.clone(), name, code)?.eval()?;
                     evaluated.into_future::<()>().await?;
@@ -399,12 +449,13 @@ impl Machine {
         self.limit(work).await
     }
 
-    /// Calls `activate`, `update` or `deactivate` and returns the result as JSON.
+    /// Calls a function of the plugin and returns its result.
     async fn call(
         &self,
         phase: &'static str,
         settings: &BTreeMap<String, Value>,
-    ) -> Result<String, String> {
+        detail: Option<String>,
+    ) -> Result<Value, Failure> {
         let settings = serde_json::to_string(settings).map_err(|error| error.to_string())?;
         self.services.watchdog.resume();
         let work = self
@@ -414,13 +465,18 @@ impl Machine {
                     let entry = ctx.userdata::<Entry>().map(|entry| entry.0.clone());
                     let promise: Promise = entry
                         .ok_or(rquickjs::Error::Unknown)?
-                        .call((phase, settings))?;
+                        .call((phase, settings, detail))?;
                     promise.into_future::<String>().await
                 }
                 .await;
                 result.catch(&ctx).map_err(|error| describe(&error))
             });
-        self.limit(work).await
+        let answer: Answer =
+            serde_json::from_str(&self.limit(work).await?).map_err(|error| error.to_string())?;
+        match answer.temporary {
+            Some(message) => Err(Failure::Temporary(message.chars().take(500).collect())),
+            None => Ok(answer.ok),
+        }
     }
 
     async fn limit<T>(
@@ -467,25 +523,22 @@ fn describe(error: &rquickjs::CaughtError<'_>) -> String {
     text.chars().take(500).collect()
 }
 
-async fn native<'js>(
-    ctx: Ctx<'js>,
-    services: Arc<Services>,
-    op: String,
-    input: String,
-) -> rquickjs::Result<String> {
+async fn native(services: Arc<Services>, op: String, input: String) -> rquickjs::Result<String> {
     let result = match serde_json::from_str(&input) {
         Ok(input) => services.dispatch(&op, input).await,
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(Failure::Permanent(error.to_string())),
     };
     services.watchdog.resume();
-    match result {
-        Ok(value) => Ok(value.to_string()),
-        Err(message) => Err(Exception::throw_message(&ctx, &message)),
+    Ok(match result {
+        Ok(value) => json!({ "ok": value }),
+        Err(Failure::Permanent(message)) => json!({ "error": message }),
+        Err(Failure::Temporary(message)) => json!({ "error": message, "temporary": true }),
     }
+    .to_string())
 }
 
 impl Services {
-    async fn dispatch(&self, op: &str, input: Value) -> Result<Value, String> {
+    async fn dispatch(&self, op: &str, input: Value) -> Result<Value, Failure> {
         let environment = &*self.host.environment;
         let permissions = lock(&self.grants).0.clone();
         let need = |granted: bool, name: &str| {
@@ -493,7 +546,7 @@ impl Services {
                 .then_some(())
                 .ok_or_else(|| format!("the plugin has no \"{name}\" permission"))
         };
-        let to_json = |error: serde_json::Error| error.to_string();
+        let to_json = |error: serde_json::Error| Failure::Permanent(error.to_string());
         let text = |key: &str| input[key].as_str().unwrap_or_default().to_owned();
         match op {
             "log" => {
@@ -516,7 +569,10 @@ impl Services {
                     .http
                     .send(request, &hosts)
                     .await
-                    .map_err(|error| error.to_string())?;
+                    .map_err(|error| match error {
+                        HttpError::Network(_) => Failure::Temporary(error.to_string()),
+                        _ => Failure::Permanent(error.to_string()),
+                    })?;
                 serde_json::to_value(response).map_err(to_json)
             }
             "storage.get" => Ok(self.host.storage.get(&text("key"))),
@@ -545,7 +601,9 @@ impl Services {
             "processes" => {
                 let running = environment.processes().await?;
                 match &permissions.processes {
-                    None => Err("the plugin has no \"processes\" permission".into()),
+                    None => Err("the plugin has no \"processes\" permission"
+                        .to_owned()
+                        .into()),
                     Some(ProcessAccess::All(_)) => Ok(json!(running)),
                     Some(ProcessAccess::Listed(names)) => {
                         let listed: BTreeSet<_> =
@@ -554,7 +612,7 @@ impl Services {
                     }
                 }
             }
-            _ => Err(format!("unknown call {op}")),
+            _ => Err(format!("unknown call {op}").into()),
         }
     }
 
@@ -885,6 +943,52 @@ mod tests {
         assert!(matches!(next().await, PluginEvent::Stopped(_)));
         fixture.plugin.refresh();
         assert!(matches!(next().await, PluginEvent::Failed(_)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn outages_do_not_stop_a_plugin() {
+        let code = "export default { update() {
+            throw Object.assign(new Error('offline'), { temporary: true });
+        } };";
+        let mut fixture = start(code, |_| {});
+        for _ in 0..MAX_FAILURES * 2 {
+            let event = fixture.events.recv().await.unwrap();
+            assert_eq!(event, PluginEvent::Failed("offline".into()));
+        }
+    }
+
+    #[tokio::test]
+    async fn unreachable_servers_are_temporary() {
+        let code = "export default { async update(ctx) {
+            try { await ctx.http.fetch('http://' + ctx.settings.server); }
+            catch (error) { return { variables: { temporary: error.temporary } }; }
+        } };";
+        let mut fixture = start(code, |m| {
+            m["permissions"] = json!({ "network": ["{settings.server}"] });
+            m["settings"] = json!([
+                { "key": "server", "type": "text", "label": "S", "default": "127.0.0.1:1" },
+            ]);
+        });
+        assert_eq!(
+            fixture.variables().await["temporary"],
+            xrpc_core::Value::Bool(true)
+        );
+    }
+
+    #[tokio::test]
+    async fn actions_run_before_the_next_update() {
+        let code = "let n = 0; export default {
+            action(ctx, key) { if (key === 'add') n += 5; },
+            update: () => (n ? { variables: { n } } : { nextUpdate: 3600000 }),
+        };";
+        let mut fixture = start(code, |m| {
+            m["actions"] = json!([{ "key": "add", "label": "Add" }])
+        });
+        assert_eq!(fixture.next().await, PluginEvent::Inactive);
+        fixture.plugin.action("other");
+        assert_eq!(fixture.next().await, PluginEvent::Inactive);
+        fixture.plugin.action("add");
+        assert_eq!(fixture.variables().await["n"], 5.0.into());
     }
 
     #[tokio::test]

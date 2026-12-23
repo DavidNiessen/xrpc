@@ -19,6 +19,7 @@ type Timer = {
   /** Written once a minute, to notice that the app was closed. */
   seenAt: number;
   lengths: string;
+  pausedAt?: number;
 };
 
 /** Without an update for this long, the user has been away and starts over. */
@@ -33,25 +34,51 @@ const looks: Record<PhaseKind, { name: string; emoji: string; image: string }> =
   long: { name: "Long break", emoji: "🌴", image: picture("1f334") },
 };
 
-async function runningSince(ctx: PluginContext<Settings>, now: number): Promise<number> {
+async function currentTimer(ctx: PluginContext<Settings>, now: number): Promise<Timer> {
   const { focusMinutes, shortMinutes, longMinutes, rounds } = ctx.settings;
   const lengths = [focusMinutes, shortMinutes, longMinutes, rounds].join("/");
   const timer = await ctx.storage.get<Timer>("timer");
-  const valid =
+  if (
     timer !== null &&
     timer.lengths === lengths &&
     now >= timer.startedAt &&
-    now - timer.seenAt < LONGEST_GAP;
-  const startedAt = valid ? timer.startedAt : now;
-  if (!valid || now - timer.seenAt >= 60_000) {
-    await ctx.storage.set("timer", { startedAt, seenAt: now, lengths });
+    (timer.pausedAt !== undefined || now - timer.seenAt < LONGEST_GAP)
+  ) {
+    if (now - timer.seenAt >= 60_000) await ctx.storage.set("timer", { ...timer, seenAt: now });
+    return timer;
   }
-  return startedAt;
+  const fresh = { startedAt: now, seenAt: now, lengths };
+  await ctx.storage.set("timer", fresh);
+  return fresh;
 }
 
 export default definePlugin<Settings>({
   async activate(ctx) {
     if (!ctx.settings.resume) await ctx.storage.delete("timer");
+  },
+  async action(ctx, key) {
+    if (ctx.settings.start === "clock") {
+      ctx.log.info("The timer follows the clock, so it cannot be paused or skipped.");
+      return;
+    }
+    const now = Date.now();
+    const { pausedAt, ...timer } = await currentTimer(ctx, now);
+    // While paused, time stands still for the timer.
+    const running = {
+      ...timer,
+      startedAt: timer.startedAt + (now - (pausedAt ?? now)),
+      seenAt: now,
+    };
+    if (key === "pause" && pausedAt === undefined) {
+      await ctx.storage.set("timer", { ...running, pausedAt: now });
+    } else if (key === "pause") {
+      await ctx.storage.set("timer", running);
+    } else if (key === "skip") {
+      const left = phaseAt(now, running.startedAt, ctx.settings).endsAt - now;
+      await ctx.storage.set("timer", { ...running, startedAt: running.startedAt - left });
+    } else if (key === "restart") {
+      await ctx.storage.set("timer", { ...running, startedAt: now });
+    }
   },
   async update(ctx) {
     const { settings } = ctx;
@@ -63,7 +90,9 @@ export default definePlugin<Settings>({
       if (!work) return null;
       ({ start, end } = work);
     } else {
-      start = await runningSince(ctx, now);
+      const timer = await currentTimer(ctx, now);
+      if (timer.pausedAt !== undefined) return null;
+      start = timer.startedAt;
     }
 
     const phase = phaseAt(now, start, settings);

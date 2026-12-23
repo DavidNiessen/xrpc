@@ -115,6 +115,11 @@ export const variableSchema = z.strictObject({
   example: z.string().max(300).describe("Shown in previews while the plugin is idle."),
 });
 
+export const actionSchema = z.strictObject({
+  key,
+  label: z.string().min(1).max(24).describe("Text of the button in the app."),
+});
+
 export const permissionsSchema = z.strictObject({
   network: z.array(z.string().regex(hostPattern)).max(20).optional(),
   media: z.boolean().optional(),
@@ -156,6 +161,11 @@ export const manifestSchema = z
     permissions: permissionsSchema.default({}),
     variables: z.array(variableSchema).max(60).default([]),
     settings: z.array(settingSchema).max(60).default([]),
+    actions: z
+      .array(actionSchema)
+      .max(6)
+      .optional()
+      .describe("Buttons that run code of the plugin, such as start or skip."),
     presence: presenceTemplateSchema.describe("Default template. The user can change all of it."),
   })
   .superRefine((manifest, ctx) => {
@@ -206,6 +216,7 @@ export type Category = (typeof categories)[number];
 export type Platform = (typeof platforms)[number];
 export type PluginSetting = z.infer<typeof settingSchema>;
 export type PluginVariable = z.infer<typeof variableSchema>;
+export type PluginAction = z.infer<typeof actionSchema>;
 export type PluginPermissions = z.infer<typeof permissionsSchema>;
 export type PluginManifest = z.infer<typeof manifestSchema>;
 export type PluginManifestInput = z.input<typeof manifestSchema>;

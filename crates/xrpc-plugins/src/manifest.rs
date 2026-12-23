@@ -101,6 +101,14 @@ pub struct Variable {
     pub example: String,
 }
 
+/// A button in the app that runs code of the plugin.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Action {
+    pub key: String,
+    pub label: String,
+}
+
 /// The app only needs these parts; the rest is passed on to the interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Setting {
@@ -190,6 +198,8 @@ pub struct Manifest {
     pub variables: Vec<Variable>,
     #[serde(default)]
     pub settings: Vec<Setting>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<Action>,
     pub presence: PresenceTemplate,
 }
 

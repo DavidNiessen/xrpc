@@ -125,9 +125,10 @@ Every string is a template.
 }
 ```
 
-A template without a `buttons` key gets one button, "Get xrpc", which leads to
-https://xrpc.niessen.dev. Buttons from the user or a plugin replace it, an empty
-list removes it, and a setting turns it off everywhere.
+A presence that ends up without buttons gets one, "Get xrpc", which leads to
+https://xrpc.niessen.dev. Buttons from the user or a plugin replace it. A user
+who sets the buttons to an empty list gets none, and a setting turns the default
+off everywhere.
 
 Timestamp modes: `none`, `session` (since the source became active), `clock`
 (since local midnight, so the counter shows the time of day), `custom` (Unix
@@ -175,6 +176,7 @@ README.md       shown in the marketplace
   "settings": [
     { "key": "showPaused", "type": "toggle", "label": "Show paused songs", "default": false }
   ],
+  "actions": [{ "key": "skip", "label": "Skip" }], // optional buttons in the app
   "presence": { "type": "listening", "details": "{title}" }
 }
 ```
@@ -216,7 +218,8 @@ Rules enforced by the host:
 ```ts
 export default definePlugin<Settings>({
   activate?(ctx): void | Promise<void>,
-  update(ctx): Update | null | Promise<Update | null>,   // null means inactive
+  update(ctx): Update | Idle | null,          // may be async, null means inactive
+  action?(ctx, key): void | Promise<void>,    // a button from the manifest
   deactivate?(ctx): void | Promise<void>,
 });
 
@@ -226,6 +229,10 @@ interface Update {
   nextUpdate?: number;                   // milliseconds, once
 }
 ```
+
+`Idle` is `{ nextUpdate }` without variables. Requests that get no answer throw a
+`TemporaryError`. Those are shown to the user but do not count towards the five
+failures.
 
 `ctx` holds `settings`, `http.fetch`, `storage`, `media`, `processes`,
 `window`, `system`, `log`, `app` and `sleep(ms)`. A user's own template wins over `presence`.

@@ -48,6 +48,21 @@ it("goes on to the break and updates right at the change", async () => {
   });
 });
 
+it("pauses, skips and starts over", async () => {
+  const app = host();
+  await app.update();
+  go(10);
+  await app.action("pause");
+  expect(await app.render()).toBeNull();
+  go(60);
+  await app.action("pause");
+  expect(await app.render()).toMatchObject({ start: at(50), end: at(75) });
+  await app.action("skip");
+  expect(await app.render()).toMatchObject({ details: "Short break", start: at(60), end: at(65) });
+  await app.action("restart");
+  expect(await app.render()).toMatchObject({ state: "Round 1 of 4", end: at(85) });
+});
+
 it("walks through a whole cycle", () => {
   const lengths = { focusMinutes: 25, shortMinutes: 5, longMinutes: 15, rounds: 2 };
   const see = (minute: number) => {

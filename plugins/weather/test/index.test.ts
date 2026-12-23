@@ -120,7 +120,7 @@ it("keeps the last weather for two hours without a connection", async () => {
   await app.update();
   online = false;
   vi.setSystemTime(1_783_000_000_000 + 3_600_000);
-  expect((await app.update())?.variables.temperature).toBe(21);
+  expect((await app.update())?.variables?.temperature).toBe(21);
   vi.setSystemTime(1_783_000_000_000 + 3 * 3_600_000);
   expect(await app.update()).toBeNull();
   expect(await host({ http: () => ({ status: 503 }) }).update()).toBeNull();

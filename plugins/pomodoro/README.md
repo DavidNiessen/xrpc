@@ -13,10 +13,10 @@ hours and days. Outside of those hours the plugin shows nothing.
 You can change every length and every text. **Only show focus time** leaves your breaks to your other
 presences.
 
-## Starting over
+## Pause, skip and start over
 
-- Change one of the lengths or the number of rounds. The timer begins again with round 1.
-- Or turn off **Continue after a restart**. Every time you turn the plugin on is then a new round 1.
+The page of the plugin has buttons for all three. They work with the timer that starts when you turn
+the plugin on. A timer that follows the clock cannot be moved.
 
 If the computer was asleep or xrpc was closed for more than 15 minutes, the timer starts over by
 itself.

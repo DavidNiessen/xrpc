@@ -15,6 +15,7 @@ import type {
   MediaSession,
   Plugin,
   PluginContext,
+  PluginIdle,
   PluginUpdate,
   SystemInfo,
 } from "./index";
@@ -49,7 +50,8 @@ export interface TestHost {
   readonly requests: TestRequest[];
   readonly logs: string[];
   readonly context: PluginContext;
-  update(): Promise<PluginUpdate | null>;
+  update(): Promise<PluginUpdate | PluginIdle | null>;
+  action(key: string): Promise<void>;
   /** What Discord would get with the template of the plugin, or `null` while inactive. */
   render(template?: Partial<PresenceTemplate>): Promise<RenderedPresence | null>;
 }
@@ -241,15 +243,17 @@ export function createTestHost<S extends object>(
   };
 
   const typed = context as unknown as PluginContext<S>;
+  const activate = async () => {
+    if (activated) return;
+    activated = true;
+    await plugin.activate?.(typed);
+  };
   const update = async () => {
-    if (!activated) {
-      await plugin.activate?.(typed);
-      activated = true;
-    }
+    await activate();
     const result = await plugin.update(typed);
-    if (!result) {
+    if (!result?.variables) {
       since = null;
-      return null;
+      return result;
     }
     const declared = new Set(manifest.variables.map((variable) => variable.key));
     for (const key of Object.keys(result.variables)) {
@@ -265,9 +269,16 @@ export function createTestHost<S extends object>(
     logs,
     context,
     update,
+    async action(key) {
+      if (!manifest.actions?.some((action) => action.key === key)) {
+        throw new Error(`The manifest does not list the action "${key}"`);
+      }
+      await activate();
+      await plugin.action?.(typed, key);
+    },
     async render(template = {}) {
       const result = await update();
-      if (!result) return null;
+      if (!result?.variables) return null;
       since ??= Date.now();
       return renderPresence(
         { ...manifest.presence, ...result.presence, ...template },

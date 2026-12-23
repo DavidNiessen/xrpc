@@ -14,6 +14,12 @@ export type {
   TimestampMode,
 } from "@xrpc/schema";
 
+declare global {
+  /** Text with characters up to U+00FF to base64. */
+  function btoa(data: string): string;
+  function atob(data: string): string;
+}
+
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue | undefined };
 
@@ -137,13 +143,37 @@ export interface PluginUpdate {
   nextUpdate?: number;
 }
 
+/** Nothing to show, with a say in when to look again. */
+export interface PluginIdle {
+  variables?: undefined;
+  /** Milliseconds until the next update, once, in place of the interval. */
+  nextUpdate: number;
+}
+
+type Result = PluginUpdate | PluginIdle | null;
+
 export interface Plugin<S extends object = Settings> {
   /** Runs once before the first update. */
   activate?(ctx: PluginContext<S>): void | Promise<void>;
-  /** Runs every `interval` seconds. Return `null` while there is nothing to show. */
-  update(ctx: PluginContext<S>): PluginUpdate | null | Promise<PluginUpdate | null>;
+  /**
+   * Runs every `interval` seconds. Return `null` or `{ nextUpdate }` while there
+   * is nothing to show. Errors show up in the app; after five in a row the plugin
+   * is stopped, unless they are a `TemporaryError`.
+   */
+  update(ctx: PluginContext<S>): Result | Promise<Result>;
+  /** The user pressed one of the `actions` in the manifest. An update follows. */
+  action?(ctx: PluginContext<S>, key: string): void | Promise<void>;
   /** Has three seconds when the plugin is turned off. */
   deactivate?(ctx: PluginContext<S>): void | Promise<void>;
+}
+
+/**
+ * For problems that go away by themselves, such as a server that is restarting.
+ * The user sees the message and the plugin keeps trying. A request that gets no
+ * answer at all throws an error of this kind.
+ */
+export class TemporaryError extends Error {
+  readonly temporary = true;
 }
 
 /** Gives the plugin object its types. */

@@ -85,6 +85,8 @@ pub struct Candidate {
     pub variables: Variables,
     /// When it became active, in Unix milliseconds.
     pub since: i64,
+    /// Whether an empty row of buttons gets the default one.
+    pub promote: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -149,7 +151,7 @@ pub fn midnight(now: DateTime<Local>) -> i64 {
 
 pub const HOMEPAGE: &str = "https://xrpc.niessen.dev";
 
-/// Shown when neither the user nor the plugin has set any buttons.
+/// Shown when neither the user nor the plugin has any buttons to show.
 pub fn promotion_button() -> PresenceButton {
     PresenceButton {
         label: "Get xrpc".into(),
@@ -161,7 +163,6 @@ pub fn render_candidate(
     candidate: &Candidate,
     builtins: &Variables,
     now: DateTime<Local>,
-    promote: bool,
 ) -> RenderedPresence {
     let mut variables = builtins.clone();
     variables.extend(candidate.variables.clone());
@@ -170,8 +171,7 @@ pub fn render_candidate(
         midnight: midnight(now),
     };
     let mut presence = render_presence(&candidate.template, &variables, clock);
-    // An empty list is a decision of the user, only a missing one gets the default.
-    if promote && candidate.template.buttons.is_none() {
+    if candidate.promote && presence.buttons.is_empty() {
         presence.buttons.push(promotion_button());
     }
     presence
@@ -193,6 +193,7 @@ mod tests {
                 template: PresenceTemplate::default(),
                 variables: Variables::new(),
                 since: 0,
+                promote: false,
             })
             .collect()
     }
@@ -247,13 +248,24 @@ mod tests {
     #[test]
     fn promotion_gives_way_to_any_choice() {
         let mut candidate = candidates(&["a"]).remove(0);
-        let buttons = |candidate: &Candidate, promote| {
-            render_candidate(candidate, &Variables::new(), Local::now(), promote).buttons
+        let buttons = |candidate: &Candidate| {
+            render_candidate(candidate, &Variables::new(), Local::now()).buttons
         };
-        assert_eq!(buttons(&candidate, true), [promotion_button()]);
-        assert_eq!(buttons(&candidate, false), []);
-        candidate.template.buttons = Some(Vec::new());
-        assert_eq!(buttons(&candidate, true), []);
+        assert_eq!(buttons(&candidate), []);
+        candidate.promote = true;
+        assert_eq!(buttons(&candidate), [promotion_button()]);
+        let own = PresenceButton {
+            label: "{label}".into(),
+            url: "https://a.example".into(),
+        };
+        candidate.template.buttons = Some(vec![own]);
+        assert_eq!(
+            buttons(&candidate),
+            [promotion_button()],
+            "a button without text is none"
+        );
+        candidate.variables.insert("label".into(), "Watch".into());
+        assert_eq!(buttons(&candidate)[0].label, "Watch");
     }
 
     #[test]

@@ -3,7 +3,6 @@ import { findTrack } from "@xrpc/sdk/music";
 import { mediaType, parseFileName } from "./filename";
 
 /** Part of the plugin runtime. */
-declare function btoa(text: string): string;
 
 interface Settings {
   server: string;

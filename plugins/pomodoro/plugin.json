@@ -198,6 +198,11 @@
       "default": false
     }
   ],
+  "actions": [
+    { "key": "pause", "label": "Pause or resume" },
+    { "key": "skip", "label": "Skip to next" },
+    { "key": "restart", "label": "Start over" }
+  ],
   "presence": {
     "type": "playing",
     "name": "Pomodoro",
