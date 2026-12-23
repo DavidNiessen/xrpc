@@ -96,6 +96,8 @@ export interface EditorProps {
   variables: Variables;
   /** What can be used in the fields, the most useful first. */
   values: TemplateValue[];
+  /** Takes out of the preview what Discord would not get either. */
+  limit?: (presence: RenderedPresence) => RenderedPresence;
   /** Shown under the card, for example that the values are examples. */
   note?: ReactNode;
   /** Shown under the fields. */
@@ -123,11 +125,12 @@ export function PresenceEditor({
   base,
   variables,
   values,
+  limit = (presence) => presence,
   note,
   children,
 }: EditorProps) {
   const full: PresenceTemplate = { ...base, ...value };
-  const presence = useRendered(full, variables);
+  const presence = limit(useRendered(full, variables));
   const promote = useStore((state) => state.snapshot.settings.promote);
   const [focused, setFocused] = useState<string | null>(null);
   const form = useRef<HTMLDivElement>(null);

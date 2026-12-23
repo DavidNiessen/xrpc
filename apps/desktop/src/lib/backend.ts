@@ -48,7 +48,7 @@ export interface Commands {
   prepare_update: [{ id: string }, InstallPreview];
   choose_plugin_file: [Nothing, InstallPreview | null];
   choose_plugin_folder: [Nothing, InstallPreview | null];
-  confirm_install: [{ token: string; granted: PluginPermissions }, string];
+  confirm_install: [{ token: string; granted: PluginPermissions; keep: boolean }, string];
   cancel_install: [{ token: string }, void];
   export_presence: [{ id: string }, string];
   import_presence: [{ text: string }, string];

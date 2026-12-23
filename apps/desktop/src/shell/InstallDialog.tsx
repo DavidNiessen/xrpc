@@ -6,10 +6,10 @@ import { useEffect, useState } from "react";
 import type { InstallPreview } from "~/bindings/InstallPreview";
 import type { PluginSource } from "~/bindings/PluginSource";
 import { call } from "~/lib/backend";
-import { splitPermissions } from "~/lib/permissions";
+import { splitPermissions, withValues } from "~/lib/permissions";
 import { go } from "~/lib/route";
 import { attempt, set, toast, useStore } from "~/lib/store";
-import { Button, Dialog, SourceIcon, Spinner, Switch } from "~/ui";
+import { Button, Dialog, SourceIcon, Spinner, Switch, SwitchRow } from "~/ui";
 
 export function describeSource(source: PluginSource): string {
   switch (source.kind) {
@@ -27,20 +27,24 @@ export function describeSource(source: PluginSource): string {
 const reviewed = (source: PluginSource) => source.kind === "marketplace" && !source.source;
 
 function Review({ preview }: { preview: InstallPreview }) {
-  const { manifest, installed, asksFor, source } = preview;
+  const { manifest, installed, asksFor, source, replaces, addresses } = preview;
   const parts = splitPermissions(manifest.permissions);
   const fresh = new Set(splitPermissions(asksFor).map(({ key }) => key));
   const [refused, setRefused] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const change =
-    manifest.version === installed ? "Install again" : installed ? "Update" : "Install";
+  const [keep, setKeep] = useState(!replaces);
+  // Empty fields get the address that the plugin suggests.
+  const entered = Object.fromEntries(Object.entries(addresses).filter(([, value]) => value));
+  const settings = withValues(manifest.settings, keep ? entered : {});
+  const title = replaces ? "Replace" : installed ? "Update" : "Install";
+  const change = !replaces && manifest.version === installed ? "Install again" : title;
 
   const confirm = async () => {
     setBusy(true);
     const granted = parts
       .filter(({ key }) => !refused.includes(key))
       .reduce<PluginPermissions>((all, { add }) => add(all), {});
-    const id = await attempt(call("confirm_install", { token: preview.token, granted }));
+    const id = await attempt(call("confirm_install", { token: preview.token, granted, keep }));
     setBusy(false);
     if (!id) return;
     set({ install: null });
@@ -58,7 +62,7 @@ function Review({ preview }: { preview: InstallPreview }) {
         void call("cancel_install", { token: preview.token });
         set({ install: null });
       }}
-      title={installed ? "Update" : "Install"}
+      title={title}
       footer={
         <>
           <Button
@@ -90,6 +94,23 @@ function Review({ preview }: { preview: InstallPreview }) {
         </div>
       </div>
       <p>{manifest.description}</p>
+      {replaces ? (
+        <div className="install-replaces">
+          <p>
+            {replaces.kind === "file" && source.kind === "file"
+              ? `A plugin with this id is here already. It came from a file too, and nothing in a file
+                 proves who made it.`
+              : `A plugin with this id is here already, but from another place:
+                 ${describeSource(replaces)}.`}
+          </p>
+          <SwitchRow
+            title="Hand over settings, keys and data"
+            text="Only if you know that both are the same plugin. Otherwise it starts with nothing."
+            checked={keep}
+            onChange={setKeep}
+          />
+        </div>
+      ) : null}
       {manifest.platforms ? (
         <p className="muted small">
           Works on {manifest.platforms.map((name) => platformNames[name]).join(", ")}
@@ -100,14 +121,14 @@ function Review({ preview }: { preview: InstallPreview }) {
         {parts.length ? (
           <ul>
             {parts.map(({ key, permissions }) => {
-              const [words] = explainPermissions({ permissions, settings: manifest.settings });
+              const [words] = explainPermissions({ permissions, settings });
               const on = !refused.includes(key);
               return (
                 <li key={key} data-off={on ? undefined : ""}>
                   <div>
                     <strong>
                       {words?.title}
-                      {installed && fresh.has(key) ? <em>New</em> : null}
+                      {installed && !replaces && fresh.has(key) ? <em>New</em> : null}
                     </strong>
                     <span className="muted small">{words?.text}</span>
                   </div>

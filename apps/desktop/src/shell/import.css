@@ -1,0 +1,11 @@
+.import-css {
+  max-height: 220px;
+  padding: 12px 14px;
+  overflow: auto;
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--x-bg);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-s);
+}

@@ -73,3 +73,9 @@
   align-items: center;
   padding: 6px 0 10px;
 }
+
+.install-replaces {
+  padding: 14px 16px 4px;
+  background: color-mix(in oklab, var(--x-warn) 10%, transparent);
+  border-radius: var(--x-radius-m);
+}

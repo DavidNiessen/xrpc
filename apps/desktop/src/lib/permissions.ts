@@ -1,4 +1,4 @@
-import type { PluginPermissions } from "@xrpc/schema";
+import type { PluginManifest, PluginPermissions } from "@xrpc/schema";
 
 export interface Permission {
   key: string;
@@ -10,13 +10,15 @@ export interface Permission {
 
 /** Takes the permissions of a manifest apart, so that each can have a switch. */
 export function splitPermissions(all: PluginPermissions): Permission[] {
-  const hosts = (all.network ?? []).map(
-    (host): Permission => ({
-      key: `network:${host}`,
-      permissions: { network: [host] },
-      add: (to) => ({ ...to, network: [...(to.network ?? []), host] }),
-      remove: (from) => ({ ...from, network: from.network?.filter((other) => other !== host) }),
-    }),
+  const hosts = (["network", "images"] as const).flatMap((kind) =>
+    (all[kind] ?? []).map(
+      (host): Permission => ({
+        key: `${kind}:${host}`,
+        permissions: { [kind]: [host] },
+        add: (to) => ({ ...to, [kind]: [...(to[kind] ?? []), host] }),
+        remove: (from) => ({ ...from, [kind]: from[kind]?.filter((other) => other !== host) }),
+      }),
+    ),
   );
   const rest = (["media", "activeWindow", "processes", "system"] as const)
     .filter((key) => all[key])
@@ -29,4 +31,16 @@ export function splitPermissions(all: PluginPermissions): Permission[] {
       }),
     );
   return [...hosts, ...rest];
+}
+
+/** The settings of a plugin with what the user has put in, for the words about its permissions. */
+export function withValues(
+  settings: PluginManifest["settings"],
+  values: Readonly<Record<string, unknown>>,
+): PluginManifest["settings"] {
+  return settings.map((setting) =>
+    setting.type === "text" && setting.key in values
+      ? { ...setting, default: String(values[setting.key] ?? "") }
+      : setting,
+  );
 }

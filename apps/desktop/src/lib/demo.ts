@@ -224,9 +224,9 @@ export function createDemo(): Backend {
       const plugin = snapshot.plugins.find((item) => `plugin:${item.id}` === id);
       const enabled = own?.enabled ?? plugin?.enabled;
       if (!enabled) return { id, state: { state: "off" }, presence: null, variables: null };
-      if (plugin?.id === "dev.xrpc.github" && !plugin.settings.user) {
-        const state = { state: "needsSettings", keys: ["user"] } as const;
-        return { id, state: { ...state, keys: ["user"] }, presence: null, variables: null };
+      if (plugin?.id === "dev.xrpc.github" && !plugin.settings.username) {
+        const state = { state: "needsSettings", keys: ["username"] } as const;
+        return { id, state: { ...state, keys: ["username"] }, presence: null, variables: null };
       }
       const variables = plugin?.manifest ? exampleVariables(plugin.manifest, began + 60_000) : {};
       if (plugin?.id === "dev.xrpc.apple-music") {
@@ -300,6 +300,7 @@ export function createDemo(): Backend {
   const without = (all: PluginPermissions, before: PluginPermissions): PluginPermissions => ({
     ...all,
     network: all.network?.filter((host) => !before.network?.includes(host)),
+    images: all.images?.filter((host) => !before.images?.includes(host)),
   });
   const prepare = (id: string): InstallPreview => {
     const { manifest, icon, readme } = find(id);
@@ -313,6 +314,8 @@ export function createDemo(): Backend {
       source: { kind: "marketplace", source: "" },
       installed: here?.manifest?.version ?? null,
       asksFor,
+      replaces: null,
+      addresses: {},
     };
     return pending;
   };
@@ -323,7 +326,23 @@ export function createDemo(): Backend {
     link.click();
   };
 
-  const handlers: { [K in keyof Commands]: (input: Commands[K][0]) => Commands[K][1] } = {
+  /** A plugin from another place under an id that is taken. */
+  const prepareFile = (id: string): InstallPreview => {
+    const preview = prepare(id);
+    const replaces = snapshot.plugins.find((item) => item.id === id)?.source ?? null;
+    return Object.assign(preview, { source: { kind: "file" }, replaces });
+  };
+  const upload = () =>
+    new Promise<string | null>((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.onchange = () => resolve(input.files?.[0]?.text() ?? null);
+      input.oncancel = () => resolve(null);
+      input.click();
+    });
+
+  type Answer<T> = T | Promise<T>;
+  const handlers: { [K in keyof Commands]: (input: Commands[K][0]) => Answer<Commands[K][1]> } = {
     ready: () => {},
     snapshot: () => structuredClone(snapshot),
     live: evaluate,
@@ -435,7 +454,7 @@ export function createDemo(): Backend {
       return prepare(request.id);
     },
     prepare_update: ({ id }) => prepare(id),
-    choose_plugin_file: () => prepare("dev.xrpc.weather"),
+    choose_plugin_file: () => prepareFile("dev.xrpc.apple-music"),
     choose_plugin_folder: () => prepare("dev.xrpc.weather"),
     confirm_install: ({ token, granted }) => {
       if (pending?.token !== token) throw "Please start the installation again";
@@ -469,7 +488,7 @@ export function createDemo(): Backend {
     },
     export_backup: () => JSON.stringify({ kind: "xrpc-backup", version: 1 }),
     import_backup: () => {},
-    open_text: () => null,
+    open_text: upload,
     save_text: ({ name, text }) => {
       download(name, text);
       return true;
@@ -514,7 +533,7 @@ export function createDemo(): Backend {
     },
     async call(name, input) {
       await new Promise((resolve) => setTimeout(resolve, name === "prepare_install" ? 350 : 15));
-      const answer = handlers[name](input);
+      const answer = await handlers[name](input);
       if (!silent.has(name)) changed();
       return answer;
     },

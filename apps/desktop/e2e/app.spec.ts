@@ -107,6 +107,70 @@ test("a style sheet of the user has the last word, until it is thrown out", asyn
   await expect.poll(accent).toBe(before);
 });
 
+test("a style sheet that reaches the web is not applied", async ({ page }) => {
+  await page.goto("?#/appearance");
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await page
+    .getByLabel("Your own CSS")
+    .fill("body { background: \\75 rl(https://evil.example/a) }");
+  await expect(page.getByText("Not applied")).toBeVisible();
+  await page.waitForTimeout(800);
+  expect(requests.filter((url) => url.includes("evil.example"))).toEqual([]);
+});
+
+test("a theme from a file asks before it brings its own CSS", async ({ page }) => {
+  await page.goto("?#/appearance");
+  const root = (name: string) =>
+    page.evaluate(
+      (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+      name,
+    );
+  const theme = { mode: "dark", accent: "#00ff88", customCss: ":root { --mark: 1; }" };
+  const load = async () => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: /Import/ }).click();
+    await (await chooser).setFiles({
+      name: "theme.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ kind: "xrpc-theme", version: 1, theme })),
+    });
+  };
+  const before = await root("--x-accent");
+  await load();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("--mark: 1");
+  expect(await root("--x-accent")).toBe(before);
+  await dialog.getByRole("button", { name: "Without the CSS" }).click();
+  await expect.poll(() => root("--x-accent")).not.toBe(before);
+  expect(await root("--mark")).toBe("");
+  await load();
+  await dialog.getByRole("button", { name: "Take all of it" }).click();
+  await expect.poll(() => root("--mark")).toBe("1");
+});
+
+test("a plugin from another place starts with nothing unless the user says so", async ({
+  page,
+}) => {
+  await page.goto("?#/plugins");
+  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("menuitem", { name: "From a file" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("from another place: Official marketplace");
+  await expect(dialog.getByRole("switch", { name: /Hand over/ })).not.toBeChecked();
+});
+
+test("a typed secret is never in the page", async ({ page }) => {
+  await page.goto("?#/plugins/dev.xrpc.github/settings");
+  const field = page.locator("input[type=password]").first();
+  await field.pressSequentially("hunter2");
+  await expect(field).toHaveValue("hunter2");
+  expect(await page.content()).not.toContain("hunter2");
+  await field.press("Enter");
+  await expect(field).toHaveValue("");
+  await expect(page.getByText("A value is saved")).toBeVisible();
+});
+
 for (const os of ["windows", "macos", "linux"]) {
   test(`the title bar belongs to ${os}`, async ({ page }) => {
     await page.goto(`?os=${os}#/now`);

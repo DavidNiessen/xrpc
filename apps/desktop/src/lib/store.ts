@@ -1,3 +1,4 @@
+import type { Theme } from "@xrpc/tokens";
 import { create } from "zustand";
 import type { InstallPreview } from "~/bindings/InstallPreview";
 import type { LiveView } from "~/bindings/LiveView";
@@ -14,6 +15,10 @@ export interface Toast {
   action?: { label: string; run: () => void };
 }
 
+export interface Backup {
+  config?: { theme?: unknown };
+}
+
 interface State {
   snapshot: Snapshot;
   live: LiveView;
@@ -23,7 +28,9 @@ interface State {
   /** The plugin whose installation is up for review, or `loading`. */
   install: InstallPreview | "loading" | null;
   /** A backup that waits for a yes, because it replaces everything. */
-  backup: string | null;
+  backup: Backup | null;
+  /** A theme that waits for a yes, because it brings a style sheet. */
+  theme: Theme | null;
   drag: "welcome" | "other" | null;
   palette: boolean;
   toasts: Toast[];
@@ -38,6 +45,7 @@ export const useStore = create<State>()(() => ({
   marketplaces: null,
   install: null,
   backup: null,
+  theme: null,
   drag: null,
   palette: false,
   toasts: [],
