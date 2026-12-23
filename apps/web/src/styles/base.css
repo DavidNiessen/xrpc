@@ -38,7 +38,7 @@
   --bone-raised: #fbf9f5;
   --bone-fg: #0c0b0a;
   --bone-muted: #5f584e;
-  --bone-accent: #c42800;
+  --bone-accent: #b82500;
   --pulse: #ff4f2b;
   --on-pulse: #0c0b0a;
   --live: #5fe3a1;
@@ -205,6 +205,11 @@ kbd {
   width: 100%;
   padding-inline: var(--gutter);
   margin-inline: auto;
+}
+
+/* A little lighter than in Discord, for people who need the contrast. */
+.xp-card .xp-timer {
+  color: #52b375;
 }
 
 :not(.mock *).xp-card,

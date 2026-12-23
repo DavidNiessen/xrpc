@@ -104,7 +104,9 @@ test("the colours of the theme studio paint the whole site", async ({ page }) =>
   await page.goto("/");
   await page.keyboard.press("Escape");
   await page.locator("#theme").scrollIntoViewIfNeeded();
-  await expect(page.locator(".studio").locator("xpath=ancestor::astro-island[@ssr]")).toHaveCount(0);
+  await expect(page.locator(".studio").locator("xpath=ancestor::astro-island[@ssr]")).toHaveCount(
+    0,
+  );
   await page.locator(".studio").getByText("Moss").click();
   await page.getByRole("button", { name: "Paint this page as well" }).click();
   const accent = () =>

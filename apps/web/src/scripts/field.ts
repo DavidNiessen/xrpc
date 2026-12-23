@@ -141,20 +141,15 @@ export function startField(canvas: HTMLCanvasElement, { anchor, strength = 1 }: 
     flow.aspect = width / height;
   };
   const draw = () => renderer.render({ scene: mesh });
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const card = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
 
   measure();
   canvas.dataset.ready = "";
-  if (calm()) {
-    draw();
-    new ResizeObserver(() => {
-      measure();
-      draw();
-    }).observe(canvas);
-    return;
-  }
-
   const push = new Vec2();
   let visible = false;
+  // Without a graphics card every frame would cost the processor what the page needs.
+  let still = calm() || /swiftshader|llvmpipe|software|basic render/i.test(card);
   let frame = 0;
   let last = 0;
   let slow = 0;
@@ -163,9 +158,14 @@ export function startField(canvas: HTMLCanvasElement, { anchor, strength = 1 }: 
     const elapsed = time - last;
     last = time;
     const delta = Math.min(0.05, elapsed / 1000);
-    // Lowers the resolution, and in the end the frame rate, on machines that cannot keep up.
+    // Lowers the resolution on machines that cannot keep up, and in the end stands still.
     slow = elapsed > 24 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 30 && quality > 0.5) {
+    if (slow > 30) {
+      if (quality <= 0.5) {
+        still = true;
+        cancelAnimationFrame(frame);
+        return;
+      }
       quality = Math.max(0.5, quality * 0.75);
       slow = 0;
       measure();
@@ -184,7 +184,7 @@ export function startField(canvas: HTMLCanvasElement, { anchor, strength = 1 }: 
   };
   const update = () => {
     cancelAnimationFrame(frame);
-    if (!visible || document.hidden) return;
+    if (!visible || still || document.hidden) return;
     last = performance.now();
     frame = requestAnimationFrame(loop);
   };
@@ -193,14 +193,17 @@ export function startField(canvas: HTMLCanvasElement, { anchor, strength = 1 }: 
     update();
   }).observe(canvas);
   document.addEventListener("visibilitychange", update);
-  const observer = new ResizeObserver(measure);
+  const observer = new ResizeObserver(() => {
+    measure();
+    draw();
+  });
   observer.observe(canvas);
   observer.observe(anchor);
 
   addEventListener(
     "pointermove",
     (event) => {
-      if (!visible) return;
+      if (!visible || still) return;
       const box = canvas.getBoundingClientRect();
       const x = (event.clientX - box.left) / box.width;
       const y = 1 - (event.clientY - box.top) / box.height;
@@ -215,8 +218,10 @@ export function startField(canvas: HTMLCanvasElement, { anchor, strength = 1 }: 
   );
   addEventListener("xrpc:theme", () => {
     uniforms.uLine.value = readColor(style.color);
+    draw();
   });
   addEventListener("xrpc:signal", ({ detail }) => {
+    if (still) return;
     target = hexToRgb(detail.accent);
     uniforms.uWave.value = 0;
   });

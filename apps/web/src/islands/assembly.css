@@ -36,11 +36,7 @@
   transition: color var(--x-base);
 }
 
-.assembly dt[data-state="open"] {
-  color: var(--line-strong);
-}
-
-.assembly dt[data-state="active"] {
+.assembly dt:not([data-state="open"]) {
   color: var(--fg);
 }
 
