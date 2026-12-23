@@ -408,10 +408,9 @@ input[type="search"]::-webkit-search-cancel-button {
 .segmented {
   position: relative;
   display: inline-flex;
+  flex-wrap: wrap;
   max-width: 100%;
   padding: 3px;
-  overflow-x: auto;
-  scrollbar-width: none;
   background: var(--x-surface);
   border: 1px solid var(--x-line);
   border-radius: var(--x-radius-m);
@@ -419,6 +418,13 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .segmented[data-wide] {
   display: flex;
+}
+
+@container main (width < 480px) {
+  .segmented[data-wide] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .segment {

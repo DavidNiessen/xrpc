@@ -117,21 +117,24 @@ function PermissionList({ plugin }: { plugin: Installed }) {
 function Log({ id }: { id: string }) {
   const [entries, setEntries] = useState<LogEntry[]>([]);
   const end = useRef<HTMLDivElement>(null);
-  const active = useRef(true);
   useEffect(() => {
-    active.current = true;
+    let active = true;
     void attempt(call("plugin_log", { id })).then((log) => {
-      if (log && active.current) setEntries(log);
+      if (log && active) setEntries(log);
     });
-    void backend.listen("log", ({ plugin, entry }) => {
-      if (active.current && plugin === id) setEntries((all) => [...all.slice(-299), entry]);
+    const stop = backend.listen("log", ({ plugin, entry }) => {
+      if (active && plugin === id) setEntries((all) => [...all.slice(-299), entry]);
     });
     return () => {
-      active.current = false;
+      active = false;
+      void stop.then((stop) => stop());
     };
   }, [id]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows new lines
-  useEffect(() => end.current?.scrollTo(0, end.current.scrollHeight), [entries]);
+  useEffect(() => {
+    // Newer web views return a promise here, which React would take for a clean-up.
+    end.current?.scrollTo(0, end.current.scrollHeight);
+  }, [entries]);
   if (!entries.length) {
     return <p className="muted">Nothing yet. What the plugin writes appears here.</p>;
   }

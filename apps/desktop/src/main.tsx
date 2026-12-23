@@ -10,6 +10,7 @@ import { App } from "./App";
 import { call } from "./lib/backend";
 import { load } from "./lib/store";
 import { startTheme } from "./lib/theme";
+import { Broken } from "./shell/Broken";
 
 startTheme();
 await load();
@@ -30,7 +31,9 @@ function Ready({ children }: { children: ReactNode }) {
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <Ready>
-      <App />
+      <Broken>
+        <App />
+      </Broken>
     </Ready>
   </StrictMode>,
 );

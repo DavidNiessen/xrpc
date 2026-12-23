@@ -56,8 +56,8 @@
   text-align: left;
 }
 
-.editor-section h3,
-.editor-values h3 {
+.editor-section h2,
+.editor-values h2 {
   font-size: 1.02rem;
   font-weight: 620;
 }

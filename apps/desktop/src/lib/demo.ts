@@ -527,6 +527,7 @@ export function createDemo(): Backend {
     async listen(name, callback) {
       const all = listeners.get(name) ?? new Set();
       listeners.set(name, all.add(callback as never));
+      return () => all.delete(callback as never);
     },
     window: {
       minimize: () => {},

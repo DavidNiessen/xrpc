@@ -67,7 +67,7 @@ function Section({
   return (
     <section className="editor-section">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         {text ? <span className="muted small truncate">{text}</span> : null}
         <Plus aria-hidden="true" />
       </button>
@@ -427,7 +427,7 @@ function Values({ values, insert }: { values: TemplateValue[]; insert: (text: st
   if (!values.length) return null;
   return (
     <section className="editor-values">
-      <h3>Live values</h3>
+      <h2>Live values</h2>
       <p className="muted small">Type {"{"} in a field, or choose one to put it there.</p>
       <ul>
         {values.map(({ key, label, value }) => (

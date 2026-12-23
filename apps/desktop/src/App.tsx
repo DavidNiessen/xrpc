@@ -15,6 +15,7 @@ import { Presences } from "./pages/Presences";
 import { Settings } from "./pages/Settings";
 import { Backdrop } from "./shell/Backdrop";
 import { BackupDialog } from "./shell/BackupDialog";
+import { Broken } from "./shell/Broken";
 import { CommandPalette } from "./shell/CommandPalette";
 import { DropZone } from "./shell/DropZone";
 import { InstallDialog } from "./shell/InstallDialog";
@@ -34,7 +35,7 @@ const views: Record<Page, () => React.ReactNode> = {
 const { platform } = backend.start;
 
 export function App() {
-  const { page } = useRoute();
+  const { page, parts } = useRoute();
   const { theme, motion: level } = useTheme();
   const native = useStore((state) => state.snapshot.settings.nativeFrame);
   const onboarded = useStore((state) => state.snapshot.settings.onboarded);
@@ -76,14 +77,16 @@ export function App() {
         <div className="app" data-rail={theme.navigation === "rail" ? "" : undefined}>
           <Backdrop />
           <TitleBar maximized={state.maximized} />
-          <Navigation rail={theme.navigation === "rail"} />
-          <main className="main" key={page}>
+          <Navigation rail={theme.navigation === "rail"} inert={!onboarded} />
+          <main className="main" key={page} inert={!onboarded}>
             <motion.div
               className="page"
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <View />
+              <Broken at={parts.join("/")}>
+                <View />
+              </Broken>
             </motion.div>
           </main>
           <AnimatePresence>{onboarded ? null : <Onboarding key="onboarding" />}</AnimatePresence>

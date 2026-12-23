@@ -46,7 +46,7 @@ interface Typing {
 
 /** Looks at what stands before the caret: an open brace asks for a variable, a bar for a filter. */
 export function suggest(source: string, caret: number, values: TemplateValue[]): Typing | null {
-  const open = source.lastIndexOf("{", caret - 1);
+  const open = source.slice(0, caret).lastIndexOf("{");
   if (open < 0 || source.slice(open, caret).includes("}") || source[open - 1] === "\\") return null;
   const typed = source.slice(open + 1, caret);
   const bar = typed.lastIndexOf("|");
@@ -159,9 +159,8 @@ export function TemplateInput({
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
-          role="combobox"
-          aria-expanded={suggestions.length > 0}
-          aria-controls={`${id}-list`}
+          // A text area cannot be a combobox. As a text box it may still point to its suggestions.
+          aria-controls={suggestions.length ? `${id}-list` : undefined}
           aria-autocomplete="list"
           aria-activedescendant={current ? `${id}-${at}` : undefined}
           aria-invalid={issue ? true : undefined}

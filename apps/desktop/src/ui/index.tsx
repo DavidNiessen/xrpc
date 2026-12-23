@@ -560,7 +560,9 @@ export function ColorField({
   label: string;
 }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  useEffect(() => {
+    setText(value);
+  }, [value]);
   return (
     <span className="color">
       <span className="color-well" style={{ background: value }}>

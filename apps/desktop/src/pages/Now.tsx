@@ -121,7 +121,9 @@ function Queue({ sources }: { sources: Source[] }) {
   const saved = sources.map(({ id }) => id);
   const [order, setOrder] = useState(saved);
   const joined = saved.join();
-  useEffect(() => setOrder(joined.split(",")), [joined]);
+  useEffect(() => {
+    setOrder(joined.split(","));
+  }, [joined]);
 
   const commit = (next: string[]) => {
     setOrder(next);

@@ -123,7 +123,11 @@
   min-width: 0;
 }
 
-.queue-entry[data-off] :is(.source-icon, strong) {
+.queue-entry[data-off] strong {
+  color: var(--x-muted);
+}
+
+.queue-entry[data-off] .source-icon {
   opacity: 0.5;
 }
 

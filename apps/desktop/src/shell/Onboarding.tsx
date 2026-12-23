@@ -102,7 +102,9 @@ export function Onboarding() {
   const finish = () => changeSettings({ onboarded: true });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each step starts at its heading
-  useEffect(() => dialog.current?.focus(), [step]);
+  useEffect(() => {
+    dialog.current?.focus();
+  }, [step]);
 
   const steps: { title: string; text: string; content: ReactNode }[] = [
     {

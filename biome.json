@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!**/dist",
+      "!**/dist-demo",
       "!**/gen",
       "!**/bindings",
       "!apps/web/public/marketplace",

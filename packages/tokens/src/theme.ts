@@ -192,19 +192,22 @@ export function themeColors(theme: Theme, mode: ResolvedMode): Record<string, st
   const raised = neutral(levels.raised, dark ? 1 : 0.4);
   const boost = theme.contrast;
   const text = neutral(dark ? 0.95 + boost * 0.05 : 0.2 - boost * 0.12);
-  const muted = readableOn(neutral(dark ? 0.72 + boost * 0.12 : 0.48 - boost * 0.12), raised, 4.6);
-  const faint = readableOn(neutral(dark ? 0.58 + boost * 0.12 : 0.6 - boost * 0.12), raised, 3.1);
+  // Text stands on the page as well as on cards, and either can be the harder one.
+  const readable = (color: string, ratio: number) =>
+    readableOn(readableOn(color, raised, ratio), bg, ratio);
+  const muted = readable(neutral(dark ? 0.72 + boost * 0.12 : 0.48 - boost * 0.12), 5.4);
+  const faint = readable(neutral(dark ? 0.58 + boost * 0.12 : 0.6 - boost * 0.12), 4.6);
   const lineAlpha = (dark ? 0.1 : 0.12) + boost * 0.14;
   const line = (alpha: number) =>
     `color-mix(in oklab, ${text} ${Math.round(alpha * 100)}%, transparent)`;
-  const accentText = readableOn(theme.accent, raised, 4.5);
+  const accentText = readable(theme.accent, 4.7);
   const ink = "#0c0b0a";
   const onAccent =
     contrast(theme.accent, ink) >= contrast(theme.accent, "#ffffff") ? ink : "#ffffff";
   // An accent close to the surface would vanish as a fill, so it is moved until it stands out.
   const accent = readableOn(theme.accent, surface, 1.9);
   const signal = (hue: number, c: number) =>
-    readableOn(oklchToHex({ l: dark ? 0.8 : 0.52, c, h: hue }), raised, 4.5);
+    readable(oklchToHex({ l: dark ? 0.8 : 0.52, c, h: hue }), 4.7);
   return {
     "--x-bg": bg,
     "--x-surface": surface,

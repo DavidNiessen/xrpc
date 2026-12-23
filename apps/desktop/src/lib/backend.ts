@@ -90,7 +90,10 @@ export interface WindowControls {
 
 export interface Backend {
   call<K extends keyof Commands>(name: K, input: Commands[K][0]): Promise<Commands[K][1]>;
-  listen<K extends keyof Events>(name: K, callback: (payload: Events[K]) => void): Promise<void>;
+  listen<K extends keyof Events>(
+    name: K,
+    callback: (payload: Events[K]) => void,
+  ): Promise<() => void>;
   window: WindowControls;
   start: { platform: Platform; theme: unknown };
 }
@@ -112,9 +115,7 @@ async function createTauri(start: Backend["start"]): Promise<Backend> {
   return {
     start,
     call: (name, input) => invoke(name, input),
-    listen: async (name, callback) => {
-      await listen(name, ({ payload }) => callback(payload as never));
-    },
+    listen: (name, callback) => listen(name, ({ payload }) => callback(payload as never)),
     window: {
       minimize: () => void current.minimize(),
       toggleMaximize: () => void current.toggleMaximize(),

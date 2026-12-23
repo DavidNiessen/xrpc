@@ -99,7 +99,7 @@ function Detail({ presence }: { presence: Presence }) {
         values={builtinValues(live.builtins)}
       >
         <section className="editor-section">
-          <h3 className="editor-heading">Rules</h3>
+          <h2 className="editor-heading">Rules</h2>
           <ConditionsEditor
             value={draft.conditions}
             onChange={(conditions) => setDraft({ ...draft, conditions })}

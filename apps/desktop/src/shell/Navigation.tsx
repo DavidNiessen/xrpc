@@ -44,12 +44,12 @@ function OnAir() {
   );
 }
 
-export function Navigation({ rail }: { rail: boolean }) {
+export function Navigation({ rail, inert }: { rail: boolean; inert: boolean }) {
   const { page } = useRoute();
   const updates = useStore(({ snapshot }) => snapshot.plugins.filter((p) => p.update).length);
   const update = useStore((state) => state.update.state !== "none");
   return (
-    <nav className="navigation" aria-label="Pages">
+    <nav className="navigation" aria-label="Pages" inert={inert}>
       <ul>
         {items.map(({ page: target, name, icon: Icon }) => {
           const active = target === page;
