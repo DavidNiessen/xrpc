@@ -1,0 +1,311 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.code-editor",
+  "name": "Code Editor",
+  "version": "1.0.0",
+  "description": "Shows the file, project and language you are working on in VS Code, Cursor, Zed, JetBrains IDEs and more.",
+  "author": {
+    "name": "xrpc",
+    "url": "https://github.com/DavidNiessen/xrpc"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/code-editor",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#3b82f6",
+  "engines": {
+    "xrpc": ">=0.1.0"
+  },
+  "categories": ["development"],
+  "keywords": ["vscode", "cursor", "windsurf", "zed", "jetbrains", "intellij", "sublime", "xcode"],
+  "interval": 5,
+  "permissions": {
+    "activeWindow": true,
+    "processes": [
+      "code",
+      "code-oss",
+      "visual studio code",
+      "code - insiders",
+      "code-insiders",
+      "vscodium",
+      "codium",
+      "cursor",
+      "windsurf",
+      "zed",
+      "zed-editor",
+      "zeditor",
+      "sublime_text",
+      "sublime text",
+      "idea64",
+      "idea",
+      "pycharm64",
+      "pycharm",
+      "webstorm64",
+      "webstorm",
+      "phpstorm64",
+      "phpstorm",
+      "clion64",
+      "clion",
+      "goland64",
+      "goland",
+      "rider64",
+      "rider",
+      "rubymine64",
+      "rubymine",
+      "datagrip64",
+      "datagrip",
+      "dataspell64",
+      "dataspell",
+      "rustrover64",
+      "rustrover",
+      "studio64",
+      "studio",
+      "devenv",
+      "neovide",
+      "xcode",
+      "electron"
+    ]
+  },
+  "variables": [
+    {
+      "key": "activity",
+      "label": "Activity",
+      "description": "Names the file, or only the language while file names are hidden",
+      "example": "Editing checkout.ts"
+    },
+    {
+      "key": "editor",
+      "label": "Editor",
+      "example": "Visual Studio Code"
+    },
+    {
+      "key": "file",
+      "label": "File",
+      "example": "checkout.ts"
+    },
+    {
+      "key": "fileName",
+      "label": "File without extension",
+      "example": "checkout"
+    },
+    {
+      "key": "extension",
+      "label": "Extension",
+      "example": "ts"
+    },
+    {
+      "key": "project",
+      "label": "Project",
+      "example": "coffee-shop"
+    },
+    {
+      "key": "language",
+      "label": "Language",
+      "example": "TypeScript"
+    },
+    {
+      "key": "languageImage",
+      "label": "Language picture",
+      "description": "A logo or a symbol for the language, a laptop if there is none",
+      "example": "https://cdn.jsdelivr.net/npm/programming-languages-logos@0.0.3/src/typescript/typescript_512x512.png"
+    },
+    {
+      "key": "away",
+      "label": "Away",
+      "description": "Has a value while another window is in front",
+      "example": ""
+    },
+    {
+      "key": "startedAt",
+      "label": "Start time",
+      "description": "Start of the session, project or file, as chosen in the settings",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "hideFiles",
+      "type": "toggle",
+      "label": "Hide file names",
+      "description": "Shows \"Writing TypeScript\" instead of the name of the file.",
+      "group": "Privacy",
+      "default": false
+    },
+    {
+      "key": "hideProjects",
+      "type": "toggle",
+      "label": "Hide project names",
+      "group": "Privacy",
+      "default": false
+    },
+    {
+      "key": "hiddenProjects",
+      "type": "list",
+      "label": "Secret projects",
+      "description": "Names of projects or folders that must never show up. Use * for any text, for example client-*.",
+      "group": "Privacy",
+      "placeholder": "client-*",
+      "default": []
+    },
+    {
+      "key": "hiddenAction",
+      "type": "select",
+      "label": "While a secret project is open",
+      "group": "Privacy",
+      "options": [
+        {
+          "value": "nothing",
+          "label": "Show nothing"
+        },
+        {
+          "value": "language",
+          "label": "Show only the editor and the language"
+        }
+      ],
+      "default": "nothing"
+    },
+    {
+      "key": "keepMinutes",
+      "type": "slider",
+      "label": "Stay visible after switching away",
+      "description": "How long the presence stays while the editor is open behind other windows. 0 hides it right away.",
+      "group": "Behaviour",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "unit": "min",
+      "default": 10
+    },
+    {
+      "key": "timer",
+      "type": "select",
+      "label": "The timer counts",
+      "group": "Behaviour",
+      "options": [
+        {
+          "value": "session",
+          "label": "Since you started coding"
+        },
+        {
+          "value": "project",
+          "label": "Since you opened the project"
+        },
+        {
+          "value": "file",
+          "label": "Since you opened the file"
+        }
+      ],
+      "default": "session"
+    },
+    {
+      "key": "hiddenEditors",
+      "type": "multiselect",
+      "label": "Ignore these editors",
+      "group": "Behaviour",
+      "options": [
+        {
+          "value": "code",
+          "label": "Visual Studio Code"
+        },
+        {
+          "value": "code-insiders",
+          "label": "VS Code Insiders"
+        },
+        {
+          "value": "vscodium",
+          "label": "VSCodium"
+        },
+        {
+          "value": "cursor",
+          "label": "Cursor"
+        },
+        {
+          "value": "windsurf",
+          "label": "Windsurf"
+        },
+        {
+          "value": "zed",
+          "label": "Zed"
+        },
+        {
+          "value": "sublime",
+          "label": "Sublime Text"
+        },
+        {
+          "value": "idea",
+          "label": "IntelliJ IDEA"
+        },
+        {
+          "value": "pycharm",
+          "label": "PyCharm"
+        },
+        {
+          "value": "webstorm",
+          "label": "WebStorm"
+        },
+        {
+          "value": "phpstorm",
+          "label": "PhpStorm"
+        },
+        {
+          "value": "clion",
+          "label": "CLion"
+        },
+        {
+          "value": "goland",
+          "label": "GoLand"
+        },
+        {
+          "value": "rider",
+          "label": "Rider"
+        },
+        {
+          "value": "rubymine",
+          "label": "RubyMine"
+        },
+        {
+          "value": "datagrip",
+          "label": "DataGrip"
+        },
+        {
+          "value": "dataspell",
+          "label": "DataSpell"
+        },
+        {
+          "value": "rustrover",
+          "label": "RustRover"
+        },
+        {
+          "value": "studio",
+          "label": "Android Studio"
+        },
+        {
+          "value": "visual-studio",
+          "label": "Visual Studio"
+        },
+        {
+          "value": "neovide",
+          "label": "Neovide"
+        },
+        {
+          "value": "xcode",
+          "label": "Xcode"
+        }
+      ],
+      "default": []
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "{editor}",
+    "details": "{activity}",
+    "state": "[[Working on {project}]]",
+    "largeImage": "{languageImage}",
+    "largeText": "{language}",
+    "timestamps": {
+      "mode": "custom",
+      "start": "{startedAt}"
+    }
+  }
+}
