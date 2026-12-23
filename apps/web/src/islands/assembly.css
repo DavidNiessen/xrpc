@@ -55,14 +55,6 @@
   color: var(--pulse);
 }
 
-.assembly .t-variable {
-  color: var(--accent-text);
-}
-
-.assembly .t-optional {
-  color: var(--muted);
-}
-
 .assembly .assembly-note {
   min-height: 4.2em;
   padding-top: 18px;

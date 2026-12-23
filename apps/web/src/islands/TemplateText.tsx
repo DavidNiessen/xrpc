@@ -1,3 +1,4 @@
+import "./template-input.css";
 /** Colours a template: variables with their filters and optional parts. */
 export default function TemplateText({ source }: { source: string }) {
   const pieces = source.split(/(\{(?:\\.|[^}])*\}?|\[\[|\]\])/);

@@ -38,16 +38,8 @@ const shows = ["apple-music", "code-editor", "steam", "status-rotator", "jellyfi
 </section>
 
 <script>
-  const canvas = document.querySelector<HTMLCanvasElement>("[data-field]");
-  const anchor = document.querySelector("[data-anchor]");
-  if (canvas && anchor) {
-    const start = async () => {
-      const { startField } = await import("~/scripts/field");
-      startField(canvas, { anchor });
-    };
-    if (document.readyState === "complete") requestIdleCallback?.(start) ?? start();
-    else addEventListener("load", () => setTimeout(start, 60));
-  }
+  import { loadField } from "~/scripts/load-field";
+  loadField();
 </script>
 
 <style>

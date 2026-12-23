@@ -25,7 +25,7 @@ export default function HeroCard({ shows }: { shows: Show[] }) {
   };
 
   useEffect(() => {
-    if (!auto || calm()) return;
+    if (!auto || calm() || shows.length < 2) return;
     const timer = setTimeout(() => {
       const box = root.current?.getBoundingClientRect();
       const visible = box && box.bottom > 0 && !document.hidden && !root.current?.matches(":hover");
@@ -38,7 +38,7 @@ export default function HeroCard({ shows }: { shows: Show[] }) {
   return (
     <div ref={root} className="hero-card">
       <PresenceCard presence={presences[index] ?? null} />
-      <fieldset>
+      <fieldset hidden={shows.length < 2}>
         <legend className="sr-only">Example shown in the card</legend>
         {shows.map(({ name, icon }, at) => (
           <button

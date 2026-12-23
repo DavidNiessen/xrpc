@@ -139,7 +139,7 @@ export default function Sandbox() {
   return (
     <div className="sandbox">
       <div ref={stage} className="sandbox-stage" aria-hidden="true">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <path ref={wall} d={left(0)} vectorEffect="non-scaling-stroke" />
           <path ref={behind} d={right(0)} vectorEffect="non-scaling-stroke" />
         </svg>
@@ -153,7 +153,6 @@ export default function Sandbox() {
           <label key={key}>
             <input
               type="checkbox"
-              role="switch"
               checked={allowed[key]}
               onChange={(event) => setAllowed({ ...allowed, [key]: event.target.checked })}
             />
