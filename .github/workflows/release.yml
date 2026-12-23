@@ -22,7 +22,7 @@ jobs:
       tag: ${{ steps.release.outputs.tag_name }}
     steps:
       # GitHub holds the checks of the pull request back until a maintainer approves them there.
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5
         id: release
 
   build:
@@ -34,13 +34,44 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       ref: ${{ needs.plan.outputs.tag }}
-    secrets:
-      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  # Whoever has the key can send code to every installation. So it is only here,
+  # where nothing is built and no script of a dependency runs.
+  sign:
+    name: Sign
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.plan.outputs.tag }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile --ignore-scripts --filter @xrpc/desktop
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: out
+      - name: Sign
+        run: node scripts/release.ts sign out signatures
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signatures
+          path: signatures
+          if-no-files-found: error
 
   publish:
     name: Publish
-    needs: [plan, build]
+    needs: [plan, build, sign]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -50,7 +81,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ needs.plan.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.plan.outputs.tag }}
       - uses: ./.github/actions/setup
@@ -58,6 +89,10 @@ jobs:
         with:
           pattern: installers-*
           merge-multiple: true
+          path: out
+      - uses: actions/download-artifact@v8
+        with:
+          name: signatures
           path: out
       - name: Pack the SDK
         run: pnpm --filter @xrpc/sdk pack --out "$PWD/out/xrpc-plugin-sdk.tgz"

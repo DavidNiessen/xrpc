@@ -37,7 +37,6 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "createUpdaterArtifacts": true,
     "category": "SocialNetworking",
     "publisher": "xrpc",
     "homepage": "https://xrpc.niessen.dev",

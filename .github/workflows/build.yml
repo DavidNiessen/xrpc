@@ -16,11 +16,6 @@ on:
       ref:
         type: string
         required: true
-    secrets:
-      TAURI_SIGNING_PRIVATE_KEY:
-        required: true
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
-        required: true
 
 permissions:
   contents: read
@@ -66,7 +61,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || github.sha }}
       - if: runner.os == 'Linux'
@@ -85,25 +80,17 @@ jobs:
           TARGET: ${{ matrix.target }}
       # Not for a release: what goes to users is built from nothing.
       - if: ${{ !inputs.ref }}
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           key: ${{ matrix.target }}
       - uses: ./.github/actions/setup
       - name: Build
         shell: bash
         working-directory: apps/desktop
-        run: |
-          options=(--ci --target "$TARGET")
-          # Without the key there can be no files for the updater.
-          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
-            options+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
-          fi
-          pnpm tauri build "${options[@]}" -- --locked
+        # The key for updates is not here. It is only in the job that signs.
+        run: pnpm tauri build --ci --target "$TARGET" -- --locked
         env:
           TARGET: ${{ matrix.target }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.ref && secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.ref && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - name: Start it
         if: matrix.program
         shell: bash
@@ -119,7 +106,7 @@ jobs:
       - name: Collect
         shell: bash
         run: pnpm tsx scripts/release.ts collect "target/${{ matrix.target }}/release/bundle" out
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: installers-${{ matrix.target }}
           path: out
