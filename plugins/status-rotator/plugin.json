@@ -1,0 +1,114 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.status-rotator",
+  "name": "Status Rotator",
+  "version": "1.0.0",
+  "description": "Takes turns showing your own lines and pictures, in order or shuffled.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/status-rotator",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#d946ef",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["fun"],
+  "keywords": ["quotes", "text", "random", "custom status", "lines", "shuffle"],
+  "interval": 30,
+  "variables": [
+    { "key": "line", "label": "Line", "example": "Probably making coffee" },
+    { "key": "line2", "label": "Second line", "example": "Ask me about sourdough" },
+    {
+      "key": "image",
+      "label": "Picture",
+      "example": "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/2615.webp"
+    },
+    { "key": "name", "label": "Name", "description": "From the settings", "example": "" },
+    { "key": "number", "label": "Number of the line", "example": "3" },
+    { "key": "count", "label": "Number of lines", "example": "8" },
+    {
+      "key": "changedAt",
+      "label": "Last change",
+      "description": "Makes the timer count since the line appeared",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "lines",
+      "type": "list",
+      "label": "Lines",
+      "description": "Up to 128 characters each.",
+      "group": "Content",
+      "placeholder": "Probably making coffee",
+      "maxItems": 200,
+      "required": true
+    },
+    {
+      "key": "secondLines",
+      "type": "list",
+      "label": "Second lines",
+      "description": "Optional.",
+      "group": "Content",
+      "placeholder": "Ask me about sourdough",
+      "maxItems": 200,
+      "default": []
+    },
+    {
+      "key": "images",
+      "type": "list",
+      "label": "Pictures",
+      "description": "Optional. Public https addresses of PNG, JPEG, GIF or WebP files.",
+      "group": "Content",
+      "placeholder": "https://example.com/picture.png",
+      "maxItems": 200,
+      "default": []
+    },
+    {
+      "key": "match",
+      "type": "toggle",
+      "label": "Keep entries together",
+      "description": "The first line always comes with the first second line and the first picture, and so on. Turned off, each list goes its own way.",
+      "group": "Rotation",
+      "default": true
+    },
+    {
+      "key": "order",
+      "type": "select",
+      "label": "Order",
+      "group": "Rotation",
+      "options": [
+        { "value": "order", "label": "As in the list" },
+        { "value": "shuffle", "label": "Shuffled" }
+      ],
+      "default": "order"
+    },
+    {
+      "key": "seconds",
+      "type": "number",
+      "label": "Change every",
+      "group": "Rotation",
+      "min": 15,
+      "max": 86400,
+      "step": 5,
+      "unit": "s",
+      "default": 60
+    },
+    {
+      "key": "name",
+      "type": "text",
+      "label": "Name",
+      "description": "Optional. What stands after \"Playing\", otherwise the name of the app.",
+      "group": "Look",
+      "default": ""
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "{name}",
+    "statusDisplay": "details",
+    "details": "{line}",
+    "state": "{line2}",
+    "largeImage": "{image}"
+  }
+}
