@@ -9,7 +9,7 @@ import {
 } from "@xrpc/schema";
 import { ArrowLeft, Check, Download, ExternalLink, ListPlus, Search, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
-import { type CSSProperties, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { MarketplaceView } from "~/bindings/MarketplaceView";
 import { reviewPlugin } from "~/lib/actions";
 import { backend, call } from "~/lib/backend";
@@ -306,6 +306,20 @@ export function Marketplace() {
 
   const [source, id] = parts;
   const open = items.find((item) => place(item)[1] === source && item.entry.manifest.id === id);
+  const reading = Boolean(open);
+  const scrolled = useRef(0);
+  // A plugin opens at its top, and the way back leads to where the list was.
+  useLayoutEffect(() => {
+    const main = document.querySelector(".main");
+    if (!main) return;
+    main.scrollTop = reading ? 0 : scrolled.current;
+    if (reading) return;
+    const remember = () => {
+      scrolled.current = main.scrollTop;
+    };
+    main.addEventListener("scroll", remember);
+    return () => main.removeEventListener("scroll", remember);
+  }, [reading]);
   if (open) return <Detail item={open} />;
 
   return (
