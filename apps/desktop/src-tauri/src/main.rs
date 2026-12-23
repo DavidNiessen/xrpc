@@ -39,6 +39,8 @@ fn main() {
                 .level_for("xrpc_app", log::LevelFilter::Info)
                 .level_for("xrpc_core", log::LevelFilter::Info)
                 .level_for("xrpc_plugins", log::LevelFilter::Info)
+                // `updates` reports the same once more, and says what it was doing.
+                .level_for("tauri_plugin_updater", log::LevelFilter::Off)
                 .max_file_size(1_000_000)
                 .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
                 .build(),
