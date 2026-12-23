@@ -112,6 +112,21 @@ async fn run(
     let set = |next: DiscordState| {
         state.send_if_modified(|current| {
             let changed = *current != next;
+            if changed {
+                // Without the name of the user, since logs are passed on.
+                match &next {
+                    DiscordState::Idle => {}
+                    DiscordState::Searching => tracing::info!("looking for Discord"),
+                    DiscordState::InvalidId => tracing::warn!("Discord refused the application ID"),
+                    DiscordState::Connected { problem: None, .. } => {
+                        tracing::info!("connected to Discord");
+                    }
+                    DiscordState::Connected {
+                        problem: Some(problem),
+                        ..
+                    } => tracing::warn!(problem, "Discord refused the presence"),
+                }
+            }
             *current = next;
             changed
         });

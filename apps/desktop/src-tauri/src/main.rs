@@ -81,6 +81,12 @@ fn main() {
 
 fn setup(tauri: &mut TauriApp) -> Result<(), Box<dyn std::error::Error>> {
     let handle = tauri.handle().clone();
+    log::info!(
+        "xrpc {} on {} {}",
+        tauri.package_info().version,
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+    );
     let folder = tauri.path().app_data_dir()?;
     std::fs::create_dir_all(&folder)?;
     let options = AppOptions {
