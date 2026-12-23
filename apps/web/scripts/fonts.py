@@ -51,7 +51,6 @@ for width in (NARROW, WIDE):
 
 for name, source, axes in [
     ("anybody-wide", anybody, {"wdth": 125, "wght": WEIGHT}),
-    ("anybody-narrow", anybody, {"wdth": 60, "wght": WEIGHT}),
     ("geist", geist, {"wght": 450}),
 ]:
     cut(instantiateVariableFont(TTFont(source), axes)).save(out / f"{name}.ttf")

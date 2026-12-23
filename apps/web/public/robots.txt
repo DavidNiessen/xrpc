@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xrpc.niessen.dev/sitemap-index.xml
