@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+pnpm-lock.yaml linguist-generated
+Cargo.lock linguist-generated
+apps/desktop/src-tauri/gen/** linguist-generated
+apps/desktop/src/bindings/** linguist-generated

@@ -1,0 +1,35 @@
+{
+  "name": "xrpc",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Open source, endlessly customisable Discord rich presence.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @xrpc/desktop tauri dev",
+    "dev:ui": "pnpm --filter @xrpc/desktop dev",
+    "dev:web": "pnpm --filter @xrpc/web dev",
+    "build:packages": "pnpm --filter \"./packages/*\" build",
+    "build:plugins": "node scripts/build-marketplace.mjs",
+    "build:web": "pnpm build:plugins && pnpm --filter @xrpc/web build",
+    "check": "biome check . && pnpm -r typecheck",
+    "fix": "biome check --write .",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "^24.0.0",
+    "typescript": "6.0.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "@tailwindcss/oxide"
+    ]
+  }
+}

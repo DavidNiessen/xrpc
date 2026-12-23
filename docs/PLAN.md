@@ -30,15 +30,15 @@ the code that departs from it.
 
 ### App
 
-| Area | Contents |
-| --- | --- |
-| Now | Live preview of the profile card, active source, connection state, pause, source queue |
-| Presences | Handwritten presences with every field Discord supports, templates, conditions, duplicate, import and export |
-| Plugins | Installed plugins, generated settings form, template editor, permissions, logs, updates |
-| Marketplace | Official and user-added marketplaces, search, categories, detail page, permission review |
-| Appearance | Mode, accent, presets, density, radius, type scale, motion, backdrop, custom CSS, theme import and export |
-| Settings | Autostart, start minimised, close to tray, updates, Discord application ID, backup, diagnostics |
-| Shell | Tray menu, themed title bar per OS, single instance, `xrpc://` links, onboarding, command palette |
+| Area        | Contents                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| Now         | Live preview of the profile card, active source, connection state, pause, source queue                       |
+| Presences   | Handwritten presences with every field Discord supports, templates, conditions, duplicate, import and export |
+| Plugins     | Installed plugins, generated settings form, template editor, permissions, logs, updates                      |
+| Marketplace | Official and user-added marketplaces, search, categories, detail page, permission review                     |
+| Appearance  | Mode, accent, presets, density, radius, type scale, motion, backdrop, custom CSS, theme import and export    |
+| Settings    | Autostart, start minimised, close to tray, updates, Discord application ID, backup, diagnostics              |
+| Shell       | Tray menu, themed title bar per OS, single instance, `xrpc://` links, onboarding, command palette            |
 
 ### Not in 1.0
 
@@ -84,13 +84,13 @@ latest presence once it is back.
 
 ### 4.1 Template language
 
-| Syntax | Meaning |
-| --- | --- |
-| `{title}` | Value of a variable, empty if missing |
-| `{title\|upper}` | Filter. Filters chain from left to right |
-| `{title\|truncate:32}` | Filter with an argument |
-| `[[ by {artist}]]` | Kept only if every variable inside has a value |
-| `\{` `\[` `\\` | Literal character |
+| Syntax                 | Meaning                                        |
+| ---------------------- | ---------------------------------------------- |
+| `{title}`              | Value of a variable, empty if missing          |
+| `{title\|upper}`       | Filter. Filters chain from left to right       |
+| `{title\|truncate:32}` | Filter with an argument                        |
+| `[[ by {artist}]]`     | Kept only if every variable inside has a value |
+| `\{` `\[` `\\`         | Literal character                              |
 
 Filters: `upper`, `lower`, `capitalize`, `trim`, `truncate:n`, `default:text`,
 `replace:from:to`, `round:n`, `duration` (milliseconds to `m:ss`), `bytes`,
@@ -106,14 +106,14 @@ Every string is a template.
 
 ```jsonc
 {
-  "type": "listening",            // playing | listening | watching | competing
-  "name": "Apple Music",          // overrides the application name
-  "statusDisplay": "details",     // name | state | details
+  "type": "listening", // playing | listening | watching | competing
+  "name": "Apple Music", // overrides the application name
+  "statusDisplay": "details", // name | state | details
   "details": "{title}",
   "detailsUrl": "{url}",
   "state": "{artist}",
   "stateUrl": "",
-  "largeImage": "{artwork}",      // https URL or asset key
+  "largeImage": "{artwork}", // https URL or asset key
   "largeText": "{album}",
   "largeUrl": "",
   "smallImage": "",
@@ -147,9 +147,9 @@ README.md       shown in the marketplace
 {
   "$schema": "https://davidniessen.github.io/xrpc/schema/plugin.v1.json",
   "manifestVersion": 1,
-  "id": "dev.xrpc.apple-music",   // reverse domain, lowercase, permanent
+  "id": "dev.xrpc.apple-music", // reverse domain, lowercase, permanent
   "name": "Apple Music",
-  "version": "1.0.0",             // semver
+  "version": "1.0.0", // semver
   "description": "Shows the song you are playing.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -162,14 +162,12 @@ README.md       shown in the marketplace
   "platforms": ["windows", "macos", "linux"],
   "categories": ["music"],
   "keywords": ["itunes"],
-  "interval": 5,                  // seconds between updates, 1 to 3600
+  "interval": 5, // seconds between updates, 1 to 3600
   "permissions": {
     "network": ["itunes.apple.com"],
     "media": true
   },
-  "variables": [
-    { "key": "title", "label": "Song title", "example": "Nights" }
-  ],
+  "variables": [{ "key": "title", "label": "Song title", "example": "Nights" }],
   "settings": [
     { "key": "showPaused", "type": "toggle", "label": "Show paused songs", "default": false }
   ],
@@ -191,13 +189,13 @@ Each plugin runs in its own QuickJS engine inside the Rust process, away from
 the webview. It has no file system, process, module loader or network of its
 own. Everything arrives through the `ctx` argument.
 
-| Permission | Grants |
-| --- | --- |
-| `network: string[]` | HTTPS to the listed hosts. `*.example.com` matches subdomains. `{settings.server}` allows the host the user typed into that setting, including a local one over HTTP |
-| `media` | Title, artist, position and player of the current media session |
-| `processes: string[]` | Whether the listed executables are running. `"*"` lists all names |
-| `activeWindow` | Title and application of the focused window |
-| `system` | CPU, memory, battery, uptime, OS |
+| Permission            | Grants                                                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `network: string[]`   | HTTPS to the listed hosts. `*.example.com` matches subdomains. `{settings.server}` allows the host the user typed into that setting, including a local one over HTTP |
+| `media`               | Title, artist, position and player of the current media session                                                                                                      |
+| `processes: string[]` | Whether the listed executables are running. `"*"` lists all names                                                                                                    |
+| `activeWindow`        | Title and application of the focused window                                                                                                                          |
+| `system`              | CPU, memory, battery, uptime, OS                                                                                                                                     |
 
 Rules enforced by the host:
 
@@ -243,7 +241,9 @@ A marketplace is a JSON file on any HTTPS host. In a GitHub repository it is
   "homepage": "https://davidniessen.github.io/xrpc/marketplace",
   "plugins": [
     {
-      "manifest": { /* the full manifest of the newest version */ },
+      "manifest": {
+        /* the full manifest of the newest version */
+      },
       "download": "packages/dev.xrpc.apple-music-1.0.0.xrpcplugin",
       "sha256": "…",
       "size": 5120,
@@ -271,25 +271,25 @@ Sources a user can add:
 
 ## 5. Official plugins at launch
 
-| Plugin | Data source | Permissions |
-| --- | --- | --- |
-| Apple Music | Media session, artwork from the iTunes Search API | media, network |
-| Spotify | Media session, artwork lookup | media, network |
-| Now Playing | Any media session, with allow and block lists | media, network |
-| Last.fm | Last.fm API, works for scrobbles from any device | network |
-| Jellyfin | The user's server | network (own server) |
-| Plex | The user's server | network (own server) |
-| VLC | VLC's local web interface | network (own server) |
-| Code Editor | Focused window: VS Code, Cursor, Zed, JetBrains and more | activeWindow, processes |
-| Steam | Steam Web API, including Steam Deck play | network |
-| Lichess | Current game | network |
-| GitHub | Latest public activity | network |
-| System Monitor | CPU, memory, battery | system |
-| Pomodoro | Focus and break cycles | none |
-| Countdown | Days and hours to a date | none |
-| Weather | Open-Meteo | network |
-| Home Assistant | Any entity on the user's server | network (own server) |
-| Status Rotator | The user's own lines in turn | none |
+| Plugin         | Data source                                              | Permissions             |
+| -------------- | -------------------------------------------------------- | ----------------------- |
+| Apple Music    | Media session, artwork from the iTunes Search API        | media, network          |
+| Spotify        | Media session, artwork lookup                            | media, network          |
+| Now Playing    | Any media session, with allow and block lists            | media, network          |
+| Last.fm        | Last.fm API, works for scrobbles from any device         | network                 |
+| Jellyfin       | The user's server                                        | network (own server)    |
+| Plex           | The user's server                                        | network (own server)    |
+| VLC            | VLC's local web interface                                | network (own server)    |
+| Code Editor    | Focused window: VS Code, Cursor, Zed, JetBrains and more | activeWindow, processes |
+| Steam          | Steam Web API, including Steam Deck play                 | network                 |
+| Lichess        | Current game                                             | network                 |
+| GitHub         | Latest public activity                                   | network                 |
+| System Monitor | CPU, memory, battery                                     | system                  |
+| Pomodoro       | Focus and break cycles                                   | none                    |
+| Countdown      | Days and hours to a date                                 | none                    |
+| Weather        | Open-Meteo                                               | network                 |
+| Home Assistant | Any entity on the user's server                          | network (own server)    |
+| Status Rotator | The user's own lines in turn                             | none                    |
 
 Each has a manifest, an icon, a README and tests against the SDK's test host.
 Official plugins use the public API only. If one needs something the API lacks,

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "defaultBranch": "main" },
+  "files": {
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/gen",
+      "!**/bindings",
+      "!**/*.astro",
+      "!**/CHANGELOG.md",
+      "!.release-please-manifest.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "double" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noTemplateCurlyInString": "off" },
+      "correctness": { "useExhaustiveDependencies": "error", "noUnusedImports": "error" }
+    }
+  }
+}

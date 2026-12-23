@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { hostPattern, manifestSchema, type PluginManifestInput } from "../src/index";
+
+const valid: PluginManifestInput = {
+  manifestVersion: 1,
+  id: "com.example.demo",
+  name: "Demo",
+  version: "1.0.0",
+  description: "A demo.",
+  author: { name: "Someone" },
+  license: "MIT",
+  main: "main.js",
+  icon: "icon.svg",
+  engines: { xrpc: ">=0.1.0" },
+  categories: ["other"],
+  interval: 5,
+  settings: [{ key: "server", type: "text", label: "Server" }],
+  presence: { type: "playing", details: "{title}" },
+};
+
+const messages = (input: unknown) => {
+  const result = manifestSchema.safeParse(input);
+  return result.success ? [] : result.error.issues.map((issue) => issue.message);
+};
+
+describe("manifestSchema", () => {
+  it("accepts a minimal manifest and fills in defaults", () => {
+    const manifest = manifestSchema.parse(valid);
+    expect(manifest.permissions).toEqual({});
+    expect(manifest.variables).toEqual([]);
+  });
+
+  it.each(["Demo", "demo", "com.Example.demo", "com..demo", "../evil"])("rejects id %s", (id) => {
+    expect(messages({ ...valid, id })).not.toEqual([]);
+  });
+
+  it("rejects unknown keys so typos do not pass silently", () => {
+    expect(messages({ ...valid, permisions: {} })).not.toEqual([]);
+  });
+
+  it("rejects paths in main and icon", () => {
+    expect(messages({ ...valid, main: "../main.js" })).not.toEqual([]);
+    expect(messages({ ...valid, icon: "a/icon.svg" })).not.toEqual([]);
+  });
+
+  it("rejects duplicate and dangling setting references", () => {
+    const setting = { key: "a", type: "toggle", label: "A" } as const;
+    expect(messages({ ...valid, settings: [setting, setting] })).toContain('duplicate setting "a"');
+    expect(
+      messages({ ...valid, settings: [{ ...setting, visibleWhen: { key: "b", equals: true } }] }),
+    ).toContain('unknown setting "b"');
+    expect(messages({ ...valid, permissions: { network: ["{settings.host}"] } })).toContain(
+      'unknown setting "host"',
+    );
+  });
+
+  it("limits buttons to two", () => {
+    const button = { label: "A", url: "https://a.example" };
+    expect(
+      messages({ ...valid, presence: { type: "playing", buttons: [button, button, button] } }),
+    ).not.toEqual([]);
+  });
+});
+
+describe("hostPattern", () => {
+  it.each(["example.com", "*.example.com", "api.open-meteo.com", "{settings.server}"])(
+    "accepts %s",
+    (host) => expect(hostPattern.test(host)).toBe(true),
+  );
+  it.each(["*", "*.com.", "https://example.com", "localhost", "127.0.0.1", "a b.com", "ex.com/x"])(
+    "rejects %s",
+    (host) => expect(hostPattern.test(host)).toBe(false),
+  );
+});
