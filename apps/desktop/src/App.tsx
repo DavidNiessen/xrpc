@@ -21,6 +21,7 @@ import { ImportDialogs } from "./shell/ImportDialogs";
 import { InstallDialog } from "./shell/InstallDialog";
 import { Navigation } from "./shell/Navigation";
 import { Onboarding } from "./shell/Onboarding";
+import { setFocused } from "./shell/rest";
 import { TitleBar } from "./shell/TitleBar";
 import { Toasts } from "./shell/Toasts";
 
@@ -62,6 +63,7 @@ export function App() {
     root.toggleAttribute("data-rounded", platform.rounded && !native && !state.maximized);
     root.toggleAttribute("data-focused", state.focused);
     root.toggleAttribute("data-fullscreen", state.fullscreen);
+    setFocused(state.focused);
   }, [native, state]);
 
   const speed = theme.motionSpeed;

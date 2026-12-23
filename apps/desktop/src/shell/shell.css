@@ -422,78 +422,10 @@ html .title-button[aria-pressed="true"] {
 }
 
 .signal {
-  position: absolute;
-  top: 42%;
-  right: -4vmax;
-  width: 110vmax;
-  height: 110vmax;
-  translate: 50% -50%;
+  color: var(--x-accent);
 }
 
-.signal :is(i, b) {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--x-accent);
-  border-radius: 50%;
-}
-
-.signal i {
-  opacity: 0.5;
-  scale: calc(0.14 + var(--at) * 0.155);
-  transition: opacity var(--x-slow);
-}
-
-.signal[data-live] i {
-  animation: wave calc(16s / var(--x-speed)) linear calc(var(--at) * -2.667s / var(--x-speed))
-    infinite;
-}
-
-.signal b {
-  border-width: 5px;
-  animation: burst calc(1.9s / var(--x-speed)) var(--x-ease-out) both;
-}
-
-@keyframes wave {
-  from {
-    opacity: 0;
-    scale: 0.06;
-  }
-
-  14% {
-    opacity: 0.85;
-  }
-
-  to {
-    opacity: 0;
-    scale: 1;
-  }
-}
-
-@keyframes burst {
-  from {
-    opacity: 0.8;
-    scale: 0.05;
-  }
-
-  to {
-    opacity: 0;
-    scale: 1;
-  }
-}
-
-html[data-motion="off"] .signal b,
-html[data-motion="calm"] .signal b,
-html[data-motion="off"] .signal i,
-html[data-motion="calm"] .signal i {
-  animation: none;
-}
-
-html:is([data-motion="off"], [data-motion="calm"]) .signal b {
-  display: none;
-}
-
-html:not([data-focused]) .signal i,
-html:not([data-focused]) .backdrop[data-kind="aurora"] i {
+.backdrop[data-kind="aurora"][data-resting] i {
   animation-play-state: paused;
 }
 

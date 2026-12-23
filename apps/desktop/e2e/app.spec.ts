@@ -298,3 +298,22 @@ test("the log can be opened and left again", async ({ page }) => {
   await page.getByRole("link", { name: "Settings" }).first().click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
 });
+
+test("the backdrop comes to rest when nobody is there", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(1000);
+  const picture = () =>
+    page.locator("canvas.signal").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const moves = async () => {
+    const before = await picture();
+    await page.clock.runFor(500);
+    return (await picture()) !== before;
+  };
+  expect(await moves()).toBe(true);
+  await page.clock.runFor(12_000);
+  expect(await moves()).toBe(false);
+  await page.mouse.move(300, 300);
+  await page.clock.runFor(500);
+  expect(await moves()).toBe(true);
+});
