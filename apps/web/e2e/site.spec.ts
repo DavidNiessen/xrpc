@@ -87,6 +87,34 @@ test("the landing page scrolls to the end without errors", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("scrolling writes the presence line by line", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Escape");
+  const active = page.locator('.assembly dt[data-state="active"]');
+  await page.evaluate(() => {
+    const scene = document.querySelector(".assembly")?.closest("section");
+    scrollTo({ top: scene?.offsetTop ?? 0, behavior: "instant" });
+  });
+  await expect(active).toHaveText("type");
+  await page.evaluate(() => scrollBy({ top: innerHeight * 4.1, behavior: "instant" }));
+  await expect(active).toHaveText("buttons");
+});
+
+test("the colours of the theme studio paint the whole site", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Escape");
+  await page.locator("#theme").scrollIntoViewIfNeeded();
+  await expect(page.locator(".studio").locator("xpath=ancestor::astro-island[@ssr]")).toHaveCount(0);
+  await page.locator(".studio").getByText("Moss").click();
+  await page.getByRole("button", { name: "Paint this page as well" }).click();
+  const accent = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--pulse"));
+  const painted = await accent();
+  expect(painted).not.toBe("#ff4f2b");
+  await page.goto("/privacy/");
+  expect(await accent()).toBe(painted);
+});
+
 test("the header leads through the site", async ({ page }) => {
   await mockRelease(page, { status: 404 });
   await page.goto("/privacy/");

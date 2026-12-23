@@ -119,7 +119,7 @@ const shows = ["apple-music", "code-editor", "steam", "status-rotator", "jellyfi
   .card :global(astro-island) {
     display: block;
     width: 100%;
-    max-width: 420px;
+    max-width: calc(420px * var(--grow));
   }
 
   .card :global(.xp-card) {

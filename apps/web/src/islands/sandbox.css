@@ -1,6 +1,6 @@
 .sandbox {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, calc(340px * var(--grow)));
   gap: 40px clamp(32px, 5vw, 80px);
   align-items: center;
 }
@@ -8,7 +8,7 @@
 .sandbox .sandbox-stage {
   display: none;
   position: relative;
-  height: clamp(320px, 36vw, 560px);
+  height: clamp(320px, 36vw, 800px);
   margin-left: calc(-1 * var(--gutter));
   overflow: clip;
 }
@@ -17,25 +17,26 @@
   display: block;
 }
 
+/* The names of both sides stand below the arcs. */
 .sandbox .sandbox-stage svg {
   position: absolute;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 2.2rem);
   overflow: visible;
 }
 
 .sandbox .sandbox-stage path {
   fill: none;
   stroke: var(--fg);
-  stroke-width: clamp(16px, 2.5vw, 40px);
+  stroke-width: clamp(16px, 2.5vw, 64px);
   stroke-linecap: round;
 }
 
 .sandbox .sandbox-stage i {
   position: absolute;
-  top: 50%;
-  width: clamp(18px, 2.4vw, 36px);
+  top: calc(50% - 1.1rem);
+  width: clamp(18px, 2.4vw, 60px);
   aspect-ratio: 1;
   background: var(--pulse);
   border-radius: 50%;
@@ -44,7 +45,7 @@
 
 .sandbox .sandbox-stage b {
   position: absolute;
-  bottom: 4%;
+  bottom: 4px;
   left: var(--gutter);
   font-family: var(--x-font-display);
   font-size: clamp(1rem, 2vw, 1.8rem);
@@ -205,6 +206,5 @@ html:not(.motion) .sandbox .sandbox-log {
 
   .sandbox .sandbox-stage b:last-of-type {
     right: var(--gutter);
-    max-width: 5em;
   }
 }

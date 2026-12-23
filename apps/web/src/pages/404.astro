@@ -82,7 +82,7 @@ import { SITE } from "~/lib/site";
 
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, calc(400px * var(--grow)));
     gap: 32px;
     align-items: end;
   }

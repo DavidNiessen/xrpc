@@ -6,14 +6,14 @@ import Elastic from "../Elastic.astro";
 <section class="lines bone" data-tone="bone">
   <div class="stage wrap">
     <Elastic lines={["Every line", "is yours"]} width={96} size="min(12.5vw, 19svh)" />
-    <Assembly client:visible={{ rootMargin: "60%" }} />
+    <Assembly client:idle />
   </div>
 </section>
 
 <style>
   .stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 390px);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, calc(390px * var(--grow)));
     column-gap: clamp(32px, 7vw, 140px);
     align-content: center;
     min-height: 100svh;

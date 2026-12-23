@@ -1,6 +1,6 @@
 .plugin-studio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, calc(400px * var(--grow)));
   gap: 32px clamp(32px, 6vw, 96px);
   align-items: center;
 }

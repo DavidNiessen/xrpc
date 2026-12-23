@@ -1,12 +1,12 @@
 .studio {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, calc(340px * var(--grow)));
   gap: 40px clamp(32px, 5vw, 80px);
   align-items: start;
 }
 
 .studio-app {
-  min-height: 560px;
+  min-height: calc(560px * var(--grow));
 }
 
 .studio-controls {

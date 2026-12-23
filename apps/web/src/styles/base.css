@@ -45,8 +45,10 @@
   --shape: 1;
 
   --gutter: clamp(16px, 4vw, 72px);
-  --space: clamp(96px, 13vw, 208px);
+  --space: clamp(96px, 13vw, 340px);
   --header: 72px;
+  /* Texts and cards of the showing pages grow on very wide screens. */
+  --grow: 1;
   --measure: 60ch;
 }
 
@@ -116,7 +118,7 @@
 
 html {
   font-family: var(--x-font);
-  font-size: 17px;
+  font-size: calc(17px * var(--grow));
   line-height: 1.55;
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header) + 24px);
@@ -205,6 +207,23 @@ kbd {
   margin-inline: auto;
 }
 
+:not(.mock *).xp-card,
+.mock {
+  zoom: var(--grow);
+}
+
+@media (width >= 1700px) and (height >= 800px) {
+  html:not(:has(.prose)) {
+    --grow: 1.2;
+  }
+}
+
+@media (width >= 2400px) and (height >= 1000px) {
+  html:not(:has(.prose)) {
+    --grow: 1.5;
+  }
+}
+
 /* The top edge of a section is an arc that flattens while it scrolls in. */
 .dome {
   position: relative;
@@ -216,7 +235,7 @@ kbd {
   bottom: calc(100% - 1px);
   left: -4vw;
   z-index: 1;
-  height: 9vw;
+  height: 7.5vw;
   pointer-events: none;
   content: "";
   background: var(--bg);

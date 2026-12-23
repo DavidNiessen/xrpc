@@ -1,7 +1,7 @@
 /* biome-ignore-all lint/style/noDescendingSpecificity: the rules follow the order of the scene */
 .rules {
   display: grid;
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, calc(380px * var(--grow))) minmax(0, 1fr);
   gap: 40px clamp(32px, 7vw, 120px);
   align-items: end;
 }
@@ -18,7 +18,7 @@
 }
 
 .rules .rules-card {
-  min-height: 196px;
+  min-height: calc(196px * var(--grow));
 }
 
 .rules .rules-now p {
