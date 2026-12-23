@@ -66,7 +66,7 @@ jobs:
           gh release view "$TAG" --json body --jq .body > notes.md
           pnpm tsx scripts/release.ts describe out "$TAG" notes.md
       # Shows where a file was built and from what: gh attestation verify <file> --repo DavidNiessen/xrpc
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: out/*
       - name: Upload, then show it to everyone
