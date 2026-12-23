@@ -1,0 +1,504 @@
+//! `plugin.json`. The Zod schema in `packages/schema/src/manifest.ts` is what
+//! authors validate against; this is the check that installs depend on.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use semver::{Version, VersionReq};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use xrpc_core::PresenceTemplate;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ManifestError {
+    #[error("plugin.json is not valid: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("plugin.json is not valid: {0}")]
+    Invalid(String),
+    #[error("this plugin needs xrpc {needed}, this is {current}")]
+    AppTooOld { needed: String, current: Version },
+    #[error("this plugin does not support this operating system")]
+    Platform,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Author {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Engines {
+    pub xrpc: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ProcessAccess {
+    /// Only ever `"*"`.
+    All(String),
+    Listed(BTreeSet<String>),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Permissions {
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub network: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub media: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub processes: Option<ProcessAccess>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub active_window: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub system: bool,
+}
+
+impl Permissions {
+    /// Whether everything here is already part of `granted`.
+    pub fn within(&self, granted: &Self) -> bool {
+        let processes = match (&self.processes, &granted.processes) {
+            (None, _) | (_, Some(ProcessAccess::All(_))) => true,
+            (Some(ProcessAccess::Listed(wanted)), Some(ProcessAccess::Listed(granted))) => {
+                wanted.is_subset(granted)
+            }
+            _ => false,
+        };
+        processes
+            && self.network.is_subset(&granted.network)
+            && self.media <= granted.media
+            && self.active_window <= granted.active_window
+            && self.system <= granted.system
+    }
+
+    /// The part of these permissions that the user has granted.
+    pub fn intersect(&self, granted: &Self) -> Self {
+        let processes = match (&self.processes, &granted.processes) {
+            (Some(wanted), Some(ProcessAccess::All(_))) => Some(wanted.clone()),
+            (Some(ProcessAccess::All(_)), Some(listed)) => Some(listed.clone()),
+            (Some(ProcessAccess::Listed(a)), Some(ProcessAccess::Listed(b))) => {
+                Some(ProcessAccess::Listed(a & b))
+            }
+            _ => None,
+        };
+        Self {
+            network: &self.network & &granted.network,
+            media: self.media && granted.media,
+            processes,
+            active_window: self.active_window && granted.active_window,
+            system: self.system && granted.system,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Variable {
+    pub key: String,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub example: String,
+}
+
+/// The app only needs these parts; the rest is passed on to the interface.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Setting {
+    pub key: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<Value>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub required: bool,
+    #[serde(
+        rename = "visibleWhen",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub visible_when: Option<VisibleWhen>,
+    #[serde(flatten)]
+    pub rest: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct VisibleWhen {
+    pub key: String,
+    pub equals: Value,
+}
+
+impl Setting {
+    pub fn is_secret(&self) -> bool {
+        self.kind == "secret"
+    }
+
+    fn fallback(&self) -> Value {
+        self.default
+            .clone()
+            .unwrap_or_else(|| match self.kind.as_str() {
+                "toggle" => Value::Bool(false),
+                "number" => Value::Null,
+                "slider" => self.rest.get("min").cloned().unwrap_or(Value::Null),
+                "multiselect" | "list" => Value::Array(Vec::new()),
+                _ => Value::String(String::new()),
+            })
+    }
+
+    fn accepts(&self, value: &Value) -> bool {
+        match self.kind.as_str() {
+            "toggle" => value.is_boolean(),
+            "number" => value.is_number() || value.is_null(),
+            "slider" => value.is_number(),
+            "multiselect" | "list" => value
+                .as_array()
+                .is_some_and(|items| items.iter().all(Value::is_string)),
+            _ => value.is_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Manifest {
+    #[serde(rename = "$schema", default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<String>,
+    pub manifest_version: u32,
+    pub id: String,
+    pub name: String,
+    pub version: Version,
+    pub description: String,
+    pub author: Author,
+    pub license: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homepage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repository: Option<String>,
+    pub main: String,
+    pub icon: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accent: Option<String>,
+    pub engines: Engines,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub platforms: Option<BTreeSet<String>>,
+    pub categories: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keywords: Vec<String>,
+    pub interval: u32,
+    #[serde(default)]
+    pub permissions: Permissions,
+    #[serde(default)]
+    pub variables: Vec<Variable>,
+    #[serde(default)]
+    pub settings: Vec<Setting>,
+    pub presence: PresenceTemplate,
+}
+
+pub fn is_plugin_id(id: &str) -> bool {
+    let segments: Vec<_> = id.split('.').collect();
+    id.len() <= 80
+        && segments.len() >= 2
+        && id.starts_with(|c: char| c.is_ascii_lowercase())
+        && segments.iter().all(|segment| {
+            segment.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+                && segment
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        })
+}
+
+/// A file directly in the package: no folders, no hidden files.
+fn is_plain_file(name: &str, extensions: &[&str]) -> bool {
+    name.rsplit_once('.').is_some_and(|(stem, extension)| {
+        !stem.is_empty()
+            && extensions.contains(&extension)
+            && stem
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    })
+}
+
+fn is_host_pattern(host: &str) -> bool {
+    if let Some(key) = host
+        .strip_prefix("{settings.")
+        .and_then(|rest| rest.strip_suffix('}'))
+    {
+        return is_key(key);
+    }
+    let labels: Vec<_> = host.strip_prefix("*.").unwrap_or(host).split('.').collect();
+    labels.len() >= 2
+        && labels
+            .last()
+            .is_some_and(|tld| tld.starts_with(|c: char| c.is_ascii_lowercase()))
+        && labels.iter().all(|label| {
+            !label.is_empty()
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        })
+}
+
+fn is_key(key: &str) -> bool {
+    key.len() <= 40
+        && key.starts_with(|c: char| c.is_ascii_alphabetic())
+        && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+impl Manifest {
+    pub fn parse(bytes: &[u8]) -> Result<Self, ManifestError> {
+        let manifest: Self = serde_json::from_slice(bytes)?;
+        manifest.validate()?;
+        Ok(manifest)
+    }
+
+    pub fn validate(&self) -> Result<(), ManifestError> {
+        let check = |ok: bool, message: &str| {
+            if ok {
+                Ok(())
+            } else {
+                Err(ManifestError::Invalid(message.into()))
+            }
+        };
+        let short = |text: &str, limit: usize| !text.is_empty() && text.chars().count() <= limit;
+        check(self.manifest_version == 1, "unknown manifestVersion")?;
+        check(
+            is_plugin_id(&self.id),
+            "id must be a reverse domain name in lowercase",
+        )?;
+        check(short(&self.name, 40), "name must have 1 to 40 characters")?;
+        check(
+            short(&self.description, 160),
+            "description must have 1 to 160 characters",
+        )?;
+        check(
+            short(&self.author.name, 60),
+            "author.name must have 1 to 60 characters",
+        )?;
+        check(
+            is_plain_file(&self.main, &["js"]),
+            "main must be a .js file in the root folder",
+        )?;
+        check(
+            is_plain_file(&self.icon, &["svg", "png"]),
+            "icon must be a .svg or .png file in the root folder",
+        )?;
+        check(
+            (1..=3600).contains(&self.interval),
+            "interval must be 1 to 3600 seconds",
+        )?;
+        check(
+            VersionReq::parse(&self.engines.xrpc).is_ok(),
+            "engines.xrpc is not a range",
+        )?;
+        check(!self.categories.is_empty(), "categories must not be empty")?;
+        let keys: BTreeSet<_> = self.settings.iter().map(|setting| &setting.key).collect();
+        check(
+            keys.len() == self.settings.len(),
+            "settings have duplicate keys",
+        )?;
+        check(
+            keys.iter().all(|key| is_key(key)),
+            "a setting has an invalid key",
+        )?;
+        for host in &self.permissions.network {
+            check(
+                is_host_pattern(host),
+                &format!("\"{host}\" is not a valid host"),
+            )?;
+        }
+        if let Some(ProcessAccess::All(text)) = &self.permissions.processes {
+            check(text == "*", "permissions.processes must be a list or \"*\"")?;
+        }
+        Ok(())
+    }
+
+    pub fn check_compatible(&self, app: &Version) -> Result<(), ManifestError> {
+        let needed = VersionReq::parse(&self.engines.xrpc)
+            .map_err(|error| ManifestError::Invalid(error.to_string()))?;
+        // A pre-release counts as the version it leads to.
+        let release = Version::new(app.major, app.minor, app.patch);
+        if !needed.matches(&release) {
+            return Err(ManifestError::AppTooOld {
+                needed: self.engines.xrpc.clone(),
+                current: app.clone(),
+            });
+        }
+        let supported = self
+            .platforms
+            .as_ref()
+            .is_none_or(|list| list.contains(std::env::consts::OS));
+        if supported {
+            Ok(())
+        } else {
+            Err(ManifestError::Platform)
+        }
+    }
+
+    /// Stored values with defaults for whatever is missing or of the wrong type.
+    pub fn complete_settings(&self, stored: &BTreeMap<String, Value>) -> BTreeMap<String, Value> {
+        self.settings
+            .iter()
+            .map(|setting| {
+                let value = stored
+                    .get(&setting.key)
+                    .filter(|value| setting.accepts(value));
+                (
+                    setting.key.clone(),
+                    value.cloned().unwrap_or_else(|| setting.fallback()),
+                )
+            })
+            .collect()
+    }
+
+    /// Keys of required settings that are visible and still empty.
+    pub fn missing_settings(&self, settings: &BTreeMap<String, Value>) -> Vec<String> {
+        let visible = |setting: &&Setting| {
+            setting
+                .visible_when
+                .as_ref()
+                .is_none_or(|when| settings.get(&when.key) == Some(&when.equals))
+        };
+        let empty = |value: Option<&Value>| match value {
+            None | Some(Value::Null) => true,
+            Some(Value::String(text)) => text.trim().is_empty(),
+            Some(Value::Array(items)) => items.is_empty(),
+            Some(_) => false,
+        };
+        self.settings
+            .iter()
+            .filter(|setting| setting.required)
+            .filter(visible)
+            .filter(|setting| empty(settings.get(&setting.key)))
+            .map(|setting| setting.key.clone())
+            .collect()
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    pub fn sample() -> Value {
+        json!({
+            "manifestVersion": 1,
+            "id": "com.example.demo",
+            "name": "Demo",
+            "version": "1.2.3",
+            "description": "A demo.",
+            "author": { "name": "Someone" },
+            "license": "MIT",
+            "main": "main.js",
+            "icon": "icon.svg",
+            "engines": { "xrpc": ">=0.1.0" },
+            "categories": ["other"],
+            "interval": 5,
+            "permissions": { "network": ["api.example.com", "{settings.server}"] },
+            "settings": [
+                { "key": "server", "type": "text", "label": "Server", "required": true },
+                { "key": "loud", "type": "toggle", "label": "Loud" },
+                { "key": "token", "type": "secret", "label": "Token", "required": true,
+                  "visibleWhen": { "key": "loud", "equals": true } }
+            ],
+            "presence": { "type": "playing", "details": "{title}" },
+        })
+    }
+
+    fn parse(change: impl FnOnce(&mut Value)) -> Result<Manifest, ManifestError> {
+        let mut manifest = sample();
+        change(&mut manifest);
+        Manifest::parse(manifest.to_string().as_bytes())
+    }
+
+    #[test]
+    fn accepts_the_sample_and_keeps_every_field() {
+        let manifest = parse(|_| {}).unwrap();
+        assert_eq!(
+            serde_json::to_value(&manifest).unwrap()["settings"],
+            sample()["settings"]
+        );
+    }
+
+    #[test]
+    fn rejects_bad_values() {
+        assert!(parse(|m| m["id"] = json!("../evil")).is_err());
+        assert!(parse(|m| m["id"] = json!("demo")).is_err());
+        assert!(parse(|m| m["main"] = json!("../main.js")).is_err());
+        assert!(parse(|m| m["main"] = json!(".js")).is_err());
+        assert!(parse(|m| m["interval"] = json!(0)).is_err());
+        assert!(parse(|m| m["extra"] = json!(1)).is_err());
+        assert!(parse(|m| m["permissions"]["files"] = json!(true)).is_err());
+        assert!(parse(|m| m["permissions"]["processes"] = json!("all")).is_err());
+        for host in [
+            "*",
+            "localhost",
+            "127.0.0.1",
+            "https://a.example",
+            "a.example/x",
+            "*.*.a.b",
+        ] {
+            assert!(
+                parse(|m| m["permissions"]["network"] = json!([host])).is_err(),
+                "{host}"
+            );
+        }
+    }
+
+    #[test]
+    fn compatibility_depends_on_version_and_platform() {
+        let manifest = parse(|_| {}).unwrap();
+        assert!(manifest.check_compatible(&Version::new(0, 1, 0)).is_ok());
+        assert!(
+            manifest
+                .check_compatible(&"0.1.0-beta.1".parse().unwrap())
+                .is_ok()
+        );
+        assert!(manifest.check_compatible(&Version::new(0, 0, 9)).is_err());
+        let foreign = parse(|m| m["platforms"] = json!(["beos"])).unwrap();
+        assert!(matches!(
+            foreign.check_compatible(&Version::new(1, 0, 0)),
+            Err(ManifestError::Platform)
+        ));
+    }
+
+    #[test]
+    fn settings_fall_back_when_missing_or_mistyped() {
+        let manifest = parse(|_| {}).unwrap();
+        let stored = [
+            ("loud".to_owned(), json!("yes")),
+            ("gone".to_owned(), json!(1)),
+        ]
+        .into();
+        let settings = manifest.complete_settings(&stored);
+        assert_eq!(settings["loud"], json!(false));
+        assert_eq!(settings.len(), 3);
+        assert_eq!(manifest.missing_settings(&settings), ["server"]);
+        let stored = [
+            ("loud".to_owned(), json!(true)),
+            ("server".to_owned(), json!("x")),
+        ]
+        .into();
+        assert_eq!(
+            manifest.missing_settings(&manifest.complete_settings(&stored)),
+            ["token"]
+        );
+    }
+
+    #[test]
+    fn permission_comparison() {
+        let parse = |value: Value| serde_json::from_value::<Permissions>(value).unwrap();
+        let small = parse(json!({ "network": ["a.example"], "processes": ["code"] }));
+        let large = parse(
+            json!({ "network": ["a.example", "b.example"], "processes": "*", "media": true }),
+        );
+        assert!(small.within(&large));
+        assert!(!large.within(&small));
+        assert_eq!(large.intersect(&small), small);
+        assert_eq!(
+            small.intersect(&Permissions::default()),
+            Permissions::default()
+        );
+    }
+}

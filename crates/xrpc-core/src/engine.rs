@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    presence::PresenceTemplate,
+    presence::{PresenceButton, PresenceTemplate},
     render::{RenderClock, RenderedPresence, render_presence},
     template::Variables,
 };
@@ -147,10 +147,21 @@ pub fn midnight(now: DateTime<Local>) -> i64 {
         .timestamp_millis()
 }
 
+pub const HOMEPAGE: &str = "https://xrpc.niessen.dev";
+
+/// Shown when neither the user nor the plugin has set any buttons.
+pub fn promotion_button() -> PresenceButton {
+    PresenceButton {
+        label: "Get xrpc".into(),
+        url: HOMEPAGE.into(),
+    }
+}
+
 pub fn render_candidate(
     candidate: &Candidate,
     builtins: &Variables,
     now: DateTime<Local>,
+    promote: bool,
 ) -> RenderedPresence {
     let mut variables = builtins.clone();
     variables.extend(candidate.variables.clone());
@@ -158,7 +169,12 @@ pub fn render_candidate(
         since: candidate.since,
         midnight: midnight(now),
     };
-    render_presence(&candidate.template, &variables, clock)
+    let mut presence = render_presence(&candidate.template, &variables, clock);
+    // An empty list is a decision of the user, only a missing one gets the default.
+    if promote && candidate.template.buttons.is_none() {
+        presence.buttons.push(promotion_button());
+    }
+    presence
 }
 
 #[cfg(test)]
@@ -226,6 +242,18 @@ mod tests {
         assert!(conditions.met(at("2026-12-25 01:00"), &running));
         assert!(!conditions.met(at("2026-12-25 01:00"), &BTreeSet::new()));
         assert_eq!(process_key(r"C:\Apps\Code.EXE"), "code");
+    }
+
+    #[test]
+    fn promotion_gives_way_to_any_choice() {
+        let mut candidate = candidates(&["a"]).remove(0);
+        let buttons = |candidate: &Candidate, promote| {
+            render_candidate(candidate, &Variables::new(), Local::now(), promote).buttons
+        };
+        assert_eq!(buttons(&candidate, true), [promotion_button()]);
+        assert_eq!(buttons(&candidate, false), []);
+        candidate.template.buttons = Some(Vec::new());
+        assert_eq!(buttons(&candidate, true), []);
     }
 
     #[test]

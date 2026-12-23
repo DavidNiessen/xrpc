@@ -5,7 +5,7 @@ import { z } from "zod";
 import { manifestSchema, marketplaceSchema } from "../src/index";
 
 const out = new URL("../dist/", import.meta.url);
-const root = "https://davidniessen.github.io/xrpc/schema";
+const root = "https://xrpc.niessen.dev/schema";
 
 const files = {
   "plugin.v1.json": { title: "xrpc plugin manifest", schema: manifestSchema },

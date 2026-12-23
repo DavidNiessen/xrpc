@@ -67,6 +67,23 @@ pub struct RenderedPresence {
     pub party: Option<(i64, i64)>,
 }
 
+/// Start and end are computed from a position that is a little off each time.
+const JITTER_MS: i64 = 1500;
+
+impl RenderedPresence {
+    /// Keeps the timestamps of `previous` if they only moved by measuring
+    /// error, so that the same song does not count as a change.
+    pub fn settle(&mut self, previous: &Self) {
+        let close = |a: Option<i64>, b: Option<i64>| match (a, b) {
+            (Some(a), Some(b)) => (a - b).abs() < JITTER_MS,
+            (a, b) => a == b,
+        };
+        if close(self.start, previous.start) && close(self.end, previous.end) {
+            (self.start, self.end) = (previous.start, previous.end);
+        }
+    }
+}
+
 fn is_web_url(value: &str, limit: usize) -> bool {
     let rest = ["https://", "http://"].iter().find_map(|scheme| {
         let head = value.get(..scheme.len())?;
@@ -193,6 +210,25 @@ mod tests {
         #[serde(default)]
         vars: Variables,
         out: RenderedPresence,
+    }
+
+    #[test]
+    fn settling_ignores_small_shifts_only() {
+        let at = |start, end| RenderedPresence {
+            start,
+            end,
+            ..Default::default()
+        };
+        let previous = at(Some(10_000), Some(20_000));
+        let settled = |mut presence: RenderedPresence| {
+            presence.settle(&previous);
+            presence
+        };
+        assert_eq!(settled(at(Some(10_900), Some(19_500))), previous);
+        let moved = at(Some(15_000), Some(25_000));
+        assert_eq!(settled(moved.clone()), moved);
+        let without_end = at(Some(10_100), None);
+        assert_eq!(settled(without_end.clone()), without_end);
     }
 
     #[test]

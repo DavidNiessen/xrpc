@@ -125,6 +125,10 @@ Every string is a template.
 }
 ```
 
+A template without a `buttons` key gets one button, "Get xrpc", which leads to
+https://xrpc.niessen.dev. Buttons from the user or a plugin replace it, an empty
+list removes it, and a setting turns it off everywhere.
+
 Timestamp modes: `none`, `session` (since the source became active), `clock`
 (since local midnight, so the counter shows the time of day), `custom` (Unix
 milliseconds from templates).
@@ -145,7 +149,7 @@ README.md       shown in the marketplace
 
 ```jsonc
 {
-  "$schema": "https://davidniessen.github.io/xrpc/schema/plugin.v1.json",
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
   "manifestVersion": 1,
   "id": "dev.xrpc.apple-music", // reverse domain, lowercase, permanent
   "name": "Apple Music",
@@ -233,12 +237,12 @@ A marketplace is a JSON file on any HTTPS host. In a GitHub repository it is
 
 ```jsonc
 {
-  "$schema": "https://davidniessen.github.io/xrpc/schema/marketplace.v1.json",
+  "$schema": "https://xrpc.niessen.dev/schema/marketplace.v1.json",
   "schemaVersion": 1,
   "id": "dev.xrpc.official",
   "name": "xrpc official",
   "description": "Reviewed plugins from the xrpc repository.",
-  "homepage": "https://davidniessen.github.io/xrpc/marketplace",
+  "homepage": "https://xrpc.niessen.dev/marketplace",
   "plugins": [
     {
       "manifest": {
@@ -313,7 +317,7 @@ whole palette from mode, accent and contrast, so a theme is a small JSON object.
 
 ## 7. Website
 
-Astro, static, on GitHub Pages under `/xrpc/`. Landing page with WebGL and
+Astro, static, on GitHub Pages at https://xrpc.niessen.dev. Landing page with WebGL and
 scroll-driven scenes, downloads that detect the system and read the latest
 release, documentation, and a marketplace built from the same index as the app.
 All content is readable without JavaScript and with reduced motion.
