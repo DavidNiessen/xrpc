@@ -83,6 +83,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
 /// The interface has drawn its first frame.
 #[tauri::command]
 async fn ready(window: WebviewWindow) {
+    log::info!("the window is ready");
     if window.is_visible().is_ok_and(|visible| !visible) {
         window::reveal(&window);
     }

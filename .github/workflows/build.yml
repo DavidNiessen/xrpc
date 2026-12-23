@@ -36,12 +36,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows x64, os: windows-latest, target: x86_64-pc-windows-msvc }
+          - {
+              name: Windows x64,
+              os: windows-latest,
+              target: x86_64-pc-windows-msvc,
+              program: xrpc.exe,
+            }
+          # Cannot be started where it is built.
           - { name: Windows ARM, os: windows-latest, target: aarch64-pc-windows-msvc }
-          - { name: macOS, os: macos-latest, target: universal-apple-darwin }
+          - {
+              name: macOS,
+              os: macos-latest,
+              target: universal-apple-darwin,
+              program: bundle/macos/xrpc.app/Contents/MacOS/xrpc,
+            }
           # The oldest Ubuntu there is, so that the result starts on older systems as well.
-          - { name: Linux x64, os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
-          - { name: Linux ARM, os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - {
+              name: Linux x64,
+              os: ubuntu-22.04,
+              target: x86_64-unknown-linux-gnu,
+              program: "bundle/appimage/*.AppImage",
+            }
+          - {
+              name: Linux ARM,
+              os: ubuntu-22.04-arm,
+              target: aarch64-unknown-linux-gnu,
+              program: "bundle/appimage/*.AppImage",
+            }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -83,6 +104,18 @@ jobs:
           TARGET: ${{ matrix.target }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.ref && secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.ref && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Start it
+        if: matrix.program
+        shell: bash
+        run: |
+          program=$(ls target/${{ matrix.target }}/release/${{ matrix.program }})
+          start=(pnpm tsx scripts/smoke.ts "$program")
+          if [ "$RUNNER_OS" = Linux ]; then
+            start=(xvfb-run --auto-servernum dbus-run-session -- "${start[@]}")
+          fi
+          "${start[@]}"
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
       - name: Collect
         shell: bash
         run: pnpm tsx scripts/release.ts collect "target/${{ matrix.target }}/release/bundle" out
