@@ -151,7 +151,7 @@ export function Settings() {
         <Group title="Presence">
           <SwitchRow
             title="“Get xrpc” on presences without buttons"
-            text="Leads to the website of xrpc. It is the only advertising the project does."
+            text="The only advertising the project does. Discord shows it to others, but not to you."
             checked={settings.promote}
             onChange={(promote) => changeSettings({ promote })}
           />

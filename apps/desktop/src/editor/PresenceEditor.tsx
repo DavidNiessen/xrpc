@@ -237,7 +237,11 @@ export function PresenceEditor({
             )}
             {full.buttons?.length === 0 ? (
               <p className="muted small">This presence has no buttons, not even “Get xrpc”.</p>
-            ) : null}
+            ) : (
+              <p className="muted small">
+                On your own profile, Discord leaves the buttons out. Everyone else sees them.
+              </p>
+            )}
             <AnimatePresence initial={false}>
               {buttons.map((button, at) => (
                 <motion.div
