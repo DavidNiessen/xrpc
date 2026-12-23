@@ -69,24 +69,29 @@ export async function startWebView2(
     socket.addEventListener("open", resolve);
     socket.addEventListener("error", reject);
   });
-  const waiting = new Map<number, (answer: { result: unknown; error?: unknown }) => void>();
+  interface Answer {
+    result?: unknown;
+    error?: unknown;
+  }
+  const waiting = new Map<number, (answer: Answer) => void>();
   socket.addEventListener("message", ({ data }) => {
     const answer = JSON.parse(String(data));
     waiting.get(answer.id)?.(answer);
     waiting.delete(answer.id);
+  });
+  socket.addEventListener("close", () => {
+    for (const settle of waiting.values()) settle({ error: "The window is gone" });
+    waiting.clear();
   });
   let last = 0;
   return {
     ...app,
     async run(body) {
       const id = ++last;
-      const answer = await new Promise<{ result: unknown; error?: unknown }>((resolve, reject) => {
+      const expression = `(async () => { ${body} })()`;
+      const params = { expression, awaitPromise: true, returnByValue: true };
+      const answer = await new Promise<Answer>((resolve) => {
         waiting.set(id, resolve);
-        socket.addEventListener("close", () => reject(new Error("The window is gone")), {
-          once: true,
-        });
-        const expression = `(async () => { ${body} })()`;
-        const params = { expression, awaitPromise: true, returnByValue: true };
         socket.send(JSON.stringify({ id, method: "Runtime.evaluate", params }));
       });
       const { result, exceptionDetails } = (answer.result ?? {}) as {
