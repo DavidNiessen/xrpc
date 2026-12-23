@@ -4,6 +4,15 @@ updates:
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(deps)" }
+    # pnpm refuses versions that are only hours old, and an update that wants one fails.
+    cooldown: { default-days: 4 }
+    ignore:
+      # Follows the version in .node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Astro and the declarations of the SDK decide when this can move.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       npm:
         patterns: ["*"]
@@ -12,6 +21,9 @@ updates:
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(deps)" }
+    ignore:
+      # Has to be the version that Tauri uses, because both pass windows to each other.
+      - dependency-name: windows
     groups:
       cargo:
         patterns: ["*"]
