@@ -20,7 +20,7 @@ use xrpc_core::engine::process_key;
 
 use super::{
     Answer, Element, ElementValue, ReadableApp, Role, Screen, ScreenState, Source,
-    common::{MAX_ELEMENTS, is_telling, new_id, shorten},
+    common::{MAX_ELEMENTS, Pace, is_telling, new_id, shorten},
 };
 
 const ATTRIBUTES: [&str; 10] = [
@@ -38,7 +38,7 @@ const ATTRIBUTES: [&str; 10] = [
 const MAX_DEPTH: usize = 60;
 /// For one question to the program, in seconds.
 const TIMEOUT: f32 = 1.0;
-/// For a whole window.
+/// For all elements of a refresh.
 const BUDGET: Duration = Duration::from_secs(3);
 
 pub struct Window {
@@ -171,12 +171,12 @@ impl Source for Window {
         if !access(false) {
             return Ok(Screen::without_elements(ScreenState::Denied));
         }
-        let deadline = Instant::now() + BUDGET;
+        let mut pace = Pace::start();
         let mut elements = Vec::new();
         let mut found = false;
         for window in self.windows() {
             found = true;
-            self.collect(&window, 0, deadline, &mut elements);
+            self.collect(&window, 0, &mut pace, &mut elements);
         }
         if found && elements.is_empty() {
             return Err(format!("{} does not answer", self.app.id));
@@ -276,10 +276,10 @@ impl Window {
         &mut self,
         element: &CFRetained<AXUIElement>,
         depth: usize,
-        deadline: Instant,
+        pace: &mut Pace,
         list: &mut Vec<Element>,
     ) {
-        if depth > MAX_DEPTH || list.len() >= MAX_ELEMENTS || Instant::now() > deadline {
+        if depth > MAX_DEPTH {
             return;
         }
         let Some(values) = self.values(element) else {
@@ -297,7 +297,10 @@ impl Window {
             }
         }
         for child in values.children() {
-            self.collect(&child, depth + 1, deadline, list);
+            self.collect(&child, depth + 1, pace, list);
+            if list.len() >= MAX_ELEMENTS || !pace.go_on() {
+                return;
+            }
         }
     }
 }

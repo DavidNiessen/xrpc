@@ -15,7 +15,7 @@ use windows::{
         UI::{
             Accessibility::{
                 CUIAutomation8, IUIAutomation2, IUIAutomationCacheRequest, IUIAutomationElement,
-                TreeScope_Element, TreeScope_Subtree, UIA_BoundingRectanglePropertyId,
+                IUIAutomationTreeWalker, TreeScope_Element, UIA_BoundingRectanglePropertyId,
                 UIA_ButtonControlTypeId, UIA_CheckBoxControlTypeId, UIA_ComboBoxControlTypeId,
                 UIA_ControlTypePropertyId, UIA_DataGridControlTypeId, UIA_DataItemControlTypeId,
                 UIA_EditControlTypeId, UIA_ImageControlTypeId, UIA_IsPasswordPropertyId,
@@ -34,7 +34,7 @@ use windows::{
 
 use super::{
     Answer, Element, ElementValue, ReadableApp, Role, Screen, ScreenState, Source,
-    common::{MAX_ELEMENTS, is_telling, new_id, shorten},
+    common::{MAX_ELEMENTS, Pace, is_telling, new_id, shorten},
 };
 use crate::environment::platform::process_name;
 
@@ -65,8 +65,8 @@ impl Drop for Com {
 /// The order of the fields is the order in which they are dropped.
 pub struct Window {
     elements: HashMap<u64, IUIAutomationElement>,
-    whole: IUIAutomationCacheRequest,
-    single: IUIAutomationCacheRequest,
+    walker: IUIAutomationTreeWalker,
+    request: IUIAutomationCacheRequest,
     automation: IUIAutomation2,
     app: &'static ReadableApp,
     _com: Com,
@@ -112,19 +112,17 @@ impl Source for Window {
             // A program that hangs would otherwise block for up to 20 seconds.
             automation.SetConnectionTimeout(1000).map_err(message)?;
             automation.SetTransactionTimeout(2000).map_err(message)?;
-            let request = |scope| -> windows::core::Result<_> {
-                let request = automation.CreateCacheRequest()?;
-                for property in PROPERTIES {
-                    request.AddProperty(property)?;
-                }
-                request.SetTreeScope(scope)?;
-                request.SetTreeFilter(&automation.RawViewCondition()?)?;
-                Ok(request)
-            };
+            let view = automation.RawViewCondition().map_err(message)?;
+            let request = automation.CreateCacheRequest().map_err(message)?;
+            for property in PROPERTIES {
+                request.AddProperty(property).map_err(message)?;
+            }
+            request.SetTreeScope(TreeScope_Element).map_err(message)?;
+            request.SetTreeFilter(&view).map_err(message)?;
             Ok(Self {
                 elements: HashMap::new(),
-                whole: request(TreeScope_Subtree).map_err(message)?,
-                single: request(TreeScope_Element).map_err(message)?,
+                walker: automation.CreateTreeWalker(&view).map_err(message)?,
+                request,
                 automation,
                 app,
                 _com: com,
@@ -137,14 +135,15 @@ impl Source for Window {
         let windows = windows_of(self.app);
         let mut elements = Vec::new();
         let mut failure = None;
+        let mut pace = Pace::start();
         for &window in &windows {
             // SAFETY: the handle may be stale by now, which is an error and nothing worse.
             let root = unsafe {
                 self.automation
-                    .ElementFromHandleBuildCache(window, &self.whole)
+                    .ElementFromHandleBuildCache(window, &self.request)
             };
             match root {
-                Ok(root) => self.collect(&root, 0, &mut elements),
+                Ok(root) => self.collect(&root, 0, &mut pace, &mut elements),
                 Err(error) => failure = Some(message(error)),
             }
         }
@@ -164,7 +163,7 @@ impl Source for Window {
             .filter_map(|id| {
                 let element = self.elements.get(id)?;
                 // SAFETY: the element comes from this thread. One that is gone is an error.
-                let fresh = unsafe { element.BuildUpdatedCache(&self.single) }.ok()?;
+                let fresh = unsafe { element.BuildUpdatedCache(&self.request) }.ok()?;
                 (!is_secret(&fresh)).then(|| describe(*id, &fresh))
             })
             .collect::<Vec<_>>();
@@ -181,9 +180,16 @@ impl Source for Window {
 }
 
 impl Window {
-    fn collect(&mut self, element: &IUIAutomationElement, depth: usize, list: &mut Vec<Element>) {
-        if depth > MAX_DEPTH || list.len() >= MAX_ELEMENTS || is_secret(element) || is_list(element)
-        {
+    /// Goes from element to element instead of asking for all of them at once. That
+    /// leaves the program time in between, and what is left out is never touched.
+    fn collect(
+        &mut self,
+        element: &IUIAutomationElement,
+        depth: usize,
+        pace: &mut Pace,
+        list: &mut Vec<Element>,
+    ) {
+        if depth > MAX_DEPTH || is_secret(element) || is_list(element) {
             return;
         }
         // A window inside the window, for example the browser of rekordbox.
@@ -199,16 +205,21 @@ impl Window {
                 list.push(found);
             }
         }
-        // SAFETY: only reads what the request has fetched. No children is an error here.
-        unsafe {
-            let Ok(children) = element.GetCachedChildren() else {
+        // SAFETY: the elements come from this thread. The end of the list is an error here.
+        let mut next = unsafe {
+            self.walker
+                .GetFirstChildElementBuildCache(element, &self.request)
+        };
+        while let Ok(child) = next {
+            self.collect(&child, depth + 1, pace, list);
+            if list.len() >= MAX_ELEMENTS || !pace.go_on() {
                 return;
-            };
-            for index in 0..children.Length().unwrap_or(0) {
-                if let Ok(child) = children.GetElement(index) {
-                    self.collect(&child, depth + 1, list);
-                }
             }
+            // SAFETY: as above.
+            next = unsafe {
+                self.walker
+                    .GetNextSiblingElementBuildCache(&child, &self.request)
+            };
         }
     }
 }

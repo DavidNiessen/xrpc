@@ -112,10 +112,10 @@ impl Screen {
 pub const MAX_REFRESH: usize = 100;
 /// Going through a whole window keeps the program busy for a moment, so it is
 /// not done more often than this. Refreshing known elements costs next to nothing.
-const READ_INTERVAL: Duration = Duration::from_secs(4);
+const READ_INTERVAL: Duration = Duration::from_secs(10);
 const REFRESH_INTERVAL: Duration = Duration::from_millis(200);
 /// How long a program may take to answer.
-const DEADLINE: Duration = Duration::from_secs(4);
+const DEADLINE: Duration = Duration::from_secs(8);
 /// Without questions for this long, the thread ends and lets go of everything.
 const IDLE: Duration = Duration::from_secs(90);
 
