@@ -26,6 +26,7 @@ use xrpc_plugins::environment::DesktopEnvironment;
 const AUTOSTART: &str = "--autostart";
 
 fn main() {
+    log_panics();
     let app = tauri::Builder::default()
         // Has to come first: a second start only wakes the first one.
         .plugin(tauri_plugin_single_instance::init(|app, arguments, _| {
@@ -80,6 +81,18 @@ fn main() {
         }
         _ => {}
     });
+}
+
+/// Without this, an app that has no console ends without a word.
+fn log_panics() {
+    let print = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        let thread = std::thread::current();
+        let name = thread.name().unwrap_or("without a name");
+        log::error!("thread {name}: {panic}");
+        log::logger().flush();
+        print(panic);
+    }));
 }
 
 fn setup(tauri: &mut TauriApp) -> Result<(), Box<dyn std::error::Error>> {
