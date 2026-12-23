@@ -3,11 +3,7 @@
 use std::{collections::BTreeMap, path::Path, sync::Arc, time::Duration};
 
 use serde_json::{Value, json};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::{UnixListener, UnixStream},
-    time::timeout,
-};
+use tokio::time::timeout;
 use xrpc_core::discord::Endpoints;
 use xrpc_plugins::{
     Package, Permissions, environment::FakeEnvironment, marketplace::OFFICIAL_INDEX,
@@ -166,53 +162,64 @@ fn presence(details: &str) -> Presence {
     presence
 }
 
-async fn read(stream: &mut UnixStream) -> Value {
-    stream.read_u32_le().await.unwrap();
-    let mut body = vec![0; stream.read_u32_le().await.unwrap() as usize];
-    stream.read_exact(&mut body).await.unwrap();
-    serde_json::from_slice(&body).unwrap()
-}
+/// Discord on Windows uses a named pipe, which is only another way to connect.
+#[cfg(unix)]
+mod discord {
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::{UnixListener, UnixStream},
+    };
 
-#[tokio::test]
-async fn a_presence_reaches_discord_with_the_button_of_xrpc() {
-    let folder = tempfile::tempdir().unwrap();
-    let discord = UnixListener::bind(folder.path().join("discord-ipc-0")).unwrap();
-    let app = App::start(options(folder.path(), Arc::default())).unwrap();
-    let mut own = presence("Hello {username}");
-    let id = app.save_presence(own.clone()).unwrap();
+    use super::*;
 
-    let (mut stream, _) = discord.accept().await.unwrap();
-    assert_eq!(
-        read(&mut stream).await["client_id"],
-        crate::DEFAULT_CLIENT_ID
-    );
-    let ready = json!({
+    async fn read(stream: &mut UnixStream) -> Value {
+        stream.read_u32_le().await.unwrap();
+        let mut body = vec![0; stream.read_u32_le().await.unwrap() as usize];
+        stream.read_exact(&mut body).await.unwrap();
+        serde_json::from_slice(&body).unwrap()
+    }
+
+    #[tokio::test]
+    async fn a_presence_reaches_discord_with_the_button_of_xrpc() {
+        let folder = tempfile::tempdir().unwrap();
+        let discord = UnixListener::bind(folder.path().join("discord-ipc-0")).unwrap();
+        let app = App::start(options(folder.path(), Arc::default())).unwrap();
+        let mut own = presence("Hello {username}");
+        let id = app.save_presence(own.clone()).unwrap();
+
+        let (mut stream, _) = discord.accept().await.unwrap();
+        assert_eq!(
+            read(&mut stream).await["client_id"],
+            crate::DEFAULT_CLIENT_ID
+        );
+        let ready = json!({
         "cmd": "DISPATCH", "evt": "READY",
         "data": { "user": { "id": "7", "username": "dev", "global_name": "Dev", "avatar": null } },
     })
     .to_string();
-    stream.write_u32_le(1).await.unwrap();
-    stream.write_u32_le(ready.len() as u32).await.unwrap();
-    stream.write_all(ready.as_bytes()).await.unwrap();
+        stream.write_u32_le(1).await.unwrap();
+        stream.write_u32_le(ready.len() as u32).await.unwrap();
+        stream.write_all(ready.as_bytes()).await.unwrap();
 
-    let activity = async |stream: &mut UnixStream, wanted: &str| loop {
-        let activity = read(stream).await["args"]["activity"].take();
-        if activity["details"] == wanted {
-            return activity;
-        }
-    };
-    let limit = Duration::from_secs(10);
-    let sent = timeout(limit, activity(&mut stream, "Hello Dev"))
-        .await
-        .unwrap();
-    assert_eq!(sent["buttons"][0]["url"], "https://xrpc.niessen.dev");
+        let activity = async |stream: &mut UnixStream, wanted: &str| loop {
+            let activity = read(stream).await["args"]["activity"].take();
+            if activity["details"] == wanted {
+                return activity;
+            }
+        };
+        let limit = Duration::from_secs(10);
+        let sent = timeout(limit, activity(&mut stream, "Hello Dev"))
+            .await
+            .unwrap();
+        assert_eq!(sent["buttons"][0]["url"], "https://xrpc.niessen.dev");
 
-    own.id = id;
-    own.template.details = Some("Bye".into());
-    own.template.buttons = Some(Vec::new());
-    app.save_presence(own).unwrap();
-    let sent = timeout(limit, activity(&mut stream, "Bye")).await.unwrap();
-    assert_eq!(sent["buttons"], Value::Null);
+        own.id = id;
+        own.template.details = Some("Bye".into());
+        own.template.buttons = Some(Vec::new());
+        app.save_presence(own).unwrap();
+        let sent = timeout(limit, activity(&mut stream, "Bye")).await.unwrap();
+        assert_eq!(sent["buttons"], Value::Null);
+    }
 }
 
 #[tokio::test]
@@ -285,8 +292,10 @@ async fn plugins_run_with_their_settings_and_can_be_changed() {
 
     let settings = [("word".to_owned(), json!("bye"))].into();
     test.app.set_plugin_settings(ID, settings).unwrap();
-    let mut template = xrpc_core::PresenceTemplate::default();
-    template.state = Some("I say {word|upper}".into());
+    let template = xrpc_core::PresenceTemplate {
+        state: Some("I say {word|upper}".into()),
+        ..Default::default()
+    };
     test.app.set_plugin_template(ID, template).unwrap();
     let live = test
         .until(|live| {
