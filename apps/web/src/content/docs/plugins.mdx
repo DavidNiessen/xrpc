@@ -108,7 +108,7 @@ const { hungry } = response.json<{ hungry: boolean }>();
 npm run dev
 ```
 
-In xrpc, open **Plugins**, **Add**, **Development folder** and choose the `dist` folder of the project. Every time you save, the plugin is built and loaded again. Its log is on its page.
+In xrpc, turn on **I write plugins** in **Settings**. Then open **Plugins**, **Add**, **Load a folder while you work on it** and choose the `dist` folder of the project. Every time you save, the plugin is built and loaded again. What it writes is on its tab **Log**.
 
 ## 5. Test it
 
@@ -152,8 +152,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci

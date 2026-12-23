@@ -16,7 +16,7 @@ You do not have to do this. A plugin in your own repository or [marketplace](/do
 3. Keep your own id, such as `io.github.yourname.sourdough`. Ids that start with `dev.xrpc.` belong to the project.
 4. Run `pnpm build:plugins`. It builds, checks and packs every plugin and writes the marketplace for this site.
 5. Run `pnpm check` and `pnpm test`.
-6. Open the pull request. Say what the plugin is for and how it can be tried.
+6. Open the pull request with the title `feat(plugins): add <name>`. Say what the plugin is for and how it can be tried.
 
 ## What we look at
 
@@ -31,6 +31,6 @@ You do not have to do this. A plugin in your own repository or [marketplace](/do
 
 ## After that
 
-Updates are pull requests too. Raise the `version`, and the new package goes out with the next build of the site. New permissions stand out in the review and have to be approved by everyone who uses the plugin.
+Updates are pull requests too. Raise the `version`, which the pipeline checks, and the new package goes out with the next build of the site. New permissions stand out in the review and have to be approved by everyone who uses the plugin.
 
 If you no longer want to look after it, tell us. Somebody else can take over, or it is removed from the marketplace. It stays with the people who installed it.
