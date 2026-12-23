@@ -1,0 +1,58 @@
+---
+title: Questions
+description: Frequent questions about xrpc, Discord rich presence, bans, buttons, performance and licences.
+group: Background
+order: 2
+---
+
+## Can I get banned for this?
+
+Rich presence is an official feature of Discord, and xrpc uses the documented local interface for it. It does not change the Discord client, does not use your token and does not act in your name. What you write is subject to the rules of Discord, as everything else on your profile.
+
+## Does xrpc belong to Discord?
+
+No. It is an independent open source project.
+
+## Does it cost anything?
+
+No. xrpc is MIT licensed. There is no paid version.
+
+## Why is there a button that says "Get xrpc"?
+
+It is the default for a presence without buttons of its own, and the only advertising the project does. Set your own button and it is gone. You can also turn it off everywhere in the settings.
+
+## Can I show two things at once?
+
+One presence of xrpc is shown at a time. You can combine values in one presence, or let several take turns. Games and apps that talk to Discord themselves appear next to it.
+
+## Why does Discord show another game as well?
+
+Discord recognises games by itself. If you do not want that, open **User Settings**, **Registered Games** in Discord and switch it off for the game.
+
+## Does it have to run all the time?
+
+Yes. When xrpc closes, Discord removes the presence. The app can start with the system and stay in the tray.
+
+## Is it heavy?
+
+It is built with Tauri and Rust and uses the web view of the system instead of bringing a browser along. While the window is closed, only the part in Rust is working.
+
+## Does it work on a phone?
+
+There is no app for phones. Neither iOS nor Android lets another app reach Discord in this way. Your presence is visible on phones, of course.
+
+## Does it work with Vesktop, Canary or PTB?
+
+Discord PTB and Canary open the same local connection as the stable version, and so does Vesktop. On Linux, xrpc also looks in the folders that their Flatpak packages use.
+
+## Where are my settings?
+
+In the data folder of your user. The page **Settings** can create a backup and read one. Keys and passwords are not in it.
+
+## Can I use a plugin that is not in the official marketplace?
+
+Yes, from GitHub, from another marketplace or from a file. See [Marketplaces](/docs/marketplaces/).
+
+## How can I help?
+
+Write a plugin, improve a text, report what is broken. The [repository](https://github.com/DavidNiessen/xrpc) is the place for all of it.

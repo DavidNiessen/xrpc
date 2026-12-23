@@ -1,0 +1,248 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.plex",
+  "name": "Plex",
+  "version": "1.0.0",
+  "description": "Shows the films, series and music you play from your own Plex Media Server.",
+  "author": {
+    "name": "xrpc",
+    "url": "https://github.com/DavidNiessen/xrpc"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/plex",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#e5a00d",
+  "engines": {
+    "xrpc": ">=0.1.0"
+  },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["video", "music"],
+  "keywords": ["media server", "films", "series", "plexamp", "self-hosted"],
+  "interval": 10,
+  "permissions": {
+    "network": ["{settings.server}", "itunes.apple.com"]
+  },
+  "variables": [
+    {
+      "key": "headline",
+      "label": "First line",
+      "description": "Film, series or song, whatever is playing",
+      "example": "The Expanse"
+    },
+    {
+      "key": "subline",
+      "label": "Second line",
+      "description": "Episode, genre or artist, whatever fits",
+      "example": "S02E05 · Home"
+    },
+    {
+      "key": "kind",
+      "label": "Kind",
+      "description": "film, series, song, live or video",
+      "example": "series"
+    },
+    {
+      "key": "title",
+      "label": "Title",
+      "description": "Of the film, the episode or the song",
+      "example": "Home"
+    },
+    {
+      "key": "show",
+      "label": "Series",
+      "example": "The Expanse"
+    },
+    {
+      "key": "season",
+      "label": "Season",
+      "example": "2"
+    },
+    {
+      "key": "episode",
+      "label": "Episode",
+      "example": "5"
+    },
+    {
+      "key": "episodeCode",
+      "label": "Episode code",
+      "example": "S02E05"
+    },
+    {
+      "key": "artist",
+      "label": "Artist",
+      "example": ""
+    },
+    {
+      "key": "album",
+      "label": "Album",
+      "example": ""
+    },
+    {
+      "key": "year",
+      "label": "Year",
+      "example": "2017"
+    },
+    {
+      "key": "genres",
+      "label": "Genres",
+      "example": "Drama, Science Fiction"
+    },
+    {
+      "key": "contentRating",
+      "label": "Age rating",
+      "example": "TV-14"
+    },
+    {
+      "key": "library",
+      "label": "Library",
+      "example": "TV shows"
+    },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Only for songs",
+      "example": ""
+    },
+    {
+      "key": "player",
+      "label": "App",
+      "example": "Plex for LG"
+    },
+    {
+      "key": "device",
+      "label": "Device",
+      "example": "Living room"
+    },
+    {
+      "key": "user",
+      "label": "Username",
+      "example": "nightowl"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while paused",
+      "example": ""
+    },
+    {
+      "key": "position",
+      "label": "Position",
+      "description": "In milliseconds, use with |duration",
+      "example": "840000"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "2580000"
+    },
+    {
+      "key": "startedAt",
+      "label": "Start time",
+      "example": ""
+    },
+    {
+      "key": "endsAt",
+      "label": "End time",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "server",
+      "type": "text",
+      "label": "Server address",
+      "description": "The address of your Plex Media Server with its port.",
+      "placeholder": "http://192.168.1.10:32400",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": "Plex token",
+      "description": "The token of the account that owns the server. The guide of this plugin explains how to find it.",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "username",
+      "type": "text",
+      "label": "Your Plex username",
+      "description": "Only what this user plays is shown. For profiles of a Plex Home, the name of the profile.",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "content",
+      "type": "multiselect",
+      "label": "What to show",
+      "description": "Everything else stays private.",
+      "default": ["film", "series", "music", "live"],
+      "options": [
+        {
+          "value": "film",
+          "label": "Films"
+        },
+        {
+          "value": "series",
+          "label": "Series"
+        },
+        {
+          "value": "music",
+          "label": "Music"
+        },
+        {
+          "value": "live",
+          "label": "Live TV"
+        },
+        {
+          "value": "video",
+          "label": "Other videos"
+        }
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "hiddenLibraries",
+      "type": "list",
+      "label": "Private libraries",
+      "description": "Nothing from these libraries is shown. Enter their names as they appear in Plex.",
+      "placeholder": "Home videos",
+      "maxItems": 50,
+      "group": "Display"
+    },
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show while paused",
+      "description": "Otherwise the presence disappears during a pause.",
+      "default": false,
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers of songs",
+      "description": "Sends title and artist of songs to Apple's public search. Films and series are never sent.",
+      "default": true,
+      "group": "Covers"
+    }
+  ],
+  "presence": {
+    "type": "watching",
+    "name": "Plex",
+    "statusDisplay": "details",
+    "details": "{headline}",
+    "state": "{subline}[[{paused|then: (paused)}]]",
+    "largeImage": "{artwork}",
+    "largeText": "{album}",
+    "timestamps": {
+      "mode": "custom",
+      "start": "{startedAt}",
+      "end": "{endsAt}"
+    }
+  }
+}

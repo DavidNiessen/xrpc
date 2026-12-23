@@ -1,0 +1,353 @@
+---
+import "@xrpc/preview/preview.css";
+import { PresenceCard } from "@xrpc/preview";
+import { type Category, categories } from "@xrpc/schema";
+import Elastic from "~/components/Elastic.astro";
+import Base from "~/layouts/Base.astro";
+import { hue, textOn } from "~/lib/color";
+import { demoPresence } from "~/lib/demo";
+import { plugins } from "~/lib/marketplace";
+import { categoryNames } from "~/lib/words";
+
+const used = categories
+  .map((id: Category) => ({
+    id,
+    count: plugins.filter(({ manifest }) => manifest.categories.includes(id)).length,
+  }))
+  .filter(({ count }) => count);
+---
+
+<Base
+  title="Plugins for xrpc: marketplace"
+  description={`${plugins.length} official plugins that fill your Discord presence with live data: Spotify, Apple Music, Steam, VS Code, Plex, GitHub and more. Free and open source.`}
+  image="marketplace"
+>
+  <div class="ink" data-tone="ink">
+    <div class="wrap top">
+      <Elastic as="h1" lines={["Marketplace"]} fill size="100vw" width={75} />
+      <form role="search" data-filter>
+        <label class="search">
+          <span class="sr-only">Search plugins</span>
+          <input type="search" name="q" placeholder="Search" autocomplete="off" />
+        </label>
+        <fieldset class="categories">
+          <legend class="sr-only">Category</legend>
+          <label>
+            <input type="radio" name="category" value="" checked />
+            <span>All <small>{plugins.length}</small></span>
+          </label>
+          {
+            used.map(({ id, count }) => (
+              <label>
+                <input type="radio" name="category" value={id} />
+                <span>
+                  {categoryNames[id]} <small>{count}</small>
+                </span>
+              </label>
+            ))
+          }
+        </fieldset>
+        <label class="sort">
+          <span aria-hidden="true">Sort</span>
+          <select name="sort" aria-label="Sort">
+            <option value="name">by name</option>
+            <option value="date">by last update</option>
+            <option value="hue">by colour</option>
+          </select>
+        </label>
+      </form>
+      <p class="sr-only" role="status" data-count></p>
+    </div>
+
+    <ul role="list" class="grid" data-grid>
+      {
+        plugins.map(({ id, manifest, accent, icon, page, updatedAt }) => (
+          <li
+            class="tile"
+            style={`--tile:${accent};--on-tile:${textOn(accent)}`}
+            data-id={id}
+            data-name={manifest.name}
+            data-date={updatedAt}
+            data-hue={hue(accent).toFixed(1)}
+            data-categories={manifest.categories.join(" ")}
+            data-text={[
+              manifest.name,
+              manifest.description,
+              ...(manifest.keywords ?? []),
+              ...manifest.categories.map((category) => categoryNames[category]),
+            ]
+              .join(" ")
+              .toLowerCase()}
+          >
+            <div class="head">
+              <h2>
+                <a href={page}>{manifest.name}</a>
+              </h2>
+              <img src={icon} alt="" width="52" height="52" />
+            </div>
+            <p>{manifest.description}</p>
+            <PresenceCard presence={demoPresence(manifest)} />
+          </li>
+        ))
+      }
+      <li class="tile submit" data-submit>
+        <div class="head">
+          <h2><a href="/docs/official/">Yours</a></h2>
+        </div>
+        <p>
+          Write a plugin and open a pull request. Once it is reviewed, it stands here and in the
+          app.
+        </p>
+      </li>
+    </ul>
+    <p class="wrap empty" data-empty hidden>
+      Nothing here by that name. <a href="/docs/plugins/">It could be the first plugin you write.</a>
+    </p>
+    <p class="wrap other">
+      These are the plugins of the official marketplace. You can <a href="/docs/marketplaces/"
+        >add other marketplaces and single plugins</a
+      > in the app.
+    </p>
+  </div>
+</Base>
+
+<script>
+  import { startMarketplace } from "~/scripts/marketplace";
+  startMarketplace();
+</script>
+
+<style>
+  .top {
+    padding-top: calc(var(--header) + clamp(12px, 3vw, 40px));
+  }
+
+  form {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) auto auto;
+    gap: 16px clamp(20px, 3vw, 48px);
+    align-items: center;
+    padding: clamp(20px, 2.4vw, 36px) 0;
+  }
+
+  .search input {
+    width: 100%;
+    height: 52px;
+    padding: 0 22px;
+    font-size: 1.1rem;
+    background: var(--raised);
+    border: 1.5px solid var(--line-strong);
+    border-radius: 26px;
+  }
+
+  .search input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .categories label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .categories input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .categories span {
+    display: block;
+    padding: 9px 14px;
+    border-radius: 22px;
+    transition:
+      background-color var(--x-base),
+      color var(--x-base);
+  }
+
+  .categories small {
+    font-size: 0.72em;
+    vertical-align: 0.45em;
+    opacity: 0.8;
+  }
+
+  .categories label:hover span {
+    background: var(--line);
+  }
+
+  .categories input:checked + span {
+    color: var(--bg);
+    background: var(--fg);
+  }
+
+  .categories input:focus-visible + span {
+    outline: 3px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+
+  .sort {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  .sort span {
+    color: var(--muted);
+  }
+
+  select {
+    min-height: 44px;
+    background: var(--bg);
+    border: 0;
+    border-bottom: 1.5px solid var(--line-strong);
+  }
+
+  :global(html:not(.js)) form {
+    display: none;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    overflow: clip;
+  }
+
+  .tile {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 14px;
+    min-height: 430px;
+    padding: clamp(22px, 2.2vw, 36px);
+    color: var(--on-tile);
+    background: var(--tile);
+  }
+
+  .tile[hidden] {
+    display: none;
+  }
+
+  .head {
+    display: flex;
+    gap: 16px;
+    align-items: start;
+    justify-content: space-between;
+  }
+
+  .head img {
+    flex: none;
+    border-radius: 14px;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--on-tile) 25%, transparent);
+  }
+
+  h2 {
+    font-family: var(--x-font-display);
+    font-size: clamp(2.1rem, 2.9vw, 3.1rem);
+    font-weight: 800;
+    font-stretch: 68%;
+    line-height: 0.95;
+    text-transform: uppercase;
+    transition: font-stretch var(--x-slow) var(--x-ease-out);
+  }
+
+  h2 a {
+    text-decoration: none;
+  }
+
+  h2 a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  h2 a:focus-visible {
+    outline: none;
+  }
+
+  .tile:focus-within {
+    z-index: 1;
+    outline: 4px solid var(--fg);
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) {
+    .tile:hover h2 {
+      font-stretch: 88%;
+    }
+  }
+
+  .tile p {
+    max-width: 34ch;
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+
+  .tile :global(.xp-card) {
+    transition: translate var(--x-slow) var(--x-ease-spring);
+  }
+
+  .tile:hover :global(.xp-card) {
+    translate: 0 -6px;
+  }
+
+  .submit {
+    --tile: var(--bone);
+    --on-tile: var(--bone-fg);
+  }
+
+  .submit h2 {
+    font-stretch: 120%;
+  }
+
+  .empty,
+  .other {
+    padding-block: 40px;
+  }
+
+  .empty {
+    font-size: 1.4rem;
+  }
+
+  .other {
+    color: var(--muted);
+  }
+
+  @media (width < 1180px) {
+    form {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .categories {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (width < 600px) {
+    .tile {
+      min-height: 0;
+    }
+
+    .categories {
+      flex-wrap: nowrap;
+      padding: 4px var(--gutter);
+      margin-inline: calc(-1 * var(--gutter));
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+
+    .sort span {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,85 @@
+---
+import Elastic from "~/components/Elastic.astro";
+import Base from "~/layouts/Base.astro";
+---
+
+<Base
+  title="Privacy - xrpc"
+  description="This site sets no cookies and has no analytics. The xrpc app has no telemetry. What both of them connect to."
+  tone="bone"
+>
+  <article class="bone" data-tone="bone">
+    <div class="wrap">
+      <Elastic as="h1" lines={["We do not", "want to know"]} width={88} size="11vw" />
+      <div class="text">
+        <h2>This site</h2>
+        <p>
+          It sets no cookies, counts no visitors and loads nothing from other servers. There are two
+          exceptions to the last part. The <a href="/download/">download page</a> asks GitHub for the
+          newest version. And if the example of a plugin uses a picture from elsewhere, your browser
+          loads it from there.
+        </p>
+        <p>
+          The pages are hosted by GitHub Pages. GitHub sees your IP address when it delivers them
+          and may keep it in logs for security. That is covered by the <a
+            href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+            >privacy statement of GitHub</a
+          >.
+        </p>
+        <p>
+          If you paint this site in your own colours, the choice is kept in the storage of your
+          browser until you close the tab. The same goes for a note that the opening animation has
+          played.
+        </p>
+        <h2>The app</h2>
+        <p>
+          It has no account and no telemetry. It talks to Discord on your own computer, to the
+          marketplaces you use, to GitHub when it looks for updates, and to the hosts that your
+          plugins list. The <a href="/docs/privacy/">docs have the complete table</a>.
+        </p>
+        <p>
+          What you show as a presence goes to Discord and to everyone who may see your profile. For
+          that, the rules of Discord apply.
+        </p>
+        <h2>Questions</h2>
+        <p>
+          The code of the app and of this site is public, so you can check all of this. If something
+          is unclear, <a href="https://github.com/DavidNiessen/xrpc/issues">ask on GitHub</a>.
+        </p>
+      </div>
+    </div>
+  </article>
+</Base>
+
+<style>
+  article {
+    padding: calc(var(--header) + 32px) 0 var(--space);
+  }
+
+  .text {
+    max-width: 62ch;
+    margin: clamp(40px, 6vw, 96px) 0 0 auto;
+    font-size: 1.1rem;
+  }
+
+  h2 {
+    margin: 2em 0 0.6em;
+    font-size: 1.7rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+
+  h2:first-child {
+    margin-top: 0;
+  }
+
+  p {
+    margin-bottom: 1em;
+  }
+
+  @media (width >= 1100px) {
+    .text {
+      margin-right: 8vw;
+    }
+  }
+</style>

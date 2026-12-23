@@ -1,0 +1,41 @@
+---
+import Assembly from "~/islands/Assembly";
+import Elastic from "../Elastic.astro";
+---
+
+<section class="lines bone" data-tone="bone">
+  <div class="stage wrap">
+    <Elastic lines={["Every line", "is yours"]} width={96} size="min(12.5vw, 19svh)" />
+    <Assembly client:idle />
+  </div>
+</section>
+
+<style>
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, calc(390px * var(--grow)));
+    column-gap: clamp(32px, 7vw, 140px);
+    align-content: center;
+    min-height: 100svh;
+    padding-block: calc(var(--header) + 8px) 32px;
+    row-gap: clamp(20px, 5svh, 64px);
+  }
+
+  :global(.motion) .lines {
+    height: 520svh;
+  }
+
+  :global(.motion) .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+  }
+
+  @media (width < 860px) {
+    .stage {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      row-gap: 16px;
+    }
+  }
+</style>

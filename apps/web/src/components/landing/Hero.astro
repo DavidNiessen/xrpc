@@ -1,0 +1,196 @@
+---
+import HeroCard from "~/islands/HeroCard";
+import { toExample } from "~/lib/demo";
+import { plugin } from "~/lib/marketplace";
+import Button from "../Button.astro";
+import Elastic from "../Elastic.astro";
+
+const shows = ["apple-music", "code-editor", "steam", "status-rotator", "jellyfin", "lichess"].map(
+  (slug) => {
+    const { manifest, icon, accent } = plugin(slug);
+    return { name: manifest.name, icon, accent, example: toExample(manifest) };
+  },
+);
+---
+
+<section class="hero ink" data-tone="ink">
+  <canvas data-field aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1 class="sr-only">Say anything on your Discord profile</h1>
+    <div class="first">
+      <Elastic as="span" label="" lines={["Say"]} fill fixed width={108} size="var(--hero)" />
+    </div>
+    <div class="card" data-anchor>
+      <HeroCard client:load shows={shows} />
+    </div>
+    <div class="second">
+      <Elastic as="span" label="" lines={["anything"]} fill fixed width={75} size="var(--hero)" />
+    </div>
+    <p class="lead">
+      xrpc is an open source app for Discord rich presence. Write every line of your profile
+      yourself, or let a plugin fill it with live data.
+    </p>
+    <div class="actions">
+      <Button href="/download/">Download xrpc</Button>
+      <Button href="/marketplace/" variant="line">See the plugins</Button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadField } from "~/scripts/load-field";
+  loadField();
+</script>
+
+<style>
+  .hero {
+    --hero: min(calc((100vw - 2 * var(--gutter)) / 4.16), 35svh);
+    position: relative;
+    display: grid;
+    min-height: calc(100svh + 9vw);
+    overflow: clip;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--fg);
+    outline-color: var(--accent);
+    opacity: 0;
+    /* Keeps the lines quiet behind the text at the bottom. */
+    mask-image: linear-gradient(#000 55%, rgb(0 0 0 / 0.28) 78%);
+    transition: opacity 900ms;
+  }
+
+  canvas[data-ready] {
+    opacity: 1;
+  }
+
+  .wrap {
+    position: relative;
+    display: grid;
+    grid-template:
+      "first card" auto
+      "second second" auto
+      "lead actions" 1fr / 58fr 42fr;
+    row-gap: calc(var(--hero) * 0.03);
+    padding-top: calc(var(--header) + 16px);
+    padding-bottom: calc(9vw + 16px);
+  }
+
+  .first {
+    grid-area: first;
+  }
+
+  .second {
+    grid-area: second;
+  }
+
+  /* Letters have air at their sides. This lines them up with the text below. */
+  .first :global(.elastic-lines),
+  .second :global(.elastic-lines) {
+    margin-left: -0.025em;
+  }
+
+  .card {
+    display: grid;
+    grid-area: card;
+    align-items: center;
+    justify-items: end;
+    padding-left: clamp(16px, 3vw, 56px);
+  }
+
+  .lead {
+    grid-area: lead;
+    align-self: end;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: actions;
+    gap: 12px;
+    align-items: end;
+    justify-content: flex-end;
+  }
+
+  .card :global(astro-island) {
+    display: block;
+    width: 100%;
+    max-width: calc(420px * var(--grow));
+  }
+
+  .card :global(.xp-card) {
+    min-height: 152px;
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  }
+
+  .card :global(fieldset) {
+    display: flex;
+    gap: 2px;
+    justify-content: center;
+    padding: 0;
+    margin-top: 10px;
+    border: 0;
+  }
+
+  .card :global(button) {
+    padding: 7px;
+    border-radius: 14px;
+    opacity: 0.45;
+    transition:
+      opacity var(--x-base),
+      scale var(--x-base) var(--x-ease-spring);
+  }
+
+  .card :global(button:is(:hover, [aria-pressed="true"])) {
+    opacity: 1;
+  }
+
+  .card :global(button[aria-pressed="true"]) {
+    scale: 1.14;
+  }
+
+  .card :global(button img) {
+    width: 30px;
+    height: 30px;
+  }
+
+  @media (width < 860px) {
+    .hero {
+      --hero: min(calc((100vw - 2 * var(--gutter)) / 3.3), 24svh);
+    }
+
+    .wrap {
+      grid-template:
+        "first" auto
+        "second" auto
+        "card" auto
+        "lead" 1fr
+        "actions" auto / minmax(0, 1fr);
+      row-gap: 10px;
+    }
+
+    .card {
+      justify-items: center;
+      padding: 14px 0 6px;
+    }
+
+    .lead {
+      max-width: none;
+      font-size: 1.1rem;
+    }
+
+    .actions {
+      justify-content: stretch;
+      padding-top: 10px;
+    }
+
+    .actions :global(a) {
+      flex: 1 1 auto;
+      padding-inline: 18px;
+    }
+  }
+</style>

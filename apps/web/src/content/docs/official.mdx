@@ -1,0 +1,36 @@
+---
+title: Submit to the marketplace
+description: How to get your plugin into the official xrpc marketplace with a pull request, and what is reviewed.
+group: Write a plugin
+order: 5
+---
+
+The official plugins live in the repository of the app, one folder each under [`plugins/`](https://github.com/DavidNiessen/xrpc/tree/main/plugins). A pull request adds yours. Once it is merged, it appears on this site and in every app.
+
+You do not have to do this. A plugin in your own repository or [marketplace](/docs/marketplaces/) works just as well.
+
+## Steps
+
+1. Fork [the repository](https://github.com/DavidNiessen/xrpc) and run `pnpm install`.
+2. Copy your plugin to `plugins/your-plugin`. The folder contains `plugin.json`, `icon.svg`, `README.md`, `src/index.ts`, `test/`, and the two small files `package.json` and `tsconfig.json`, which you can take from a neighbour.
+3. Keep your own id, such as `io.github.yourname.sourdough`. Ids that start with `dev.xrpc.` belong to the project.
+4. Run `pnpm build:plugins`. It builds, checks and packs every plugin and writes the marketplace for this site.
+5. Run `pnpm check` and `pnpm test`.
+6. Open the pull request with the title `feat(plugins): add <name>`. Say what the plugin is for and how it can be tried.
+
+## What we look at
+
+- **It does something that people want** and that no official plugin does already. Improving an existing one is just as welcome.
+- **It asks for as little as possible.** Each permission has a reason that the README gives.
+- **It uses the public API only.** If you miss something in it, open an issue, then everyone gets it.
+- **It is honest about data.** The README has a section on privacy that says what goes where.
+- **It explains its setup** so that somebody who has never seen an API key gets through.
+- **It has tests** for the usual case and for the case that nothing is there to show.
+- **It is readable.** Every line is reviewed. Minified code or code that is loaded at runtime is not accepted.
+- **Pictures and names** may be used. Icons are drawn anew rather than copied from a brand.
+
+## After that
+
+Updates are pull requests too. Raise the `version`, which the pipeline checks, and the new package goes out with the next build of the site. New permissions stand out in the review and have to be approved by everyone who uses the plugin.
+
+If you no longer want to look after it, tell us. Somebody else can take over, or it is removed from the marketplace. It stays with the people who installed it.

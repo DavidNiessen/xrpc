@@ -1,0 +1,772 @@
+.app {
+  --bar: 46px;
+  --side: 212px;
+
+  position: relative;
+  display: grid;
+  grid-template: "bar bar" var(--bar) "nav main" minmax(0, 1fr) / var(--side) minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  background: var(--x-bg);
+  isolation: isolate;
+}
+
+.app[data-rail] {
+  --side: 68px;
+}
+
+/* Linux windows without a frame of the system draw their own edge. */
+html[data-rounded] .app {
+  border-radius: 12px;
+}
+
+/* Above the introduction and dialogs, so the edge goes all the way round. */
+html[data-rounded] .app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  border: 1px solid var(--x-line-strong);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.mark {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: translate var(--x-slow) var(--x-ease-spring);
+}
+
+.mark circle {
+  fill: var(--x-accent);
+  r: 6.5px;
+}
+
+/* Title bar */
+.title-bar {
+  display: grid;
+  grid-area: bar;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.title-brand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  grid-column: 2;
+  height: 100%;
+  padding: 0 20px 0 22px;
+  font-family: var(--x-font-display);
+  font-weight: 760;
+  font-stretch: calc(var(--x-display-width) * 1%);
+  letter-spacing: -0.01em;
+}
+
+.title-brand:hover .mark path:first-child {
+  translate: -4px 0;
+}
+
+.title-brand:hover .mark path:nth-child(2) {
+  translate: 4px 0;
+}
+
+html[data-os="macos"] .title-brand {
+  padding-left: 92px;
+}
+
+html[data-os="macos"][data-fullscreen] .title-brand {
+  padding-left: 22px;
+}
+
+.title-search {
+  display: flex;
+  grid-column: 3;
+  gap: 10px;
+  align-items: center;
+  justify-self: center;
+  width: min(100%, 380px);
+  height: 30px;
+  padding: 0 7px 0 12px;
+  font-size: 0.87rem;
+  color: var(--x-muted);
+  background: color-mix(in oklab, var(--x-surface) 80%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+  transition:
+    border-color var(--x-fast),
+    color var(--x-fast);
+}
+
+.title-search:hover {
+  color: var(--x-text);
+  border-color: var(--x-line-strong);
+}
+
+.title-search svg {
+  width: 15px;
+  height: 15px;
+}
+
+.title-search span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title-search kbd {
+  padding: 1px 7px;
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: var(--x-hover);
+  border-radius: 6px;
+}
+
+.title-end {
+  display: flex;
+  grid-column: 4;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  padding: 0 10px;
+}
+
+.window-buttons {
+  display: flex;
+  height: 100%;
+}
+
+.window-buttons:last-child {
+  grid-column: 5;
+}
+
+.window-buttons svg {
+  width: 10px;
+  height: 10px;
+  overflow: visible;
+}
+
+.window-buttons path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.window-buttons button {
+  display: grid;
+  place-items: center;
+  color: var(--x-muted);
+  transition:
+    background-color var(--x-fast),
+    color var(--x-fast);
+}
+
+html:not([data-focused]) :is(.window-buttons button, .title-brand) {
+  color: var(--x-faint);
+}
+
+html[data-os="windows"] .window-buttons {
+  align-self: start;
+  height: 34px;
+}
+
+html[data-os="windows"] .window-buttons button {
+  width: 46px;
+}
+
+:is(.window-buttons button:hover, .window-buttons button[data-state]) {
+  color: var(--x-text);
+  background: var(--x-hover);
+}
+
+.window-buttons button:is(:active, [data-state="active"]) {
+  background: var(--x-line-strong);
+}
+
+html[data-os="windows"] .window-buttons button[data-button="close"]:hover {
+  color: #fff;
+  background: #c42b1c;
+}
+
+html[data-os="linux"] .window-buttons {
+  gap: 12px;
+  align-items: center;
+  padding: 0 12px;
+}
+
+html[data-os="linux"] .window-buttons button {
+  width: 25px;
+  height: 25px;
+  color: var(--x-text);
+  background: var(--x-hover);
+  border-radius: 50%;
+}
+
+html[data-os="linux"] .window-buttons button:hover {
+  background: var(--x-line-strong);
+}
+
+html[data-os="linux"] .window-buttons path {
+  stroke-width: 1.5;
+}
+
+/* Navigation */
+.navigation {
+  display: flex;
+  flex-direction: column;
+  grid-area: nav;
+  gap: 12px;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 8px 12px 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.navigation ul {
+  display: grid;
+  gap: calc(3px * var(--x-density));
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  height: calc(41px * var(--x-density));
+  padding: 0 12px;
+  font-weight: 540;
+  color: var(--x-muted);
+  text-decoration: none;
+  border-radius: var(--x-radius-m);
+  transition: color var(--x-fast);
+}
+
+.nav-item:hover {
+  color: var(--x-text);
+}
+
+.nav-item[aria-current] {
+  color: var(--x-on-accent);
+}
+
+.nav-pill {
+  position: absolute;
+  inset: 0;
+  background: var(--x-accent);
+  border-radius: var(--x-radius-m);
+}
+
+.nav-icon {
+  position: relative;
+  display: block;
+}
+
+.nav-icon svg {
+  width: 20px;
+  height: 20px;
+  transition: scale var(--x-slow) var(--x-ease-spring);
+}
+
+.nav-item:hover svg {
+  scale: 1.12;
+}
+
+.nav-name {
+  position: relative;
+}
+
+.nav-mark {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  background: var(--x-warn);
+  border: 2px solid var(--x-bg);
+  border-radius: 50%;
+}
+
+.on-air {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 9px;
+  text-decoration: none;
+  background: color-mix(in oklab, var(--x-surface) 85%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+  transition: border-color var(--x-fast);
+}
+
+.on-air:hover {
+  border-color: var(--x-line-strong);
+}
+
+.on-air-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.app[data-rail] :is(.nav-name, .on-air-text) {
+  display: none;
+}
+
+.app[data-rail] .nav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+.app[data-rail] .on-air {
+  padding: 5px;
+}
+
+/* Main */
+.main {
+  position: relative;
+  grid-area: main;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden auto;
+  container: main / inline-size;
+  scrollbar-gutter: stable;
+}
+
+.page {
+  width: 100%;
+  max-width: 1180px;
+  min-height: 100%;
+  padding: calc(18px * var(--x-density)) clamp(16px, 3.4cqi, 40px) 48px;
+  margin: 0 auto;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: calc(26px * var(--x-density));
+}
+
+.page-title {
+  font-size: clamp(2.1rem, 1.5rem + 2.6cqi, 3.6rem);
+}
+
+.page-title > span {
+  display: inline-block;
+  animation: widen calc(var(--x-slow) * 1.7) var(--x-ease-out) both;
+}
+
+/* The width axis of the font opens like the waves of the mark. */
+@keyframes widen {
+  from {
+    font-stretch: 60%;
+    opacity: 0;
+  }
+
+  to {
+    font-stretch: calc(var(--x-display-width) * 1%);
+    opacity: 1;
+  }
+}
+
+.page-text {
+  max-width: 60ch;
+  margin-top: 8px;
+  color: var(--x-muted);
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Backdrop */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--x-backdrop);
+}
+
+.signal {
+  position: absolute;
+  top: 42%;
+  right: -4vmax;
+  width: 110vmax;
+  height: 110vmax;
+  translate: 50% -50%;
+}
+
+.signal :is(i, b) {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--x-accent);
+  border-radius: 50%;
+}
+
+.signal i {
+  opacity: 0.5;
+  scale: calc(0.14 + var(--at) * 0.155);
+  transition: opacity var(--x-slow);
+}
+
+.signal[data-live] i {
+  animation: wave calc(16s / var(--x-speed)) linear calc(var(--at) * -2.667s / var(--x-speed))
+    infinite;
+}
+
+.signal b {
+  border-width: 5px;
+  animation: burst calc(1.9s / var(--x-speed)) var(--x-ease-out) both;
+}
+
+@keyframes wave {
+  from {
+    opacity: 0;
+    scale: 0.06;
+  }
+
+  14% {
+    opacity: 0.85;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: 0.8;
+    scale: 0.05;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+html[data-motion="off"] .signal b,
+html[data-motion="calm"] .signal b,
+html[data-motion="off"] .signal i,
+html[data-motion="calm"] .signal i {
+  animation: none;
+}
+
+html:is([data-motion="off"], [data-motion="calm"]) .signal b {
+  display: none;
+}
+
+html:not([data-focused]) .signal i,
+html:not([data-focused]) .backdrop[data-kind="aurora"] i {
+  animation-play-state: paused;
+}
+
+.backdrop[data-kind="aurora"] i {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  background: radial-gradient(closest-side, var(--color), transparent);
+  opacity: 0.5;
+  animation: drift calc(28s / var(--x-speed)) ease-in-out infinite alternate;
+}
+
+.backdrop[data-kind="aurora"] i:nth-child(1) {
+  --color: var(--x-accent-soft);
+
+  top: -35vmax;
+  right: -20vmax;
+  opacity: 1;
+}
+
+.backdrop[data-kind="aurora"] i:nth-child(2) {
+  --color: color-mix(in oklab, var(--x-accent) 14%, var(--x-overlay));
+
+  bottom: -40vmax;
+  left: -10vmax;
+  animation-duration: calc(36s / var(--x-speed));
+  animation-direction: alternate-reverse;
+}
+
+.backdrop[data-kind="aurora"] i:nth-child(3) {
+  --color: var(--x-accent-soft);
+
+  top: 20%;
+  left: 30%;
+  animation-duration: calc(44s / var(--x-speed));
+}
+
+@keyframes drift {
+  to {
+    transform: translate(12vmax, 9vmax) scale(1.25);
+  }
+}
+
+.backdrop canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Toasts */
+.toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 70;
+  display: grid;
+  gap: 9px;
+  justify-items: end;
+  max-width: min(420px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  max-width: 100%;
+  padding: 7px 7px 7px 16px;
+  pointer-events: auto;
+  background: var(--x-overlay);
+  border: 1px solid var(--x-line-strong);
+  border-radius: var(--x-radius-m);
+  box-shadow: 0 18px 50px -14px rgb(0 0 0 / 0.6);
+  overflow-wrap: anywhere;
+}
+
+.toast > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.toast[data-kind="success"] > svg {
+  color: var(--x-live);
+}
+
+.toast[data-kind="error"] > svg {
+  color: var(--x-danger);
+}
+
+.toast-action {
+  flex: none;
+  padding: 6px 12px;
+  font-weight: 600;
+  color: var(--x-accent-text);
+  border-radius: var(--x-radius-s);
+}
+
+.toast-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--x-muted);
+  border-radius: var(--x-radius-s);
+}
+
+:is(.toast-action, .toast-close):hover {
+  background: var(--x-hover);
+}
+
+.toast-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Files over the window */
+.drop-zone {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: color-mix(in oklab, var(--x-bg) 84%, transparent);
+}
+
+.drop-zone::before {
+  position: absolute;
+  inset: 14px;
+  content: "";
+  border: 3px solid var(--x-accent);
+  border-radius: var(--x-radius-l);
+}
+
+.drop-zone[data-kind="other"]::before {
+  border-color: var(--x-line-strong);
+}
+
+.drop-zone .mark {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 18px;
+}
+
+.drop-zone[data-kind="welcome"] .mark path:nth-child(1) {
+  translate: -8px 0;
+}
+
+.drop-zone[data-kind="welcome"] .mark path:nth-child(2) {
+  translate: 8px 0;
+}
+
+.drop-zone .display {
+  margin-bottom: 10px;
+  font-size: 2.6rem;
+}
+
+/* Command palette */
+.dialog.palette {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  z-index: 41;
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(480px, 76vh);
+  background: var(--x-overlay);
+  translate: -50% 0;
+}
+
+.palette-input {
+  flex: none;
+  width: 100%;
+  padding: 18px 22px;
+  font-size: 1.15rem;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--x-line);
+  outline: none;
+}
+
+.palette-list {
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.palette-list > div:first-child .palette-group {
+  padding-top: 4px;
+}
+
+.palette-group {
+  padding: 14px 10px 5px;
+  font-size: 0.84rem;
+  color: var(--x-muted);
+}
+
+.palette-list .item > svg {
+  width: 18px;
+  height: 18px;
+  margin: 0 3px;
+}
+
+.palette-kind {
+  margin-left: auto;
+  font-size: 0.84rem;
+  color: var(--x-faint);
+}
+
+.palette-none {
+  padding: 26px;
+  text-align: center;
+}
+
+@media (width < 860px) {
+  .app {
+    --side: 68px;
+  }
+
+  .app :is(.nav-name, .on-air-text) {
+    display: none;
+  }
+
+  .app .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app .on-air {
+    padding: 5px;
+  }
+}
+
+/* As on a phone: the navigation moves to where the thumb is. */
+@media (width < 600px) {
+  .app {
+    --side: 0px;
+
+    grid-template: "bar" var(--bar) "main" minmax(0, 1fr) "nav" auto / minmax(0, 1fr);
+  }
+
+  .title-brand span {
+    display: none;
+  }
+
+  .title-brand {
+    padding-right: 12px;
+  }
+
+  .app .navigation {
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    overflow: visible;
+    background: color-mix(in oklab, var(--x-surface) 94%, transparent);
+    border-top: 1px solid var(--x-line);
+  }
+
+  .navigation ul {
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+  }
+
+  .app .nav-item {
+    height: 46px;
+  }
+
+  .app .on-air {
+    display: none;
+  }
+
+  .toasts {
+    right: 12px;
+    bottom: 76px;
+    left: 12px;
+    justify-items: stretch;
+    max-width: none;
+  }
+
+  .title-search :is(kbd, span) {
+    display: none;
+  }
+
+  .title-search {
+    justify-content: center;
+    justify-self: start;
+    width: 38px;
+    padding: 0;
+    background: none;
+    border-color: transparent;
+  }
+}

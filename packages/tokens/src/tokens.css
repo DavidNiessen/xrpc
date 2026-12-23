@@ -1,0 +1,72 @@
+/*
+ * Shared by the app and the website. The app overrides the colour group at
+ * runtime with the values derived from the user's theme (see theme.ts).
+ */
+:root {
+  --x-bg: #0c0b0a;
+  --x-surface: #161412;
+  --x-raised: #1f1c19;
+  --x-overlay: #25221f;
+  --x-text: #f3efe8;
+  --x-muted: #aaa398;
+  --x-faint: #827b71;
+  --x-line: rgb(243 239 232 / 0.12);
+  --x-line-strong: rgb(243 239 232 / 0.24);
+  --x-hover: rgb(243 239 232 / 0.06);
+  --x-accent: #ff4f2b;
+  --x-accent-text: #ff6a4a;
+  --x-on-accent: #0c0b0a;
+  --x-accent-soft: rgb(255 79 43 / 0.16);
+  --x-live: #5fe3a1;
+  --x-warn: #ffc14d;
+  --x-danger: #ff7d78;
+
+  --x-font: "Geist Variable", system-ui, sans-serif;
+  --x-font-display: "Anybody Variable", "Geist Variable", system-ui, sans-serif;
+  --x-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --x-display-width: 118;
+
+  --x-radius: 1;
+  --x-radius-s: calc(8px * var(--x-radius));
+  --x-radius-m: calc(14px * var(--x-radius));
+  --x-radius-l: calc(22px * var(--x-radius));
+  --x-radius-xl: calc(32px * var(--x-radius));
+
+  --x-density: 1;
+  --x-font-scale: 1;
+
+  --x-speed: 1;
+  --x-fast: calc(180ms / var(--x-speed));
+  --x-base: calc(280ms / var(--x-speed));
+  --x-slow: calc(420ms / var(--x-speed));
+  --x-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --x-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --x-ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+}

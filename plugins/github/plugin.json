@@ -1,0 +1,139 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.github",
+  "name": "GitHub",
+  "version": "1.0.0",
+  "description": "Shows your latest public activity on GitHub, with a button to the repository.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/github",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#8957e5",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["development", "social"],
+  "keywords": ["git", "commit", "pull request", "release", "repository", "open source"],
+  "interval": 60,
+  "permissions": { "network": ["api.github.com"] },
+  "variables": [
+    { "key": "event", "label": "What happened", "example": "Merged pull request #128" },
+    {
+      "key": "title",
+      "label": "Title",
+      "description": "Of the issue, pull request or release, if GitHub sends one",
+      "example": "Add oat milk to the menu"
+    },
+    { "key": "repo", "label": "Repository", "example": "ada/coffee-shop" },
+    { "key": "repoName", "label": "Repository without owner", "example": "coffee-shop" },
+    { "key": "owner", "label": "Owner", "example": "ada" },
+    { "key": "repoUrl", "label": "Repository link", "example": "https://github.com" },
+    {
+      "key": "url",
+      "label": "Activity link",
+      "description": "Leads to the pull request, issue, release or commit",
+      "example": "https://github.com"
+    },
+    { "key": "number", "label": "Issue or pull request number", "example": "128" },
+    { "key": "branch", "label": "Branch or tag", "example": "main" },
+    { "key": "emoji", "label": "Emoji for the activity", "example": "🎉" },
+    { "key": "ago", "label": "How long ago", "example": "20 minutes ago" },
+    {
+      "key": "count",
+      "label": "Activities",
+      "description": "Number of activities within the chosen time",
+      "example": "14"
+    },
+    { "key": "user", "label": "User name", "example": "ada" },
+    { "key": "userUrl", "label": "Profile link", "example": "https://github.com" },
+    {
+      "key": "avatar",
+      "label": "Your picture",
+      "example": "https://avatars.githubusercontent.com/u/9919?s=256&v=4"
+    },
+    {
+      "key": "ownerAvatar",
+      "label": "Picture of the owner",
+      "description": "Only for repositories of an organisation, otherwise your picture",
+      "example": "https://avatars.githubusercontent.com/u/9919?s=256&v=4"
+    },
+    {
+      "key": "startedAt",
+      "label": "Time of the activity",
+      "description": "Makes the timer count up from then",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "username",
+      "type": "text",
+      "label": "GitHub user name",
+      "group": "Account",
+      "placeholder": "octocat",
+      "required": true
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": "Token",
+      "description": "Optional. Raises the limit of requests, so new activity shows up sooner. It needs no permissions at all.",
+      "group": "Account",
+      "placeholder": "github_pat_..."
+    },
+    {
+      "key": "hours",
+      "type": "slider",
+      "label": "Show activity from the last",
+      "description": "Older activity is not shown, and the presence disappears.",
+      "group": "Activity",
+      "min": 1,
+      "max": 168,
+      "step": 1,
+      "unit": "hours",
+      "default": 24
+    },
+    {
+      "key": "kinds",
+      "type": "multiselect",
+      "label": "Kinds of activity",
+      "group": "Activity",
+      "options": [
+        { "value": "push", "label": "Pushes" },
+        { "value": "pull", "label": "Pull requests" },
+        { "value": "review", "label": "Reviews" },
+        { "value": "issue", "label": "Issues" },
+        { "value": "comment", "label": "Comments and discussions" },
+        { "value": "release", "label": "Releases" },
+        { "value": "create", "label": "New repositories, branches and tags" },
+        { "value": "fork", "label": "Forks" },
+        { "value": "star", "label": "Stars" },
+        { "value": "wiki", "label": "Wiki changes" }
+      ],
+      "default": ["push", "pull", "review", "issue", "comment", "release", "create", "fork"]
+    },
+    {
+      "key": "hiddenRepos",
+      "type": "list",
+      "label": "Repositories to hide",
+      "description": "Names such as ada/diary. Use ada/* for everything of one owner.",
+      "group": "Privacy",
+      "placeholder": "owner/repository",
+      "default": []
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "GitHub",
+    "statusDisplay": "details",
+    "details": "{event}",
+    "detailsUrl": "{url}",
+    "state": "{repo}",
+    "stateUrl": "{repoUrl}",
+    "largeImage": "{avatar}",
+    "largeText": "{title}",
+    "largeUrl": "{userUrl}",
+    "buttons": [{ "label": "View repository", "url": "{repoUrl}" }],
+    "timestamps": { "mode": "custom", "start": "{startedAt}" }
+  }
+}

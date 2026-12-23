@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Nothing shows up on Discord
+    url: https://xrpc.niessen.dev/docs/troubleshooting/
+    about: The usual reasons and what to do about them
+  - name: Question or idea without a shape yet
+    url: https://github.com/DavidNiessen/xrpc/discussions
+    about: Ask, show what you made, or think out loud
+  - name: Security problem
+    url: https://github.com/DavidNiessen/xrpc/security/advisories/new
+    about: Only the maintainers can read this

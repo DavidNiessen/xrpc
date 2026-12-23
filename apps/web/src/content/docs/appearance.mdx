@@ -1,0 +1,48 @@
+---
+title: Appearance and custom CSS
+description: Themes of the xrpc app, how colours are derived, and the list of CSS variables for your own styles.
+group: Looks
+order: 1
+---
+
+import CssVariables from "~/components/docs/CssVariables.astro";
+
+Everything here is on the page **Appearance**. Changes apply at once. You can [try most of it in the browser](/#theme).
+
+## Options
+
+- **Mode**: follow the system, dark, light, or black for OLED screens.
+- **Accent**: one colour. Buttons, highlights and the shades of both are derived from it.
+- **Tint and its strength**: the colour that the greys lean towards.
+- **Contrast**: from soft to high. Text always keeps a readable distance to its background, whatever you pick.
+- **Corners, density, text size, font**
+- **Width of headings**: the headings use a font with a width axis, from narrow to very wide.
+- **Backdrop**: signal, aurora, dots or none, with adjustable strength.
+- **Motion**: follow the system, full, calm or off, and the speed.
+- **Navigation**: with labels or as a narrow rail.
+
+Presets are combinations of these. A theme can be exported to a small JSON file and imported by others.
+
+## Custom CSS
+
+If the options are not enough, write CSS. It is applied after the styles of the app, so it wins at equal specificity. This makes all cards square and the accent area striped:
+
+```css
+:root {
+  --x-radius: 0;
+  --x-accent: #ffd400;
+  --x-on-accent: #0c0b0a;
+}
+```
+
+Variables are the stable part. Class names may change with any version of the app, so prefer variables where you can.
+
+If a style sheet hides so much that you cannot find the way back, press **Shift + F8**. It throws your CSS out.
+
+## Title bar
+
+xrpc draws its own title bar, in the way of your system: three lights on the left on macOS, the usual buttons on Windows, round ones on Linux. If you prefer the one that all other windows have, turn on **Title bar of the system** in **Settings**. On desktops that tile their windows, xrpc leaves the corners square.
+
+## Variables
+
+<CssVariables />

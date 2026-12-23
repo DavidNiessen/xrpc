@@ -1,0 +1,149 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.lichess",
+  "name": "Lichess",
+  "version": "1.0.0",
+  "description": "Shows your current game on Lichess with opponent, opening and board, plus a button to watch.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/lichess",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#8a6d4f",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["games"],
+  "keywords": ["chess", "blitz", "bullet", "opening", "rating"],
+  "interval": 15,
+  "permissions": { "network": ["lichess.org"] },
+  "variables": [
+    { "key": "opponent", "label": "Opponent", "example": "knight_rider" },
+    {
+      "key": "opponentTitle",
+      "label": "Opponent's title",
+      "description": "Such as GM or IM",
+      "example": "FM"
+    },
+    { "key": "opponentRating", "label": "Opponent's rating", "example": "1874" },
+    { "key": "player", "label": "Your name", "example": "nightowl" },
+    { "key": "rating", "label": "Your rating", "example": "1851" },
+    {
+      "key": "speed",
+      "label": "Speed",
+      "description": "Bullet, Blitz, Rapid and so on",
+      "example": "Blitz"
+    },
+    {
+      "key": "variant",
+      "label": "Variant",
+      "description": "Empty for standard chess",
+      "example": ""
+    },
+    {
+      "key": "mode",
+      "label": "Mode",
+      "description": "The variant, or the speed for standard chess",
+      "example": "Blitz"
+    },
+    {
+      "key": "clock",
+      "label": "Time control",
+      "description": "Minutes and increment",
+      "example": "5+3"
+    },
+    { "key": "rated", "label": "Rated or casual", "example": "Rated" },
+    { "key": "color", "label": "Your colour", "example": "White" },
+    { "key": "opening", "label": "Opening", "example": "Italian Game: Two Knights Defense" },
+    { "key": "openingName", "label": "Opening without variation", "example": "Italian Game" },
+    { "key": "eco", "label": "Opening code", "example": "C55" },
+    { "key": "move", "label": "Move number", "example": "14" },
+    { "key": "tournament", "label": "Arena tournament", "example": "Hourly Blitz Arena" },
+    {
+      "key": "board",
+      "label": "Board",
+      "description": "Picture of the current position",
+      "example": "https://xrpc.niessen.dev/examples/game-moss.png"
+    },
+    {
+      "key": "url",
+      "label": "Game link",
+      "example": "https://lichess.org/iet0Heir/white"
+    },
+    {
+      "key": "opponentUrl",
+      "label": "Opponent's profile",
+      "example": "https://lichess.org/@/knight_rider"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" }
+  ],
+  "settings": [
+    {
+      "key": "username",
+      "type": "text",
+      "label": "Lichess username",
+      "placeholder": "nightowl",
+      "pattern": "^\\s*[A-Za-z0-9][A-Za-z0-9_-]{1,29}\\s*$",
+      "required": true
+    },
+    {
+      "key": "ratings",
+      "type": "toggle",
+      "label": "Show ratings",
+      "description": "The picture of the board always includes them.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "opponentName",
+      "type": "toggle",
+      "label": "Show the name of the opponent",
+      "description": "Turning this off also hides the board, because the names are part of the picture.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "showOpening",
+      "type": "toggle",
+      "label": "Show the opening",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "showBoard",
+      "type": "toggle",
+      "label": "Show the board",
+      "description": "A picture of the position, updated as the game goes on.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "watch",
+      "type": "toggle",
+      "label": "Add a \"Watch\" button",
+      "description": "Leads to the live game on Lichess.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "correspondence",
+      "type": "toggle",
+      "label": "Show correspondence games",
+      "description": "They last for days, so they would be visible all the time.",
+      "default": false,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "Lichess",
+    "statusDisplay": "name",
+    "details": "{mode}[[ {clock}]] vs [[{opponentTitle} ]]{opponent}[[ ({opponentRating})]]",
+    "detailsUrl": "{url}",
+    "state": "{color}[[ · {openingName}]]",
+    "largeImage": "{board}",
+    "largeText": "{rated}[[ · Move {move}]]",
+    "largeUrl": "{url}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}" }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.lastfm",
+  "name": "Last.fm",
+  "version": "1.0.0",
+  "description": "Shows what you are scrobbling, no matter which phone, speaker or computer plays it.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/lastfm",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#d51007",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["music"],
+  "keywords": ["scrobble", "song", "phone", "play count", "audioscrobbler"],
+  "interval": 10,
+  "permissions": { "network": ["ws.audioscrobbler.com", "itunes.apple.com"] },
+  "variables": [
+    { "key": "title", "label": "Song title", "example": "Pink + White" },
+    { "key": "artist", "label": "Artist", "example": "Frank Ocean" },
+    { "key": "album", "label": "Album", "example": "Blonde" },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "example": "https://xrpc.niessen.dev/examples/cover-coral.png"
+    },
+    {
+      "key": "url",
+      "label": "Song link",
+      "example": "https://www.last.fm/music/Frank+Ocean/_/Pink+%2B+White"
+    },
+    {
+      "key": "artistUrl",
+      "label": "Artist link",
+      "example": "https://www.last.fm/music/Frank+Ocean"
+    },
+    {
+      "key": "playing",
+      "label": "Playing now",
+      "description": "Has a value while the song plays, none for the last played song",
+      "example": "true"
+    },
+    {
+      "key": "playedAgo",
+      "label": "Played",
+      "description": "Such as \"12 minutes ago\", only for the last played song",
+      "example": ""
+    },
+    {
+      "key": "plays",
+      "label": "Your plays",
+      "description": "How often you scrobbled this song",
+      "example": "42"
+    },
+    {
+      "key": "playsText",
+      "label": "Your plays in words",
+      "example": "42 plays"
+    },
+    {
+      "key": "loved",
+      "label": "Loved",
+      "description": "Has a value if you love the song",
+      "example": "true"
+    },
+    { "key": "username", "label": "Username", "example": "nightowl" },
+    {
+      "key": "profileUrl",
+      "label": "Profile link",
+      "example": "https://www.last.fm/user/nightowl"
+    },
+    {
+      "key": "startedAt",
+      "label": "Start time",
+      "description": "When xrpc first saw the song",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "username",
+      "type": "text",
+      "label": "Last.fm username",
+      "placeholder": "nightowl",
+      "required": true,
+      "group": "Account"
+    },
+    {
+      "key": "apiKey",
+      "type": "secret",
+      "label": "API key",
+      "description": "Free, from last.fm/api/account/create. Not the shared secret.",
+      "required": true,
+      "group": "Account"
+    },
+    {
+      "key": "showLast",
+      "type": "toggle",
+      "label": "Show the last song when nothing plays",
+      "default": false,
+      "group": "Display"
+    },
+    {
+      "key": "lastHours",
+      "type": "slider",
+      "label": "Up to this long ago",
+      "min": 1,
+      "max": 48,
+      "step": 1,
+      "unit": "h",
+      "default": 6,
+      "visibleWhen": { "key": "showLast", "equals": true },
+      "group": "Display"
+    },
+    {
+      "key": "showPlays",
+      "type": "toggle",
+      "label": "Show how often you played the song",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "showLoved",
+      "type": "toggle",
+      "label": "Mark loved songs with a heart",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "showTime",
+      "type": "toggle",
+      "label": "Show elapsed time",
+      "description": "Counts from when xrpc first saw the song, because Last.fm does not tell the position.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up missing covers",
+      "description": "If Last.fm has none, title and artist go to Apple's public search.",
+      "default": true,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "listening",
+    "name": "Last.fm",
+    "statusDisplay": "state",
+    "details": "{title}[[{loved|then: ♥}]]",
+    "detailsUrl": "{url}",
+    "state": "{artist}[[ ({playedAgo})]]",
+    "stateUrl": "{artistUrl}",
+    "largeImage": "{artwork}",
+    "largeText": "{album}[[{album|then: · }{playsText}]]",
+    "timestamps": { "mode": "custom", "start": "{startedAt}" }
+  }
+}

@@ -1,0 +1,328 @@
+/*
+ * Imitates a profile in Discord's dark theme, so its colours are fixed and do
+ * not follow the theme of the page around it.
+ */
+.xp-card,
+.xp-member {
+  --xp-text: #f2f3f5;
+  --xp-soft: #dbdee1;
+  --xp-dim: #b5bac1;
+  --xp-live: #45a366;
+  color: var(--xp-text);
+  font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: start;
+}
+
+.xp-card {
+  container-type: inline-size;
+  width: 100%;
+  padding: 8px;
+  overflow: hidden;
+  background: #232428;
+  border-radius: 16px;
+}
+
+.xp-user {
+  position: relative;
+  padding: 0 8px 12px;
+}
+
+.xp-banner {
+  height: 72px;
+  margin: -8px -16px 0;
+  background:
+    radial-gradient(120% 160% at 85% 0%, rgb(255 255 255 / 0.22), transparent 55%),
+    linear-gradient(120deg, #ff4f2b, #c22d5e 60%, #5b2a86);
+}
+
+.xp-avatar {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.xp-avatar :is(img, span) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-weight: 700;
+  background: #5865f2;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.xp-avatar i {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 32%;
+  height: 32%;
+  background: #23a55a;
+  border: 3px solid #232428;
+  border-radius: 50%;
+}
+
+.xp-user .xp-avatar {
+  width: 80px;
+  height: 80px;
+  margin-top: -44px;
+  font-size: 30px;
+}
+
+.xp-user .xp-avatar :is(img, span) {
+  border: 6px solid #232428;
+}
+
+.xp-user .xp-avatar i {
+  right: 2px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
+  border-width: 5px;
+}
+
+.xp-user .xp-name {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.xp-handle {
+  color: var(--xp-soft);
+}
+
+.xp-activity {
+  padding: 12px;
+  overflow: hidden;
+  background: #2f3036;
+  border-radius: 10px;
+}
+
+.xp-head {
+  position: relative;
+  margin-bottom: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--xp-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xp-head span {
+  display: inline-block;
+}
+
+.xp-body {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.xp-art {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+
+.xp-large,
+.xp-small {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #1e1f22;
+  border-radius: 8px;
+}
+
+.xp-small {
+  inset: auto -6px -6px auto;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #2f3036;
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+
+.xp-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.xp-asset {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  overflow: hidden;
+  font:
+    500 10px / 1.2 ui-monospace,
+    monospace;
+  color: var(--xp-dim);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.xp-lines {
+  position: relative;
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.xp-line {
+  overflow: hidden;
+  color: var(--xp-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xp-line[data-link]:hover {
+  text-decoration: underline;
+}
+
+.xp-strong {
+  font-weight: 600;
+  color: var(--xp-text);
+}
+
+.xp-dim {
+  color: var(--xp-dim);
+}
+
+.xp-timer {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--xp-live);
+}
+
+.xp-timer svg {
+  width: 16px;
+  height: 16px;
+}
+
+.xp-progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+  font:
+    400 11px / 1 ui-monospace,
+    "Geist Mono Variable",
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.xp-track {
+  height: 2px;
+  overflow: hidden;
+  background: #55575f;
+  border-radius: 2px;
+}
+
+.xp-track div {
+  height: 100%;
+  background: #fff;
+  transform-origin: 0 50%;
+  transition: transform 1s linear;
+}
+
+.xp-button {
+  padding: 8px 12px;
+  margin-top: 8px;
+  overflow: hidden;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: #46484f;
+  border-radius: 8px;
+}
+
+.xp-body + .xp-button {
+  margin-top: 12px;
+}
+
+.xp-empty {
+  padding: 18px 8px;
+  color: var(--xp-dim);
+  text-align: center;
+}
+
+.xp-member {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px;
+  overflow: hidden;
+  background: #2b2d31;
+  border-radius: 8px;
+}
+
+.xp-member > div:last-child {
+  min-width: 0;
+}
+
+.xp-member .xp-avatar i {
+  border-color: #2b2d31;
+}
+
+.xp-status {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--xp-dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.xp-status b {
+  font-weight: 600;
+}
+
+.xp-card[data-selectable] [data-part] {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: box-shadow 160ms ease;
+}
+
+.xp-card[data-selectable] [data-part]:hover,
+.xp-card[data-highlight="type"] [data-part="type"],
+.xp-card[data-highlight="name"] [data-part="name"],
+.xp-card[data-highlight="details"] [data-part="details"],
+.xp-card[data-highlight="state"] [data-part="state"],
+.xp-card[data-highlight="largeImage"] [data-part="largeImage"],
+.xp-card[data-highlight="largeText"] [data-part="largeText"],
+.xp-card[data-highlight="smallImage"] [data-part="smallImage"],
+.xp-card[data-highlight="timestamps"] [data-part="timestamps"],
+.xp-card[data-highlight="buttons"] [data-part="buttons"] {
+  box-shadow: 0 0 0 2px var(--x-accent, #ff4f2b);
+}
+
+@container (width < 260px) {
+  .xp-art {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-track div {
+    transition: none;
+  }
+}

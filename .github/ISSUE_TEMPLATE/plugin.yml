@@ -1,0 +1,30 @@
+name: A plugin is missing
+description: An app or a service that the marketplace should know
+labels: [plugin]
+body:
+  - type: input
+    id: service
+    attributes:
+      label: Which app or service?
+      placeholder: Audible
+    validations:
+      required: true
+  - type: textarea
+    id: looks
+    attributes:
+      label: What should others see on your profile?
+      placeholder: "Listening to Audible: title of the book, author, chapter, cover"
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where could it come from?
+      description: A link to an API, or a note that it shows up in the media controls of the system. Leave it empty if you do not know.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: And then?
+      options:
+        - label: I would like to write it myself
+        - label: I can try it out

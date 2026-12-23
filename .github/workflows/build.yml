@@ -1,0 +1,127 @@
+name: Installers
+
+on:
+  # Before a merge, whenever something changes that could keep an installer from being built.
+  pull_request:
+    paths:
+      - .github/actions/**
+      - .github/workflows/build.yml
+      - apps/desktop/src-tauri/**
+      - apps/desktop/package.json
+      - crates/**
+      - Cargo.lock
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ !inputs.ref }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              name: Windows x64,
+              os: windows-latest,
+              target: x86_64-pc-windows-msvc,
+              program: xrpc.exe,
+            }
+          # Cannot be started where it is built.
+          - { name: Windows ARM, os: windows-latest, target: aarch64-pc-windows-msvc }
+          - {
+              name: macOS,
+              os: macos-latest,
+              target: universal-apple-darwin,
+              program: bundle/macos/xrpc.app/Contents/MacOS/xrpc,
+            }
+          # The oldest Ubuntu there is, so that the result starts on older systems as well.
+          - {
+              name: Linux x64,
+              os: ubuntu-22.04,
+              target: x86_64-unknown-linux-gnu,
+              program: "bundle/appimage/*.AppImage",
+            }
+          - {
+              name: Linux ARM,
+              os: ubuntu-22.04-arm,
+              target: aarch64-unknown-linux-gnu,
+              program: "bundle/appimage/*.AppImage",
+            }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - if: runner.os == 'Linux'
+        run: .github/actions/linux-libraries.sh
+      - name: Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [ "$TARGET" = universal-apple-darwin ]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          else
+            rustup target add "$TARGET"
+          fi
+        env:
+          TARGET: ${{ matrix.target }}
+      # Not for a release: what goes to users is built from nothing.
+      - if: ${{ !inputs.ref }}
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: ./.github/actions/setup
+      - name: Build
+        shell: bash
+        working-directory: apps/desktop
+        run: |
+          options=(--ci --target "$TARGET")
+          # Without the key there can be no files for the updater.
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+            options+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+          fi
+          pnpm tauri build "${options[@]}" -- --locked
+        env:
+          TARGET: ${{ matrix.target }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.ref && secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.ref && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - name: Start it
+        if: matrix.program
+        shell: bash
+        run: |
+          program=$(ls target/${{ matrix.target }}/release/${{ matrix.program }})
+          start=(pnpm tsx scripts/smoke.ts "$program")
+          if [ "$RUNNER_OS" = Linux ]; then
+            start=(xvfb-run --auto-servernum dbus-run-session -- "${start[@]}")
+          fi
+          "${start[@]}"
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+      - name: Collect
+        shell: bash
+        run: pnpm tsx scripts/release.ts collect "target/${{ matrix.target }}/release/bundle" out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.target }}
+          path: out
+          if-no-files-found: error
+          retention-days: ${{ inputs.ref && 30 || 5 }}

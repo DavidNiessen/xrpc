@@ -1,0 +1,92 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.apple-music",
+  "name": "Apple Music",
+  "version": "1.0.0",
+  "description": "Shows the song you are playing in Apple Music, with cover and progress.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/apple-music",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#fa2d48",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos"],
+  "categories": ["music"],
+  "keywords": ["itunes", "song", "album", "cover"],
+  "interval": 5,
+  "permissions": { "network": ["itunes.apple.com"], "media": true },
+  "variables": [
+    { "key": "title", "label": "Song title", "example": "Nights" },
+    { "key": "artist", "label": "Artist", "example": "Frank Ocean" },
+    { "key": "album", "label": "Album", "example": "Blonde" },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Address of the album cover",
+      "example": "https://xrpc.niessen.dev/examples/cover-coral.png"
+    },
+    {
+      "key": "url",
+      "label": "Song link",
+      "example": "https://music.apple.com/us/album/1146195596"
+    },
+    {
+      "key": "artistUrl",
+      "label": "Artist link",
+      "example": "https://music.apple.com/us/artist/442122051"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while paused",
+      "example": ""
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "307000"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" },
+    { "key": "endsAt", "label": "End time", "example": "" }
+  ],
+  "settings": [
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show paused songs",
+      "description": "Otherwise the presence disappears while the music is paused.",
+      "default": false
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers and links",
+      "description": "Sends title and artist to Apple's public search.",
+      "default": true
+    },
+    {
+      "key": "country",
+      "type": "text",
+      "label": "Store",
+      "description": "Two-letter country code of the store that links lead to.",
+      "default": "us",
+      "pattern": "^[a-zA-Z]{2}$",
+      "visibleWhen": { "key": "lookup", "equals": true }
+    }
+  ],
+  "presence": {
+    "type": "listening",
+    "name": "Apple Music",
+    "statusDisplay": "state",
+    "details": "{title}",
+    "detailsUrl": "{url}",
+    "state": "{artist}[[{paused|then: (paused)}]]",
+    "stateUrl": "{artistUrl}",
+    "largeImage": "{artwork}",
+    "largeText": "{album}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.system-monitor",
+  "name": "System Monitor",
+  "version": "1.0.0",
+  "description": "Shows processor load, memory, battery and uptime of your computer.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/system-monitor",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#14b8a6",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["system"],
+  "keywords": ["cpu", "processor", "ram", "memory", "battery", "uptime", "load"],
+  "interval": 10,
+  "permissions": { "system": true },
+  "variables": [
+    {
+      "key": "line1",
+      "label": "First line",
+      "description": "First half of the values chosen in the settings",
+      "example": "CPU 23% · Memory 7.4 of 16 GB"
+    },
+    {
+      "key": "line2",
+      "label": "Second line",
+      "description": "The rest of the values chosen in the settings",
+      "example": "Battery 82%"
+    },
+    { "key": "cpu", "label": "CPU load in percent", "example": "23" },
+    { "key": "cpuBar", "label": "CPU load as a bar", "example": "▰▰▱▱▱▱▱▱▱▱" },
+    { "key": "cpuName", "label": "Processor", "example": "AMD Ryzen 7 7800X3D" },
+    { "key": "memory", "label": "Memory in percent", "example": "46" },
+    { "key": "memoryBar", "label": "Memory as a bar", "example": "▰▰▰▰▰▱▱▱▱▱" },
+    { "key": "memoryUsed", "label": "Memory in use", "example": "7.4 GB" },
+    { "key": "memoryFree", "label": "Free memory", "example": "8.6 GB" },
+    { "key": "memoryTotal", "label": "Installed memory", "example": "16 GB" },
+    {
+      "key": "battery",
+      "label": "Battery in percent",
+      "description": "Empty on computers without a battery",
+      "example": "82"
+    },
+    { "key": "batteryState", "label": "Battery state", "example": "On battery" },
+    { "key": "batteryImage", "label": "Battery picture", "example": "" },
+    { "key": "uptime", "label": "Uptime", "example": "3 d 4 h" },
+    {
+      "key": "bootedAt",
+      "label": "Start time of the computer",
+      "description": "Makes the timer show the uptime",
+      "example": ""
+    },
+    { "key": "system", "label": "System", "example": "Windows 11" }
+  ],
+  "settings": [
+    {
+      "key": "show",
+      "type": "multiselect",
+      "label": "Values to show",
+      "description": "The first half goes into the first line, the rest into the second.",
+      "group": "Content",
+      "options": [
+        { "value": "cpu", "label": "CPU load" },
+        { "value": "memory", "label": "Memory" },
+        { "value": "battery", "label": "Battery" },
+        { "value": "uptime", "label": "Uptime" },
+        { "value": "cpuName", "label": "Processor name" },
+        { "value": "system", "label": "Operating system" }
+      ],
+      "default": ["cpu", "memory", "battery"]
+    },
+    {
+      "key": "memoryStyle",
+      "type": "select",
+      "label": "Memory as",
+      "group": "Content",
+      "options": [
+        { "value": "used", "label": "7.4 of 16 GB" },
+        { "value": "free", "label": "8.6 GB free" },
+        { "value": "percent", "label": "46%" }
+      ],
+      "default": "used"
+    },
+    {
+      "key": "unit",
+      "type": "select",
+      "label": "Memory unit",
+      "group": "Content",
+      "options": [
+        { "value": "GB", "label": "GB, as most systems write it" },
+        { "value": "GiB", "label": "GiB, the exact name of the same unit" },
+        { "value": "MB", "label": "MB" }
+      ],
+      "default": "GB"
+    },
+    {
+      "key": "timer",
+      "type": "toggle",
+      "label": "Uptime as timer",
+      "description": "Uses Discord's timer to count since the computer was started.",
+      "group": "Content",
+      "default": true
+    },
+    {
+      "key": "minCpu",
+      "type": "slider",
+      "label": "Only above this CPU load",
+      "description": "Shows the presence only while the computer is busy. 0 shows it all the time.",
+      "group": "Visibility",
+      "min": 0,
+      "max": 95,
+      "step": 5,
+      "unit": "%",
+      "default": 0
+    }
+  ],
+  "presence": {
+    "type": "watching",
+    "name": "the system",
+    "statusDisplay": "details",
+    "details": "{line1}",
+    "state": "{line2}",
+    "largeImage": "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/1f5a5-fe0f.webp",
+    "largeText": "{system}",
+    "smallImage": "{batteryImage}",
+    "smallText": "{batteryState}",
+    "timestamps": { "mode": "custom", "start": "{bootedAt}" }
+  }
+}

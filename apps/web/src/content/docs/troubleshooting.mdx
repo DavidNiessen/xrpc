@@ -1,0 +1,54 @@
+---
+title: Troubleshooting
+description: What to check when your presence does not appear on your Discord profile.
+group: Start
+order: 2
+---
+
+Go through the list from top to bottom. The reasons are sorted by how often they are to blame.
+
+## Nothing shows up at all
+
+1. **Discord has to be the desktop app.** The browser version cannot receive a presence from another program.
+2. **Discord has to share your activity.** User Settings, **Activity Privacy**. The option exists once for your account and once for each server, so check the server where your friends look for you.
+3. **You are not invisible.** With the status set to invisible, nobody sees an activity.
+4. **Something has to be active.** The page **Now** shows which source is shown and why. A plugin with nothing to report steps aside, for example while no music plays.
+5. **Discord has to run under the same user.** If you start Discord as administrator, start xrpc the same way, or better, neither of them.
+
+xrpc looks for Discord all the time. You can start the two in any order, and you do not need to restart xrpc after Discord was closed.
+
+## It works, but the changes come late
+
+Discord accepts five updates in twenty seconds. xrpc keeps to that and always sends the newest state, so a line that changes every second will skip some values.
+
+## My buttons do nothing
+
+Discord does not let you press the buttons on your own profile. Ask a friend, or look at your profile from a second account.
+
+## The picture is missing
+
+- The address has to start with `https://` and must be public. Discord loads the picture on its own servers, so a file on your computer or a server at home cannot be reached.
+- An address can have 256 characters at most.
+- A word without `https://` is taken as the key of a picture that was uploaded to a Discord application. Those only work together with your own [application ID](/docs/presences/#your-own-application).
+
+## A line is missing
+
+- A line with a [part in double brackets](/docs/templates/#optional-parts) disappears if a value inside is empty. If the whole line is such a part, the line goes with it.
+- A line that ends up empty is left out.
+
+## A plugin was stopped
+
+After five errors in a row, a plugin is switched off so that it does not fail forever in the background. Its page in **Plugins** shows the last error and its log. Changing a setting or refreshing it gives it another chance. Problems of the network do not count, the plugin keeps trying in that case.
+
+## Linux
+
+- Discord from Flatpak or Snap keeps its connection in a folder of its own. xrpc looks there too, for Discord and for Vesktop.
+- Wayland does not tell programs which window is in front. xrpc can ask Hyprland and Sway. On other desktops it sees windows that run through XWayland only, which concerns the [Code Editor](/marketplace/dev.xrpc.code-editor/) plugin.
+
+## macOS
+
+The system asks for permission when xrpc reads the current song from Music or Spotify, and again when it reads the title of a window. If you declined, change it in System Settings under **Privacy & Security**, in **Automation** and **Accessibility**.
+
+## Still stuck
+
+[Open an issue](https://github.com/DavidNiessen/xrpc/issues) with your system, the version of xrpc and what the page **Now** says. Please remove private things from logs first. xrpc keeps secrets out of them, but file names or song titles may be in there.

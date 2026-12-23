@@ -1,0 +1,45 @@
+.plugin-studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, calc(400px * var(--grow)));
+  gap: 32px clamp(32px, 6vw, 96px);
+  align-items: center;
+}
+
+.plugin-studio-fields {
+  display: grid;
+  gap: 2px;
+}
+
+.plugin-studio-fields button {
+  justify-self: start;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.plugin-studio-fields button:disabled {
+  visibility: hidden;
+}
+
+.plugin-studio-card {
+  min-height: 230px;
+}
+
+.plugin-studio .xp-card {
+  box-shadow: 0 32px 80px rgb(60 30 10 / 0.25);
+}
+
+@media (width < 860px) {
+  .plugin-studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plugin-studio-card {
+    position: sticky;
+    top: 12px;
+    z-index: 2;
+    order: -1;
+    min-height: 0;
+  }
+}

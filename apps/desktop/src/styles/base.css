@@ -1,0 +1,167 @@
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    padding: 0;
+    cursor: pointer;
+    background: none;
+    border: 0;
+  }
+
+  ul,
+  ol {
+    padding: 0;
+    list-style: none;
+  }
+
+  img,
+  svg {
+    display: block;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  fieldset {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+
+html {
+  height: 100%;
+  overflow: hidden;
+  font-size: calc(15px * var(--x-font-scale));
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--x-font);
+  line-height: 1.45;
+  color: var(--x-text);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
+  isolation: isolate;
+}
+
+:is(input, textarea, .selectable) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--x-accent-text);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--x-text);
+  background: color-mix(in oklab, var(--x-accent) 38%, transparent);
+}
+
+::placeholder {
+  color: var(--x-faint);
+  opacity: 1;
+}
+
+:disabled {
+  cursor: default;
+}
+
+* {
+  scrollbar-color: var(--x-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* The three voices of the app. */
+.display {
+  font-family: var(--x-font-display);
+  font-weight: 800;
+  font-stretch: calc(var(--x-display-width) * 1%);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.muted {
+  color: var(--x-muted);
+}
+
+.small {
+  font-size: 0.87rem;
+}
+
+.mono {
+  font-family: var(--x-font-mono);
+  font-size: 0.87em;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* Calm: colours and opacity may move, things may not. */
+html[data-motion="calm"] * {
+  animation-iteration-count: 1 !important;
+}
+
+html[data-reveal]::view-transition-old(root),
+html[data-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-reveal]::view-transition-new(root) {
+  z-index: 1;
+}

@@ -1,0 +1,50 @@
+---
+import { filterDocs, renderTemplate } from "@xrpc/schema";
+
+const examples: Record<string, [value: string | number, filter?: string]> = {
+  upper: ["Nights"],
+  lower: ["Nights"],
+  capitalize: ["editing"],
+  trim: ["  spaces  "],
+  truncate: ["Music for Airports", "truncate:12"],
+  default: ["", "default:nobody"],
+  then: ["yes", "then:live:offline"],
+  replace: ["left-pad", "replace:-: "],
+  round: [21.4837, "round:1"],
+  number: [1234567],
+  duration: [185000],
+  bytes: [1610612736],
+  urlencode: ["a & b"],
+};
+const rows = Object.entries(filterDocs).map(([name, { hint }]) => {
+  const example = examples[name];
+  if (!example) throw new Error(`The filter "${name}" needs an example`);
+  const [value, filter = name] = example;
+  return { name, hint, value, filter, result: renderTemplate(`{v|${filter}}`, { v: value }) };
+});
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Filter</th>
+      <th>Effect</th>
+      <th>Value</th>
+      <th>Result</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ hint, value, filter, result }) => (
+        <tr>
+          <td>
+            <code>{filter}</code>
+          </td>
+          <td>{hint}</td>
+          <td>{value === "" ? "empty" : value}</td>
+          <td>{result}</td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>

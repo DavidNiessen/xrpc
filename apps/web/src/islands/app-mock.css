@@ -1,0 +1,237 @@
+.mock {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template: "bar bar" auto "nav page" 1fr / auto minmax(0, 1fr);
+  min-height: 100%;
+  overflow: hidden;
+  font-family: var(--x-font);
+  font-size: calc(15px * var(--x-font-scale));
+  line-height: 1.4;
+  color: var(--x-text);
+  background: var(--x-bg);
+  border: 1px solid var(--x-line-strong);
+  border-radius: var(--x-radius-l);
+  isolation: isolate;
+  transition:
+    background-color var(--x-base),
+    border-radius var(--x-base);
+}
+
+.mock::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  opacity: var(--x-backdrop);
+}
+
+.mock[data-backdrop="signal"]::before {
+  background: repeating-radial-gradient(
+    circle at 108% 42%,
+    transparent 0 34px,
+    color-mix(in oklab, var(--x-accent) 34%, transparent) 35px 36px
+  );
+  mask-image: linear-gradient(to left, #000, transparent 70%);
+}
+
+.mock[data-backdrop="aurora"]::before {
+  background:
+    radial-gradient(50% 60% at 90% 0%, var(--x-accent-soft), transparent),
+    radial-gradient(60% 50% at 30% 100%, var(--x-accent-soft), transparent);
+}
+
+.mock[data-backdrop="dots"]::before {
+  background: radial-gradient(circle, var(--x-line-strong) 1px, transparent 1.4px) 0 0 / 18px 18px;
+}
+
+.mock-bar {
+  display: flex;
+  grid-area: bar;
+  gap: 14px;
+  align-items: center;
+  justify-content: flex-end;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 0.85em;
+  color: var(--x-muted);
+}
+
+.mock-bar span {
+  margin-right: auto;
+}
+
+.mock-bar i {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--x-muted);
+  border-radius: calc(5px * var(--x-radius));
+}
+
+.mock nav {
+  display: grid;
+  grid-area: nav;
+  gap: calc(3px * var(--x-density));
+  align-content: start;
+  width: 176px;
+  padding: 6px 10px;
+}
+
+.mock nav span {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: calc(8px * var(--x-density)) 11px;
+  color: var(--x-muted);
+  border-radius: var(--x-radius-m);
+}
+
+.mock nav span[data-current] {
+  color: var(--x-on-accent);
+  background: var(--x-accent);
+}
+
+.mock nav b {
+  font-weight: 550;
+}
+
+.mock nav svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mock-page {
+  grid-area: page;
+  min-width: 0;
+  padding: calc(14px * var(--x-density)) 24px 24px;
+}
+
+.mock-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: calc(16px * var(--x-density));
+}
+
+.mock h3 {
+  font-family: var(--x-font-display);
+  font-size: 2.5em;
+  font-weight: 800;
+  font-stretch: calc(var(--x-display-width) * 1%);
+  line-height: 1;
+  transition: font-stretch var(--x-slow) var(--x-ease-out);
+}
+
+.mock-live {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.87em;
+  color: var(--x-muted);
+}
+
+.mock-live::before {
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--x-live);
+  border-radius: 50%;
+}
+
+.mock .xp-card {
+  max-width: 400px;
+}
+
+.mock ul {
+  display: grid;
+  gap: calc(8px * var(--x-density));
+  padding: 0;
+  margin-top: calc(16px * var(--x-density));
+  list-style: none;
+}
+
+.mock li button {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  width: 100%;
+  padding: calc(10px * var(--x-density)) 14px;
+  text-align: left;
+  background: var(--x-surface);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+  transition:
+    border-color var(--x-fast),
+    border-radius var(--x-base);
+}
+
+.mock li[data-active] button {
+  border-color: var(--x-accent);
+}
+
+.mock li span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9em;
+  color: var(--x-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock li strong {
+  display: block;
+  font-size: 1.1em;
+  font-weight: 600;
+  color: var(--x-text);
+}
+
+.mock li em {
+  font-size: 0.87em;
+  font-style: normal;
+  color: var(--x-faint);
+}
+
+.mock li[data-active] em {
+  color: var(--x-accent-text);
+}
+
+@container (width < 620px) {
+  .mock nav {
+    width: 60px;
+  }
+
+  .mock nav b {
+    display: none;
+  }
+}
+
+/* As on a phone: the navigation moves to the bottom. */
+@container (width < 440px) {
+  .mock nav {
+    position: absolute;
+    grid-area: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-between;
+    width: auto;
+    padding: 8px;
+    background: var(--x-surface);
+    border-top: 1px solid var(--x-line);
+  }
+
+  .mock-page {
+    grid-column: 1 / -1;
+    padding: 8px 14px 84px;
+  }
+}

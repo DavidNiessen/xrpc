@@ -1,0 +1,335 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: reduced motion has to win over everything */
+@import "@xrpc/tokens/tokens.css";
+
+@font-face {
+  font-family: "Anybody Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  src: url("../fonts/anybody.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Geist Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+/* The page theme. The playground on the landing page replaces these at runtime. */
+:root {
+  --ink: #0c0b0a;
+  --ink-raised: #181513;
+  --ink-fg: #f3efe8;
+  --ink-muted: #aaa398;
+  --ink-accent: #ff6a4a;
+  --bone: #f3efe8;
+  --bone-raised: #fbf9f5;
+  --bone-fg: #0c0b0a;
+  --bone-muted: #5f584e;
+  --bone-accent: #b82500;
+  --pulse: #ff4f2b;
+  --on-pulse: #0c0b0a;
+  --live: #5fe3a1;
+  --shape: 1;
+
+  --gutter: clamp(16px, 4vw, 72px);
+  --space: clamp(96px, 13vw, 340px);
+  --header: 72px;
+  /* Texts and cards of the showing pages grow on very wide screens. */
+  --grow: 1;
+  --measure: 60ch;
+}
+
+.ink {
+  --bg: var(--ink);
+  --raised: var(--ink-raised);
+  --fg: var(--ink-fg);
+  --muted: var(--ink-muted);
+  --accent: var(--pulse);
+  --accent-text: var(--ink-accent);
+}
+
+.bone {
+  --bg: var(--bone);
+  --raised: var(--bone-raised);
+  --fg: var(--bone-fg);
+  --muted: var(--bone-muted);
+  --accent: var(--pulse);
+  --accent-text: var(--bone-accent);
+}
+
+/* For long texts: bone by day, ink for those who prefer it dark. */
+.paper {
+  --bg: var(--bone);
+  --raised: var(--bone-raised);
+  --fg: var(--bone-fg);
+  --muted: var(--bone-muted);
+  --accent: var(--pulse);
+  --accent-text: var(--bone-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  .paper {
+    --bg: var(--ink);
+    --raised: var(--ink-raised);
+    --fg: var(--ink-fg);
+    --muted: var(--ink-muted);
+    --accent-text: var(--ink-accent);
+  }
+}
+
+.pulse {
+  --bg: var(--pulse);
+  --raised: color-mix(in oklab, var(--pulse) 86%, var(--on-pulse));
+  --fg: var(--on-pulse);
+  --muted: color-mix(in oklab, var(--on-pulse) 86%, var(--pulse));
+  --accent: var(--on-pulse);
+  --accent-text: var(--on-pulse);
+}
+
+:is(.ink, .bone, .paper, .pulse) {
+  --line: color-mix(in oklab, var(--fg) 16%, transparent);
+  --line-strong: color-mix(in oklab, var(--fg) 38%, transparent);
+  color: var(--fg);
+  background-color: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  font-family: var(--x-font);
+  font-size: calc(17px * var(--grow));
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header) + 24px);
+  overflow-x: clip;
+  background: var(--ink);
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+ul[role="list"],
+ol[role="list"] {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--x-font-mono);
+  font-size: 0.92em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+::selection {
+  color: var(--on-pulse);
+  background: var(--pulse);
+}
+
+.wrap {
+  width: 100%;
+  padding-inline: var(--gutter);
+  margin-inline: auto;
+}
+
+/* A little lighter than in Discord, for people who need the contrast. */
+.xp-card .xp-timer {
+  color: #52b375;
+}
+
+:not(.mock *).xp-card,
+.mock {
+  zoom: var(--grow);
+}
+
+@media (width >= 1700px) and (height >= 800px) {
+  html:not(:has(.prose)) {
+    --grow: 1.2;
+  }
+}
+
+@media (width >= 2400px) and (height >= 1000px) {
+  html:not(:has(.prose)) {
+    --grow: 1.5;
+  }
+}
+
+/* The top edge of a section is an arc that flattens while it scrolls in. */
+.dome {
+  position: relative;
+}
+
+.dome::before {
+  position: absolute;
+  right: -4vw;
+  bottom: calc(100% - 1px);
+  left: -4vw;
+  z-index: 1;
+  height: 7.5vw;
+  pointer-events: none;
+  content: "";
+  background: var(--bg);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  transform-origin: bottom;
+  animation: flatten linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 50%;
+}
+
+@keyframes flatten {
+  to {
+    transform: scaleY(0);
+  }
+}
+
+.lead {
+  max-width: 34ch;
+  font-size: clamp(1.2rem, 0.9rem + 1.1vw, 1.75rem);
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+
+.display {
+  font-family: var(--x-font-display);
+  font-weight: 800;
+  font-stretch: 110%;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* A new page arrives as a wave front from the right. */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes front {
+  from {
+    clip-path: circle(0 at 130% 50%);
+  }
+  to {
+    clip-path: circle(150vmax at 130% 50%);
+  }
+}
+
+@keyframes recede {
+  to {
+    transform: translateX(-6vw);
+    filter: brightness(0.5);
+  }
+}
+
+::view-transition-old(root) {
+  animation: recede 620ms var(--x-ease-in-out) both;
+}
+
+::view-transition-new(root) {
+  animation: front 620ms var(--x-ease-in-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dome::before {
+    animation: none !important;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-timeline: auto !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

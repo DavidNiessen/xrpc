@@ -1,0 +1,78 @@
+---
+import { defaultTheme, themeVariables } from "@xrpc/tokens";
+
+const meanings: Record<string, string> = {
+  "--x-bg": "Background of the window",
+  "--x-surface": "Cards and lists",
+  "--x-raised": "Fields and buttons on cards",
+  "--x-overlay": "Menus and dialogs",
+  "--x-text": "Text",
+  "--x-muted": "Secondary text",
+  "--x-faint": "Placeholders and hints",
+  "--x-line": "Hairlines",
+  "--x-line-strong": "Borders of fields",
+  "--x-hover": "Laid over what the pointer is on",
+  "--x-accent": "Accent as an area",
+  "--x-accent-text": "Accent as text",
+  "--x-on-accent": "Text on the accent",
+  "--x-accent-soft": "Accent, very light",
+  "--x-live": "Connected",
+  "--x-warn": "Warnings",
+  "--x-danger": "Errors and deleting",
+  "--x-radius": "Multiplies all corner radii",
+  "--x-density": "Multiplies paddings",
+  "--x-font-scale": "Multiplies the text size",
+  "--x-font": "Font of the interface",
+  "--x-display-width": "Width of headings, 50 to 150",
+  "--x-speed": "Multiplies the speed of animations",
+  "--x-backdrop": "Strength of the backdrop, 0 to 1",
+};
+const rows = Object.entries(themeVariables(defaultTheme, "dark")).map(([name, value]) => {
+  const meaning = meanings[name];
+  if (!meaning) throw new Error(`The variable "${name}" is not documented`);
+  return { name, value, meaning, swatch: /^(#|color-mix)/.test(value) };
+});
+---
+
+<table>
+  <thead>
+    <tr>
+      <th>Variable</th>
+      <th>Used for</th>
+      <th>Default, dark</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map(({ name, value, meaning, swatch }) => (
+        <tr>
+          <td>
+            <code>{name}</code>
+          </td>
+          <td>{meaning}</td>
+          <td>
+            {swatch ? <i style={`background:${value}`} /> : null}
+            {value.startsWith("#") || !swatch ? value : "derived"}
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  i {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.4em;
+    vertical-align: -0.12em;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+  }
+
+  td:last-child {
+    max-width: 16em;
+    overflow-wrap: anywhere;
+  }
+</style>

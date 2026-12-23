@@ -1,0 +1,14 @@
+name: Set up
+description: Node, pnpm and the packages that everything else builds on
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: pnpm build:packages
+      shell: bash

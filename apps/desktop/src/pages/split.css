@@ -1,0 +1,152 @@
+/* A list with the chosen entry next to it. On narrow windows one or the other. */
+.split {
+  display: grid;
+  gap: 30px;
+}
+
+.split-list {
+  display: grid;
+  gap: calc(6px * var(--x-density));
+  align-content: start;
+  min-width: 0;
+}
+
+.split-item {
+  position: relative;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: calc(9px * var(--x-density)) 13px calc(9px * var(--x-density)) 10px;
+  background: color-mix(in oklab, var(--x-surface) 92%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-m);
+  transition: border-color var(--x-fast);
+}
+
+.split-item:hover {
+  border-color: var(--x-line-strong);
+}
+
+.split-item[data-current] {
+  background: var(--x-raised);
+  border-color: var(--x-accent);
+}
+
+.split-item > a {
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.split-item > a::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  border-radius: inherit;
+}
+
+.split-item > a:focus-visible {
+  outline: none;
+}
+
+.split-item > a:focus-visible::before {
+  outline: 2px solid var(--x-accent-text);
+  outline-offset: 2px;
+}
+
+.split-item > .switch {
+  z-index: 1;
+}
+
+.split-item strong {
+  display: block;
+  font-weight: 580;
+}
+
+.split-detail {
+  min-width: 0;
+  container: detail / inline-size;
+}
+
+.split-back {
+  display: none;
+  margin: 0 0 12px -12px;
+}
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.detail-head > div:first-of-type:not(.detail-actions),
+.detail-head > .detail-name {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.detail-name {
+  width: 100%;
+  padding: 2px 0;
+  font-size: 1.6rem;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  outline: none;
+  transition: border-color var(--x-fast);
+}
+
+.detail-name:hover {
+  border-color: var(--x-line-strong);
+}
+
+.detail-name:focus {
+  border-color: var(--x-accent);
+}
+
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+@container main (width >= 760px) {
+  .split[data-open] {
+    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .split[data-open] .split-list {
+    position: sticky;
+    top: 14px;
+    align-self: start;
+    max-height: calc(100vh - 90px);
+    padding: 2px;
+    margin: -2px;
+    overflow-y: auto;
+  }
+
+  .split:not([data-open]) .split-list {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+}
+
+@container main (width < 760px) {
+  .split[data-open] > .split-list {
+    display: none;
+  }
+
+  .split-back {
+    display: inline-flex;
+  }
+}
+
+/* The title of the page makes room for the entry, once there is little of it. */
+@container main (width < 760px) {
+  .page:has(.split[data-open]) > .page-head {
+    display: none;
+  }
+}

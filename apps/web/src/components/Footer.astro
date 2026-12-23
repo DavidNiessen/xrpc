@@ -1,0 +1,112 @@
+---
+import { RELEASES, REPO } from "~/lib/site";
+import Elastic from "./Elastic.astro";
+
+const groups = [
+  {
+    title: "Product",
+    links: [
+      ["Download", "/download/"],
+      ["Marketplace", "/marketplace/"],
+      ["Changelog", RELEASES],
+    ],
+  },
+  {
+    title: "Docs",
+    links: [
+      ["Getting started", "/docs/"],
+      ["Template language", "/docs/templates/"],
+      ["Write a plugin", "/docs/plugins/"],
+      ["Questions", "/docs/faq/"],
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      ["Source code", REPO],
+      ["Report a problem", `${REPO}/issues`],
+      ["MIT licence", `${REPO}/blob/main/LICENSE`],
+      ["Privacy", "/privacy/"],
+    ],
+  },
+] as const;
+---
+
+<footer class="footer ink" data-tone="ink">
+  <div class="wrap">
+    <div class="columns">
+      <p class="note">
+        xrpc is free and open source. It is not made by, affiliated with or endorsed by Discord Inc.
+      </p>
+      {
+        groups.map(({ title, links }) => (
+          <nav aria-label={title}>
+            <h2>{title}</h2>
+            <ul role="list">
+              {links.map(([label, href]) => (
+                <li>
+                  <a href={href}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))
+      }
+    </div>
+    <Elastic as="p" class="wordmark" lines={["xrpc"]} caps={false} fill width={135} size="100vw" />
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    padding-top: clamp(64px, 8vw, 120px);
+    overflow: clip;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 48px 32px;
+    padding-bottom: clamp(56px, 8vw, 112px);
+  }
+
+  .note {
+    max-width: 34ch;
+    color: var(--muted);
+  }
+
+  h2 {
+    margin-bottom: 14px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  li a {
+    display: inline-block;
+    padding: 5px 0;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color var(--x-fast);
+  }
+
+  li a:hover {
+    color: var(--fg);
+    text-decoration: underline;
+  }
+
+  .wordmark {
+    padding-bottom: clamp(8px, 1.6vw, 28px);
+    color: var(--pulse);
+  }
+
+  @media (width < 800px) {
+    .columns {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .note {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

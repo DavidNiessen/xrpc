@@ -1,0 +1,70 @@
+---
+title: Testing
+description: Test xrpc plugins with the test host, play through scenarios and try them inside the app.
+group: Write a plugin
+order: 4
+---
+
+The SDK contains a test host. It runs a plugin under the rules of the app, without the app: same permissions, same defaults for settings, same rendering of templates.
+
+```ts
+import { createTestHost } from "@xrpc/sdk/testing";
+
+const host = createTestHost(plugin, manifest, {
+  settings: { showPaused: true },
+  media: [{ app: "Spotify.exe", title: "Midnight City", artist: "M83" }],
+  http: ({ url, query }) => ({ json: { results: [] } }),
+});
+```
+
+| Option | Content |
+| --- | --- |
+| `settings` | Values that differ from the defaults |
+| `media` | Media sessions. The first one is the current one |
+| `window` | The window in front |
+| `processes` | Names of running programs |
+| `system` | Parts of the system figures |
+| `storage` | What the plugin stored earlier |
+| `http` | Answers requests with `json` or `text`, and `status` and `headers` if you like |
+| `platform` | `windows`, `macos` or `linux` |
+
+## What the host offers
+
+| Member | Purpose |
+| --- | --- |
+| `host.update()` | Runs one update and returns what the plugin returned |
+| `host.render(changes?)` | Runs one update and returns the finished presence, or `null` |
+| `host.action(key)` | Presses a button of the plugin |
+| `host.state` | Media, window, settings and so on. Change it between updates to play through a scenario |
+| `host.requests` | All requests so far |
+| `host.logs` | All lines of the log |
+
+```ts
+it("steps aside when the music stops", async () => {
+  expect(await host.render()).not.toBeNull();
+  host.state.media = [];
+  expect(await host.render()).toBeNull();
+});
+```
+
+The host is strict where the app would refuse something. It throws if the plugin uses a permission or a host that is not in the manifest, or returns a variable that the manifest does not list.
+
+## In the app
+
+`npm run dev` builds into `dist` and watches your files. Add that folder once under **Plugins**, **Add**, **Development folder**. From then on xrpc loads the plugin again after each build.
+
+- Lines written with `ctx.log` or `console.log` are on the page of the plugin.
+- Permissions work as for everyone else, so you also see what people will be asked.
+- The settings form is the real one.
+
+## The command line tool
+
+| Command | Does |
+| --- | --- |
+| `xrpc-plugin init [folder]` | Creates a new plugin. `--id` and `--name` set both |
+| `xrpc-plugin validate` | Checks the manifest and the template |
+| `xrpc-plugin build` | Builds into `dist` |
+| `xrpc-plugin dev` | Builds again after every change |
+| `xrpc-plugin pack` | Writes the `.xrpcplugin` file and prints its checksum. `--out` sets the folder |
+
+It bundles with esbuild. If TypeScript finds a type error, the build does not care, so let `tsc` run before a release.

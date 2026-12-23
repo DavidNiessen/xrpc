@@ -1,0 +1,210 @@
+.market-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.market-bar > .input {
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+
+.market-broken {
+  margin-bottom: 18px;
+}
+
+.market-loading {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+}
+
+.market-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 292px), 1fr));
+  gap: calc(13px * var(--x-density));
+}
+
+.market-hint {
+  margin-top: 30px;
+  text-align: center;
+}
+
+.market-field {
+  display: flex;
+  gap: 8px;
+}
+
+.market-add {
+  padding-bottom: 6px;
+}
+
+.plugin-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 13px;
+  padding: calc(17px * var(--x-density));
+  overflow: hidden;
+  background: color-mix(in oklab, var(--x-surface) 94%, transparent);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius-l);
+  transition:
+    border-color var(--x-base),
+    border-radius var(--x-slow) var(--x-ease-out);
+}
+
+/* A wave in the colour of the plugin comes out of its icon. */
+.plugin-card::before {
+  position: absolute;
+  top: calc(42px * var(--x-density));
+  left: calc(42px * var(--x-density));
+  width: 640px;
+  height: 640px;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--own) 26%, transparent),
+    transparent
+  );
+  border-radius: 50%;
+  opacity: 0;
+  scale: 0.1;
+  translate: -50% -50%;
+  transition:
+    scale calc(var(--x-slow) * 1.6) var(--x-ease-out),
+    opacity var(--x-base);
+}
+
+.plugin-card:is(:hover, :focus-within) {
+  border-color: color-mix(in oklab, var(--own) 60%, var(--x-line));
+}
+
+.plugin-card:is(:hover, :focus-within)::before {
+  opacity: 1;
+  scale: 1;
+}
+
+.plugin-card > * {
+  position: relative;
+}
+
+.plugin-card .source-icon {
+  transition: scale var(--x-slow) var(--x-ease-spring);
+}
+
+.plugin-card:hover .source-icon {
+  scale: 1.09;
+}
+
+.plugin-card a {
+  text-decoration: none;
+}
+
+.plugin-card .plugin-card-text {
+  position: static;
+}
+
+.plugin-card a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.plugin-card a:focus-visible {
+  outline: none;
+}
+
+.plugin-card:has(a:focus-visible) {
+  outline: 2px solid var(--x-accent-text);
+  outline-offset: 2px;
+}
+
+.plugin-card strong {
+  font-size: 1.12rem;
+  font-weight: 620;
+}
+
+.plugin-card p {
+  margin-top: 3px;
+  font-size: 0.95rem;
+}
+
+.plugin-card-foot {
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.plugin-card-foot .button {
+  pointer-events: auto;
+}
+
+/* One plugin */
+.plugin-back {
+  margin: 0 0 14px -12px;
+}
+
+.plugin-page header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 22px;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.plugin-page header > div:nth-child(2) {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.plugin-page header p {
+  margin-top: 6px;
+}
+
+.plugin-columns {
+  display: grid;
+  gap: 34px;
+}
+
+.plugin-lead {
+  margin-bottom: 20px;
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+.plugin-page aside {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.plugin-page aside h2 {
+  margin-bottom: 6px;
+  font-size: 1.05rem;
+  font-weight: 620;
+}
+
+.plugin-page aside li {
+  display: grid;
+  padding: 10px 0;
+  border-top: 1px solid var(--x-line);
+  overflow-wrap: anywhere;
+}
+
+.plugin-page aside strong {
+  font-weight: 540;
+}
+
+@container main (width >= 820px) {
+  .plugin-columns {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 52px;
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.vlc",
+  "name": "VLC",
+  "version": "1.0.0",
+  "description": "Shows the film, episode or song in VLC, with clean titles instead of file names.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/vlc",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#f48b00",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["video", "music"],
+  "keywords": ["videolan", "film", "series", "media player"],
+  "interval": 5,
+  "permissions": { "network": ["{settings.server}", "itunes.apple.com"] },
+  "variables": [
+    {
+      "key": "headline",
+      "label": "First line",
+      "description": "Film, series or song, whatever is playing",
+      "example": "The Expanse"
+    },
+    {
+      "key": "subline",
+      "label": "Second line",
+      "description": "Episode, year or artist, whatever fits",
+      "example": "S02E05 · Home"
+    },
+    {
+      "key": "kind",
+      "label": "Kind",
+      "description": "video, series, song or stream",
+      "example": "series"
+    },
+    {
+      "key": "title",
+      "label": "Title",
+      "description": "Of the film, the episode or the song",
+      "example": "Home"
+    },
+    { "key": "show", "label": "Series", "example": "The Expanse" },
+    { "key": "season", "label": "Season", "example": "2" },
+    { "key": "episode", "label": "Episode", "example": "5" },
+    { "key": "episodeCode", "label": "Episode code", "example": "S02E05" },
+    { "key": "year", "label": "Year", "example": "2017" },
+    { "key": "artist", "label": "Artist", "example": "" },
+    { "key": "album", "label": "Album", "example": "" },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Only for songs",
+      "example": ""
+    },
+    {
+      "key": "filename",
+      "label": "File name",
+      "example": "The.Expanse.S02E05.Home.1080p.BluRay.x265.mkv"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while paused",
+      "example": ""
+    },
+    {
+      "key": "position",
+      "label": "Position",
+      "description": "In milliseconds, use with |duration",
+      "example": "840000"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "2580000"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" },
+    { "key": "endsAt", "label": "End time", "example": "" }
+  ],
+  "settings": [
+    {
+      "key": "server",
+      "type": "text",
+      "label": "Address of the web interface",
+      "description": "Only change this if you use another port or VLC runs on another computer.",
+      "default": "http://localhost:8080",
+      "placeholder": "http://localhost:8080",
+      "required": true,
+      "group": "Connection"
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": "Password",
+      "description": "The one you set in VLC under Lua HTTP.",
+      "required": true,
+      "group": "Connection"
+    },
+    {
+      "key": "hidden",
+      "type": "list",
+      "label": "Never show",
+      "description": "Files with one of these words in the name or title stay private.",
+      "placeholder": "holiday",
+      "maxItems": 100,
+      "group": "Display"
+    },
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show while paused",
+      "description": "Otherwise the presence disappears during a pause.",
+      "default": false,
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers of songs",
+      "description": "Sends title and artist of songs to Apple's public search. Videos are never sent.",
+      "default": true,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "watching",
+    "name": "VLC",
+    "statusDisplay": "details",
+    "details": "{headline}",
+    "state": "{subline}[[{paused|then: (paused)}]]",
+    "largeImage": "{artwork}",
+    "largeText": "{album}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}

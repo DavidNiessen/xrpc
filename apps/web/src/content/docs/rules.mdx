@@ -1,0 +1,47 @@
+---
+title: Rules and priority
+description: How xrpc decides what is shown when several presences and plugins are active at the same time.
+group: Presences
+order: 3
+---
+
+Everything that can be shown is a source: each presence you wrote and each plugin. xrpc shows one of them. It gets there in three steps.
+
+## 1. Who is active
+
+A source is active if
+
+- it is turned on,
+- its conditions are met, and
+- it has something to show. A plugin decides that itself. Spotify is active while a song plays and steps aside when you close it.
+
+## 2. Conditions
+
+Both can be set for any source, and both have to be met.
+
+### While a program runs
+
+Add the names of one or more programs. One of them has to be running. Capital letters and `.exe` do not matter, so `Photoshop`, `photoshop` and `photoshop.exe` are the same.
+
+### Between two times
+
+Choose the days and the hours. A range that ends before it starts runs past midnight and belongs to the day on which it starts. Friday from 22:00 to 02:00 therefore covers the early hours of Saturday. Without a chosen day, the rule applies to every day.
+
+## 3. Who is shown
+
+| Mode | What happens |
+| --- | --- |
+| By priority | The first active source in your list is shown. Drag sources to change the order. |
+| Take turns | Active sources follow each other. You choose how long each one stays, 5 seconds at least. |
+
+You can pin a source on the page **Now**. While it is active, it comes before all others in both modes.
+
+A common order: games at the top, then the code editor, then music, and at the bottom a presence of your own that fills the rest of the day.
+
+## While you are away
+
+xrpc can hide the presence after some time without mouse or keyboard. It returns with your first movement. The option and the time are in the settings.
+
+## Pause
+
+The page **Now** and the menu of the tray icon have a pause. It removes the presence from your profile until you resume.

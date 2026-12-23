@@ -1,0 +1,26 @@
+---
+interface Props {
+  class?: string;
+}
+---
+
+<svg class:list={["mark", Astro.props.class]} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <path class="mark-left" d="M10 10c14 12 14 32 0 44"></path>
+  <path class="mark-right" d="M54 10c-14 12-14 32 0 44"></path>
+  <circle cx="32" cy="32" r="5.5"></circle>
+</svg>
+
+<style>
+  path {
+    stroke: currentColor;
+    stroke-width: 9;
+    stroke-linecap: round;
+    transition: transform var(--x-base) var(--x-ease-spring);
+  }
+
+  circle {
+    fill: var(--mark-dot, var(--accent));
+    transform-origin: center;
+    transition: transform var(--x-base) var(--x-ease-spring);
+  }
+</style>

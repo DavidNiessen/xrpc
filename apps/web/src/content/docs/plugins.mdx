@@ -1,0 +1,173 @@
+---
+title: Write a plugin
+description: Tutorial from an empty folder to a plugin for xrpc that others can install from GitHub.
+group: Write a plugin
+order: 1
+---
+
+A plugin is a small TypeScript project: a manifest, an icon and one function that returns values. You need [Node.js](https://nodejs.org) 22 or newer and xrpc.
+
+In this tutorial we write a plugin that shows how old your sourdough starter is. It has one setting, uses no permission and is finished in ten minutes.
+
+## 1. Create the project
+
+```sh
+npx --package https://github.com/DavidNiessen/xrpc/releases/latest/download/xrpc-plugin-sdk.tgz \
+  xrpc-plugin init sourdough --id com.example.sourdough
+cd sourdough
+npm install
+```
+
+The id is a reverse domain name. If you have no domain, use `io.github.yourname.sourdough`. It cannot change after the first release, because it is how xrpc recognises updates.
+
+You get a plugin that works already and shows how long your computer has been running:
+
+```txt
+plugin.json          what the plugin is, wants and offers
+src/index.ts         the code
+test/index.test.ts   a test
+icon.svg             square, shown at 32 to 76 pixels
+README.md            shown in the marketplace
+```
+
+## 2. Describe it
+
+Replace `plugin.json`:
+
+```json title="plugin.json"
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "com.example.sourdough",
+  "name": "Sourdough",
+  "version": "1.0.0",
+  "description": "Shows the age of your sourdough starter.",
+  "author": { "name": "Ada" },
+  "license": "MIT",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#d9a441",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["fun"],
+  "interval": 60,
+  "variables": [
+    { "key": "name", "label": "Name of the starter", "example": "Clint Yeastwood" },
+    { "key": "days", "label": "Age in days", "example": "42" }
+  ],
+  "settings": [
+    { "key": "name", "type": "text", "label": "Name", "default": "Clint Yeastwood" },
+    { "key": "born", "type": "date", "label": "First fed on", "required": true }
+  ],
+  "presence": {
+    "type": "playing",
+    "name": "with dough",
+    "details": "Feeding {name}",
+    "state": "Day {days}"
+  }
+}
+```
+
+xrpc builds the form for the settings from this file. `presence` is the default template, and people can rewrite all of it. All fields are in the [manifest reference](/docs/manifest/).
+
+## 3. Return values
+
+```ts title="src/index.ts"
+import { definePlugin } from "@xrpc/sdk";
+
+interface Settings {
+  name: string;
+  born: string;
+}
+
+export default definePlugin<Settings>({
+  update(ctx) {
+    const age = Date.now() - new Date(ctx.settings.born).getTime();
+    if (age < 0) return null;
+    return {
+      variables: { name: ctx.settings.name, days: Math.floor(age / 86_400_000) },
+    };
+  },
+});
+```
+
+`update` runs every 60 seconds, the `interval` from the manifest. If it returns `null`, there is nothing to show and another source gets the stage.
+
+A plugin that needs data from the web declares the host and asks for it:
+
+```ts
+// plugin.json: "permissions": { "network": ["api.example.com"] }
+const response = await ctx.http.fetch("https://api.example.com/starters", {
+  query: { name: ctx.settings.name },
+});
+const { hungry } = response.json<{ hungry: boolean }>();
+```
+
+## 4. Watch it in the app
+
+```sh
+npm run dev
+```
+
+In xrpc, turn on **I write plugins** in **Settings**. Then open **Plugins**, **Add**, **Load a folder while you work on it** and choose the `dist` folder of the project. Every time you save, the plugin is built and loaded again. What it writes is on its tab **Log**.
+
+## 5. Test it
+
+```ts title="test/index.test.ts"
+import { createTestHost } from "@xrpc/sdk/testing";
+import { expect, it } from "vitest";
+import manifest from "../plugin.json";
+import plugin from "../src/index";
+
+it("counts the days", async () => {
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+  const host = createTestHost(plugin, manifest, { settings: { born: yesterday } });
+  expect(await host.render()).toMatchObject({ state: "Day 1" });
+});
+```
+
+```sh
+npm test
+```
+
+The test host applies the rules of the app. A request to a host that is not in the manifest fails here too. More in [Testing](/docs/testing/).
+
+## 6. Release it on GitHub
+
+```sh
+npm run pack
+```
+
+This writes `com.example.sourdough-1.0.0.xrpcplugin`. Create a release in your repository and attach the file. Now anybody can enter `yourname/sourdough` in xrpc and install it.
+
+To do it with every tag, let GitHub do the work:
+
+```yaml title=".github/workflows/release.yml"
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run pack
+      - run: gh release create "$GITHUB_REF_NAME" *.xrpcplugin --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+```
+
+Raise `version` in `plugin.json` for every release. xrpc offers an update when it is higher than the installed one.
+
+## Where to go from here
+
+- [Plugin API](/docs/plugin-api/): everything that `ctx` can do
+- [Submit to the official marketplace](/docs/official/)
+- The [official plugins](https://github.com/DavidNiessen/xrpc/tree/main/plugins) use the same API and are good to copy from

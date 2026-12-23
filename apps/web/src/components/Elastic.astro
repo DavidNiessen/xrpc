@@ -1,0 +1,104 @@
+---
+/**
+ * Display type that moves along its width axis. Every line keeps its length
+ * while the letters inside it trade width, so nothing around it is ever pushed.
+ */
+import { lineLength, widthFor } from "~/lib/type";
+
+interface Props {
+  lines: string[];
+  as?: "h1" | "h2" | "h3" | "p" | "span";
+  id?: string;
+  /** Largest font size, any CSS length. */
+  size?: string;
+  /** Width of the letters in percent at rest. */
+  width?: number;
+  /** Stretches every line over the full width. */
+  fill?: boolean;
+  /** Uses `size` as it is. The letters adapt to the space once the script runs. */
+  fixed?: boolean;
+  /** The name of the product stays in lower case. */
+  caps?: boolean;
+  /** Text for screen readers if the lines read differently. Empty for decoration. */
+  label?: string;
+  /** Whether the line unfolds while it scrolls in. */
+  unfold?: boolean;
+  class?: string;
+}
+
+const {
+  lines,
+  as: Tag = "h2",
+  id,
+  size = "9rem",
+  width = 105,
+  fill = false,
+  fixed = false,
+  caps = true,
+  label = lines.join(" "),
+  unfold = !fill,
+  class: className,
+} = Astro.props;
+
+const shown = lines.map((line) => (caps ? line.toUpperCase() : line));
+const length = Math.max(...shown.map((line) => lineLength(line, width)));
+---
+
+<Tag
+  {id}
+  class:list={["elastic", className]}
+  data-elastic={fill ? "fill" : "free"}
+  data-unfold={unfold ? "" : undefined}
+  data-width={width}
+  data-fixed={fixed ? "" : undefined}
+  style={`--length:${length.toFixed(3)};--size:${size}`}
+>
+  {label ? <span class="sr-only">{label}</span> : null}
+  <span class="elastic-lines" aria-hidden="true">
+    {
+      shown.map((line) => (
+        <span
+          class="elastic-line"
+          style={`font-stretch:${(fill && !fixed ? widthFor(line, length) : width).toFixed(1)}%`}
+        >
+          {[...line].map((letter) => (
+            <span>{letter === " " ? "\u00a0" : letter}</span>
+          ))}
+        </span>
+      ))
+    }
+  </span>
+</Tag>
+
+<style>
+  .elastic {
+    display: block;
+    container-type: inline-size;
+    width: 100%;
+    font-weight: 800;
+  }
+
+  .elastic-lines {
+    display: block;
+    font-family: var(--x-font-display);
+    /* A hair less than exact, so that rounding never causes an overflow. */
+    font-size: min(var(--size), 99.6cqi / var(--length));
+    font-synthesis: none;
+    line-height: 0.8;
+    font-kerning: none;
+  }
+
+  .elastic[data-fixed] .elastic-lines {
+    font-size: var(--size);
+  }
+
+  .elastic-line {
+    display: block;
+    height: 0.8em;
+    white-space: nowrap;
+  }
+
+  .elastic-line > :global(span) {
+    display: inline-block;
+  }
+</style>

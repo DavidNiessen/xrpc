@@ -1,0 +1,137 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.weather",
+  "name": "Weather",
+  "version": "1.0.0",
+  "description": "Shows the current weather of your city. The city itself stays hidden unless you want to show it.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/weather",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#0ea5e9",
+  "engines": { "xrpc": ">=0.1.0" },
+  "categories": ["fun", "other"],
+  "keywords": ["temperature", "rain", "forecast", "sun", "open-meteo"],
+  "interval": 120,
+  "permissions": { "network": ["geocoding-api.open-meteo.com", "api.open-meteo.com"] },
+  "variables": [
+    { "key": "condition", "label": "Weather in words", "example": "Partly cloudy" },
+    { "key": "emoji", "label": "Emoji", "example": "⛅" },
+    {
+      "key": "image",
+      "label": "Picture",
+      "example": "https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/26c5.webp"
+    },
+    { "key": "temperature", "label": "Temperature", "example": "21" },
+    { "key": "unit", "label": "Unit of the temperature", "example": "°C" },
+    { "key": "feelsLike", "label": "Feels like", "example": "23" },
+    { "key": "high", "label": "Highest today", "example": "25" },
+    { "key": "low", "label": "Lowest today", "example": "14" },
+    { "key": "rainChance", "label": "Chance of rain today in percent", "example": "20" },
+    { "key": "humidity", "label": "Humidity in percent", "example": "58" },
+    { "key": "wind", "label": "Wind speed", "example": "12" },
+    { "key": "windUnit", "label": "Unit of the wind speed", "example": "km/h" },
+    { "key": "windDirection", "label": "Where the wind comes from", "example": "SW" },
+    { "key": "day", "label": "Day", "description": "Empty at night", "example": "true" },
+    {
+      "key": "place",
+      "label": "Place",
+      "description": "The city, or your own text while the city is hidden",
+      "example": "By the sea"
+    },
+    {
+      "key": "city",
+      "label": "City",
+      "description": "Empty while the city is hidden",
+      "example": "Lisbon"
+    },
+    {
+      "key": "region",
+      "label": "Region",
+      "description": "Empty while the city is hidden",
+      "example": "Lisbon District"
+    },
+    {
+      "key": "country",
+      "label": "Country",
+      "description": "Empty while the city is hidden",
+      "example": "Portugal"
+    },
+    {
+      "key": "sunrise",
+      "label": "Sunrise",
+      "description": "Empty while the city is hidden",
+      "example": "06:24"
+    },
+    {
+      "key": "sunset",
+      "label": "Sunset",
+      "description": "Empty while the city is hidden",
+      "example": "20:57"
+    }
+  ],
+  "settings": [
+    {
+      "key": "city",
+      "type": "text",
+      "label": "City",
+      "description": "A name or a postcode. Add the country if there is more than one: Paris, France.",
+      "group": "Place",
+      "placeholder": "Lisbon",
+      "required": true
+    },
+    {
+      "key": "hideCity",
+      "type": "toggle",
+      "label": "Hide the city",
+      "description": "A city on your profile tells strangers where you live. While this is on, only the weather itself is shown.",
+      "group": "Place",
+      "default": true
+    },
+    {
+      "key": "placeName",
+      "type": "text",
+      "label": "Show this instead",
+      "description": "Optional, for example \"By the sea\".",
+      "group": "Place",
+      "placeholder": "By the sea",
+      "default": "",
+      "visibleWhen": { "key": "hideCity", "equals": true }
+    },
+    {
+      "key": "temperature",
+      "type": "select",
+      "label": "Temperature",
+      "group": "Units",
+      "options": [
+        { "value": "celsius", "label": "Celsius" },
+        { "value": "fahrenheit", "label": "Fahrenheit" }
+      ],
+      "default": "celsius"
+    },
+    {
+      "key": "wind",
+      "type": "select",
+      "label": "Wind",
+      "group": "Units",
+      "options": [
+        { "value": "kmh", "label": "Kilometres per hour" },
+        { "value": "mph", "label": "Miles per hour" },
+        { "value": "ms", "label": "Metres per second" },
+        { "value": "kn", "label": "Knots" }
+      ],
+      "default": "kmh"
+    }
+  ],
+  "presence": {
+    "type": "watching",
+    "name": "the weather",
+    "statusDisplay": "details",
+    "details": "{temperature}{unit}, {condition}",
+    "state": "Feels like {feelsLike}{unit}[[ · {place}]]",
+    "largeImage": "{image}",
+    "largeText": "High {high}{unit} · Low {low}{unit}[[ · Rain {rainChance}%]]"
+  }
+}

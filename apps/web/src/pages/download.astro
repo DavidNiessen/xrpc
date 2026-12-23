@@ -1,0 +1,428 @@
+---
+import Button from "~/components/Button.astro";
+import Elastic from "~/components/Elastic.astro";
+import Base from "~/layouts/Base.astro";
+import { RELEASES, SITE } from "~/lib/site";
+
+const systems = [
+  {
+    os: "windows",
+    name: "Windows",
+    needs: "Windows 10 or 11",
+    warning: "Windows protected your PC",
+    steps: [
+      "Run the setup. SmartScreen steps in with a blue window.",
+      "Choose “More info”. A second button appears.",
+      "Choose “Run anyway”.",
+    ],
+    check: "Get-FileHash .\\xrpc-setup.exe",
+  },
+  {
+    os: "macos",
+    name: "macOS",
+    needs: "macOS 11 or newer, Apple silicon or Intel",
+    warning: "“xrpc” was not opened",
+    steps: [
+      "Drag xrpc into Applications and open it once. macOS refuses. Choose “Done”.",
+      "Open System Settings, then Privacy & Security, and scroll down to Security.",
+      "Choose “Open Anyway” next to xrpc and confirm.",
+    ],
+    check: "shasum -a 256 xrpc.dmg",
+  },
+  {
+    os: "linux",
+    name: "Linux",
+    needs: "A distribution with WebKitGTK 4.1, for example Ubuntu 22.04 or newer",
+    warning: "",
+    steps: [
+      "AppImage: allow the file to run with chmod +x, then open it.",
+      "Debian and Ubuntu: sudo apt install ./ followed by the name of the file.",
+      "Fedora: sudo dnf install ./ followed by the name of the file.",
+    ],
+    check: "sha256sum xrpc.AppImage",
+  },
+] as const;
+
+const questions = [
+  [
+    "Does it work with Discord in the browser?",
+    "No. Discord only accepts a rich presence from the same computer through its desktop app. The browser version has no such door.",
+  ],
+  [
+    "Why are the installers not signed?",
+    "Certificates from Microsoft and Apple cost money every year, and xrpc has no income. The warning says that the publisher is unknown, not that something was found. The code is open, the installers are built in public by GitHub Actions, and you can compare the checksum.",
+  ],
+  [
+    "How do I update?",
+    "The app looks for new versions, tells you what changed and asks before it installs one. Updates carry a signature of the project that the app checks first. You can switch the check off in the settings.",
+  ],
+  [
+    "Is there a version for phones?",
+    "Not at the moment. Neither iOS nor Android lets another app reach Discord in the way the desktop does.",
+  ],
+] as const;
+---
+
+<Base
+  title="Download xrpc for Windows, macOS and Linux"
+  description="Installers of xrpc, the open source Discord rich presence app. Free, MIT licensed, no account."
+  image="download"
+  tone="pulse"
+  data={{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "xrpc",
+    url: SITE,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows, macOS, Linux",
+    downloadUrl: `${SITE}/download/`,
+    license: "https://opensource.org/license/mit",
+    offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
+  }}
+>
+  <div class="page pulse" data-tone="pulse" data-download data-state="loading">
+    <div class="wrap top">
+      <h1>Get xrpc</h1>
+      <p class="status" role="status">
+        <span data-when="loading">Asking GitHub for the newest version</span>
+        <span data-when="ready">
+          Version <b data-version></b> from <time data-date></time>
+        </span>
+        <span data-when="none">
+          The first version is not out yet. <a href={RELEASES}>Watch the releases</a> to be told
+          when it is.
+        </span>
+        <span data-when="failed">
+          GitHub does not answer. <a href={RELEASES}>All files are on the releases page</a>.
+        </span>
+      </p>
+      <noscript>
+        <p class="status">All files are on the <a href={RELEASES}>releases page</a>.</p>
+      </noscript>
+    </div>
+
+    {
+      systems.map(({ os, name, needs, warning, steps, check }, at) => (
+        <details name="system" data-os={os} open={at === 0}>
+          <summary>
+            <span class="wrap name">
+              <Elastic as="h2" lines={[name]} size="min(17vw, 34svh)" width={100} unfold={false} />
+            </span>
+          </summary>
+          <div class="wrap panel">
+            <div class="files">
+              <div data-main>
+                <Button href={RELEASES}>
+                  <span data-main-label>Releases on GitHub</span>
+                </Button>
+              </div>
+              <p class="needs">{needs}, and the Discord desktop app.</p>
+              <ul role="list" data-files />
+            </div>
+            <div class="help">
+              <h3>{warning ? `It will say “${warning.replace(/[“”]/g, "")}”` : "Install it"}</h3>
+              {warning ? (
+                <p>
+                  That is expected: the installers do not have a certificate yet. This is how you go
+                  on.
+                </p>
+              ) : null}
+              <ol>
+                {steps.map((step) => (
+                  <li>{step}</li>
+                ))}
+              </ol>
+              <p class="check">
+                To check a file, compare its SHA-256 with the one in the list: <code>{check}</code>
+              </p>
+            </div>
+          </div>
+        </details>
+      ))
+    }
+    <script is:inline>
+      {
+        // Runs before the first paint, so that nothing jumps.
+        const agent = navigator.userAgent;
+        const os = /Mac/.test(agent) ? "macos" : /Linux|X11/.test(agent) ? "linux" : "windows";
+        const own = document.querySelector(`[data-os="${os}"]`);
+        own.open = true;
+        own.dataset.own = "";
+      }
+    </script>
+  </div>
+
+  <section class="notes bone dome" data-tone="bone">
+    <div class="wrap">
+      <div data-notes hidden>
+        <h2>What is new in <span data-version></span></h2>
+        <div class="text" data-text></div>
+        <p><a href={RELEASES}>All versions</a></p>
+      </div>
+      <h2>Good to know</h2>
+      <dl>
+        {
+          questions.map(([question, answer]) => (
+            <div>
+              <dt>{question}</dt>
+              <dd>{answer}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { startDownload } from "~/scripts/download";
+  startDownload();
+</script>
+
+<style>
+  .page {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(9vw + 24px);
+  }
+
+  .name {
+    display: block;
+  }
+
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 48px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: calc(var(--header) + clamp(16px, 5vh, 56px));
+    padding-bottom: 28px;
+  }
+
+  h1 {
+    font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .status {
+    font-size: 1.05rem;
+  }
+
+  [data-when] {
+    display: none;
+  }
+
+  [data-state="loading"] [data-when="loading"],
+  [data-state="ready"] [data-when="ready"],
+  [data-state="none"] [data-when="none"],
+  [data-state="failed"] [data-when="failed"] {
+    display: inline;
+  }
+
+  :global(html:not(.js)) [data-when] {
+    display: none;
+  }
+
+  [data-when="loading"]::after {
+    content: "…";
+  }
+
+  details {
+    border-top: 2px solid var(--fg);
+  }
+
+  details[data-own] {
+    order: 1;
+  }
+
+  details:not([data-own]) {
+    order: 2;
+  }
+
+  summary {
+    display: block;
+    padding: clamp(14px, 1.8vw, 26px) 0 clamp(6px, 0.9vw, 12px);
+    overflow: hidden;
+    cursor: pointer;
+    transition:
+      color var(--x-base),
+      background-color var(--x-base);
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary :global(.elastic-lines) {
+    transition: font-size var(--x-slow) var(--x-ease-in-out);
+  }
+
+  details:not([open]) summary :global(.elastic-lines) {
+    font-size: min(8.5vw, 17svh);
+  }
+
+  @media (hover: hover) {
+    details:not([open]) summary:hover {
+      color: var(--pulse);
+      background: var(--fg);
+    }
+  }
+
+  summary:focus-visible {
+    outline-offset: -6px;
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    details {
+      interpolate-size: allow-keywords;
+    }
+
+    details::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height var(--x-slow) var(--x-ease-in-out),
+        content-visibility var(--x-slow) allow-discrete;
+    }
+
+    details[open]::details-content {
+      height: auto;
+    }
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 40px clamp(32px, 7vw, 120px);
+    padding-block: clamp(12px, 2vw, 28px) clamp(40px, 5vw, 72px);
+  }
+
+  [data-main] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .needs {
+    max-width: 36ch;
+    margin-top: 16px;
+  }
+
+  [data-files] {
+    margin-top: 28px;
+  }
+
+  [data-files]:empty {
+    display: none;
+  }
+
+  [data-files] :global(li) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 2px 24px;
+    align-items: baseline;
+    padding: 13px 0;
+    border-top: 1px solid var(--line-strong);
+  }
+
+  [data-files] :global(li a) {
+    font-weight: 600;
+  }
+
+  [data-files] :global(li button) {
+    grid-column: 1 / -1;
+    overflow: hidden;
+    font-family: var(--x-font-mono);
+    font-size: 0.76rem;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .help {
+    line-height: 1.45;
+  }
+
+  .help h3 {
+    margin-bottom: 10px;
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .help ol {
+    display: grid;
+    gap: 8px;
+    padding-left: 1.3em;
+    margin: 14px 0 20px;
+  }
+
+  .check {
+    font-size: 0.92rem;
+  }
+
+  .check code {
+    display: block;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .notes {
+    padding: calc(var(--space) * 0.6) 0 calc(var(--space) * 0.8);
+  }
+
+  .notes h2 {
+    margin-bottom: 28px;
+    font-size: clamp(1.8rem, 3.6vw, 3.4rem);
+    font-weight: 550;
+    letter-spacing: -0.035em;
+  }
+
+  [data-notes] {
+    margin-bottom: clamp(56px, 8vw, 120px);
+  }
+
+  .text {
+    max-width: 68ch;
+    margin-bottom: 20px;
+  }
+
+  .text :global(:is(h3, h4)) {
+    margin: 1.4em 0 0.4em;
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+
+  .text :global(ul) {
+    padding-left: 1.2em;
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px 48px;
+    padding: clamp(18px, 2vw, 30px) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+    font-weight: 550;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  dd {
+    max-width: 58ch;
+    margin: 0;
+  }
+
+  @media (width < 800px) {
+    .panel,
+    dl > div {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

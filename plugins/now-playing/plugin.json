@@ -1,0 +1,137 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.now-playing",
+  "name": "Now Playing",
+  "version": "1.0.0",
+  "description": "Shows what any player on your computer is playing, from Tidal and foobar2000 to browser tabs.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/now-playing",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#6d5efc",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["music", "video"],
+  "keywords": ["song", "media", "player", "browser", "youtube", "tidal", "deezer", "foobar2000"],
+  "interval": 5,
+  "permissions": { "network": ["itunes.apple.com"], "media": true },
+  "variables": [
+    { "key": "title", "label": "Title", "example": "Redbone" },
+    { "key": "artist", "label": "Artist or channel", "example": "Childish Gambino" },
+    { "key": "album", "label": "Album", "example": "Awaken, My Love!" },
+    {
+      "key": "player",
+      "label": "Player",
+      "description": "Name of the app that plays, empty if you hide it",
+      "example": "TIDAL"
+    },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "example": "https://xrpc.niessen.dev/examples/cover-moss.png"
+    },
+    {
+      "key": "url",
+      "label": "Link",
+      "description": "Page of the song, if there is one",
+      "example": "https://music.apple.com/us/album/1450695723"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while paused",
+      "example": ""
+    },
+    {
+      "key": "position",
+      "label": "Position",
+      "description": "In milliseconds, use with |duration",
+      "example": "95000"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "327000"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" },
+    { "key": "endsAt", "label": "End time", "example": "" }
+  ],
+  "settings": [
+    {
+      "key": "ignoreBrowsers",
+      "type": "toggle",
+      "label": "Ignore browsers",
+      "description": "Turn this off to show music and videos from browser tabs. Everyone can then see the title of any tab that plays something.",
+      "default": true,
+      "group": "Players"
+    },
+    {
+      "key": "allow",
+      "type": "list",
+      "label": "Only these players",
+      "description": "Part of the name is enough, such as tidal. Players higher up win if several play. Leave empty for all players.",
+      "placeholder": "tidal",
+      "maxItems": 50,
+      "group": "Players"
+    },
+    {
+      "key": "block",
+      "type": "list",
+      "label": "Never these players",
+      "description": "Part of the name is enough, such as spotify if you use the Spotify plugin.",
+      "placeholder": "spotify",
+      "maxItems": 50,
+      "group": "Players"
+    },
+    {
+      "key": "activity",
+      "type": "select",
+      "label": "Activity",
+      "description": "Automatic uses \"Listening to\" for anything with an artist and \"Watching\" for the rest and for video players.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Automatic" },
+        { "value": "listening", "label": "Always listening" },
+        { "value": "watching", "label": "Always watching" }
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "showPlayer",
+      "type": "toggle",
+      "label": "Show the name of the player",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show paused media",
+      "description": "Otherwise the presence disappears while nothing plays.",
+      "default": false,
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers and links",
+      "description": "Sends title and artist of songs to Apple's public search.",
+      "default": true,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "listening",
+    "name": "{player|default:Music}",
+    "statusDisplay": "details",
+    "details": "{title}",
+    "detailsUrl": "{url}",
+    "state": "{artist}[[{paused|then: (paused)}]]",
+    "largeImage": "{artwork}",
+    "largeText": "{album}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}

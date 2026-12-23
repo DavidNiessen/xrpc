@@ -1,0 +1,102 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.spotify",
+  "name": "Spotify",
+  "version": "1.0.0",
+  "description": "Shows the song you are playing in the Spotify app, with cover, links and progress.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/spotify",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#1ed760",
+  "engines": { "xrpc": ">=0.1.0" },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["music"],
+  "keywords": ["song", "album", "podcast", "cover"],
+  "interval": 5,
+  "permissions": { "network": ["itunes.apple.com"], "media": true },
+  "variables": [
+    { "key": "title", "label": "Song title", "example": "Midnight City" },
+    { "key": "artist", "label": "Artist", "example": "M83" },
+    {
+      "key": "album",
+      "label": "Album",
+      "example": "Hurry Up, We're Dreaming"
+    },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Address of the album cover",
+      "example": "https://xrpc.niessen.dev/examples/cover-dusk.png"
+    },
+    {
+      "key": "url",
+      "label": "Song link",
+      "description": "Opens the song on Spotify, or a search for it",
+      "example": "https://open.spotify.com/search/M83%20Midnight%20City"
+    },
+    {
+      "key": "artistUrl",
+      "label": "Artist link",
+      "description": "Opens a search for the artist on Spotify",
+      "example": "https://open.spotify.com/search/M83/artists"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while paused",
+      "example": ""
+    },
+    {
+      "key": "position",
+      "label": "Position",
+      "description": "In milliseconds, use with |duration",
+      "example": "84000"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "243000"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" },
+    { "key": "endsAt", "label": "End time", "example": "" }
+  ],
+  "settings": [
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show paused songs",
+      "description": "Otherwise the presence disappears while the music is paused.",
+      "default": false
+    },
+    {
+      "key": "links",
+      "type": "toggle",
+      "label": "Link to Spotify",
+      "description": "Friends can click the song or the artist to open it on Spotify.",
+      "default": true
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up missing covers",
+      "description": "Windows does not pass covers on. For those, title and artist go to Apple's public search.",
+      "default": true
+    }
+  ],
+  "presence": {
+    "type": "listening",
+    "name": "Spotify",
+    "statusDisplay": "state",
+    "details": "{title}",
+    "detailsUrl": "{url}",
+    "state": "{artist}[[{paused|then: (paused)}]]",
+    "stateUrl": "{artistUrl}",
+    "largeImage": "{artwork}",
+    "largeText": "{album}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}

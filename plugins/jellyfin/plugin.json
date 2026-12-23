@@ -1,0 +1,261 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.jellyfin",
+  "name": "Jellyfin",
+  "version": "1.0.0",
+  "description": "Shows the films, series and music you play from your own Jellyfin server.",
+  "author": {
+    "name": "xrpc",
+    "url": "https://github.com/DavidNiessen/xrpc"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/jellyfin",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#7a5cc8",
+  "engines": {
+    "xrpc": ">=0.1.0"
+  },
+  "platforms": ["windows", "macos", "linux"],
+  "categories": ["video", "music"],
+  "keywords": ["media server", "films", "series", "emby", "self-hosted"],
+  "interval": 10,
+  "permissions": {
+    "network": ["{settings.server}", "itunes.apple.com"]
+  },
+  "variables": [
+    {
+      "key": "headline",
+      "label": "First line",
+      "description": "Film, series or song, whatever is playing",
+      "example": "The Expanse"
+    },
+    {
+      "key": "subline",
+      "label": "Second line",
+      "description": "Episode, genre or artist, whatever fits",
+      "example": "S02E05 · Home"
+    },
+    {
+      "key": "kind",
+      "label": "Kind",
+      "description": "film, series, song, music video, live or video",
+      "example": "series"
+    },
+    {
+      "key": "title",
+      "label": "Title",
+      "description": "Of the film, the episode or the song",
+      "example": "Home"
+    },
+    {
+      "key": "show",
+      "label": "Series",
+      "example": "The Expanse"
+    },
+    {
+      "key": "season",
+      "label": "Season",
+      "example": "2"
+    },
+    {
+      "key": "episode",
+      "label": "Episode",
+      "example": "5"
+    },
+    {
+      "key": "episodeCode",
+      "label": "Episode code",
+      "example": "S02E05"
+    },
+    {
+      "key": "artist",
+      "label": "Artist",
+      "example": ""
+    },
+    {
+      "key": "album",
+      "label": "Album",
+      "example": ""
+    },
+    {
+      "key": "year",
+      "label": "Year",
+      "example": "2017"
+    },
+    {
+      "key": "genres",
+      "label": "Genres",
+      "example": "Drama, Science Fiction"
+    },
+    {
+      "key": "contentRating",
+      "label": "Age rating",
+      "example": "TV-14"
+    },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Songs, or everything if your server is public",
+      "example": "https://xrpc.niessen.dev/examples/poster-tide.png"
+    },
+    {
+      "key": "imdbUrl",
+      "label": "IMDb page",
+      "description": "If your server knows it",
+      "example": "https://www.imdb.com/title/tt5607970/"
+    },
+    {
+      "key": "player",
+      "label": "App",
+      "example": "Android TV"
+    },
+    {
+      "key": "device",
+      "label": "Device",
+      "example": "Living room"
+    },
+    {
+      "key": "user",
+      "label": "Username",
+      "example": "nightowl"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while paused",
+      "example": ""
+    },
+    {
+      "key": "position",
+      "label": "Position",
+      "description": "In milliseconds, use with |duration",
+      "example": "840000"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "2580000"
+    },
+    {
+      "key": "startedAt",
+      "label": "Start time",
+      "example": ""
+    },
+    {
+      "key": "endsAt",
+      "label": "End time",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "server",
+      "type": "text",
+      "label": "Server address",
+      "description": "As you type it into your browser.",
+      "placeholder": "http://192.168.1.10:8096",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "apiKey",
+      "type": "secret",
+      "label": "API key",
+      "description": "Create one in Jellyfin under Dashboard > API Keys.",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "username",
+      "type": "text",
+      "label": "Your Jellyfin username",
+      "description": "Only what this user plays is shown.",
+      "required": true,
+      "group": "Server"
+    },
+    {
+      "key": "content",
+      "type": "multiselect",
+      "label": "What to show",
+      "description": "Everything else stays private.",
+      "default": ["film", "series", "music", "live"],
+      "options": [
+        {
+          "value": "film",
+          "label": "Films"
+        },
+        {
+          "value": "series",
+          "label": "Series"
+        },
+        {
+          "value": "music",
+          "label": "Music"
+        },
+        {
+          "value": "live",
+          "label": "Live TV"
+        },
+        {
+          "value": "video",
+          "label": "Other videos"
+        }
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show while paused",
+      "description": "Otherwise the presence disappears during a pause.",
+      "default": false,
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers of songs",
+      "description": "Sends title and artist of songs to Apple's public search. Films and series are never sent.",
+      "default": true,
+      "group": "Covers"
+    },
+    {
+      "key": "serverIsPublic",
+      "type": "toggle",
+      "label": "Use covers from my server",
+      "description": "Only works if anyone on the internet can open your server over https. The address of your server becomes visible to everyone who sees your presence.",
+      "default": false,
+      "group": "Covers"
+    },
+    {
+      "key": "publicAddress",
+      "type": "text",
+      "label": "Public address",
+      "description": "Only if it differs from the server address above. Has to start with https.",
+      "placeholder": "https://jellyfin.example.com",
+      "visibleWhen": {
+        "key": "serverIsPublic",
+        "equals": true
+      },
+      "group": "Covers"
+    }
+  ],
+  "presence": {
+    "type": "watching",
+    "name": "Jellyfin",
+    "statusDisplay": "details",
+    "details": "{headline}",
+    "state": "{subline}[[{paused|then: (paused)}]]",
+    "largeImage": "{artwork}",
+    "largeText": "{album}",
+    "timestamps": {
+      "mode": "custom",
+      "start": "{startedAt}",
+      "end": "{endsAt}"
+    },
+    "detailsUrl": "{imdbUrl}"
+  }
+}

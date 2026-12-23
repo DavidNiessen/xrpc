@@ -1,0 +1,538 @@
+---
+import "@xrpc/preview/preview.css";
+import Button from "~/components/Button.astro";
+import Elastic from "~/components/Elastic.astro";
+import HeroCard from "~/islands/HeroCard";
+import PluginStudio from "~/islands/PluginStudio";
+import Base from "~/layouts/Base.astro";
+import { textOn } from "~/lib/color";
+import { toExample } from "~/lib/demo";
+import { type Plugin, plugins } from "~/lib/marketplace";
+import { renderReadme } from "~/lib/readme";
+import {
+  categoryNames,
+  explainPermissions,
+  formatBytes,
+  formatDate,
+  platformNames,
+} from "~/lib/words";
+
+export function getStaticPaths() {
+  return plugins.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+interface Props {
+  entry: Plugin;
+}
+const { entry } = Astro.props;
+const { manifest, accent } = entry;
+const permissions = explainPermissions(manifest);
+const readme = await renderReadme(entry);
+const example = toExample(manifest);
+const words = manifest.name.split(" ");
+const others = plugins
+  .filter(
+    ({ id, manifest: { categories } }) =>
+      id !== entry.id && categories.some((category) => manifest.categories.includes(category)),
+  )
+  .slice(0, 3);
+---
+
+<Base
+  title={`${manifest.name} for xrpc: Discord rich presence plugin`}
+  description={manifest.description}
+  image={`plugin-${entry.id}`}
+  data={{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: `${manifest.name} plugin for xrpc`,
+    description: manifest.description,
+    softwareVersion: manifest.version,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: (manifest.platforms ?? ["windows", "macos", "linux"])
+      .map((platform) => platformNames[platform])
+      .join(", "),
+    license: "https://opensource.org/license/mit",
+    author: { "@type": "Organization", name: manifest.author.name },
+    offers: { "@type": "Offer", price: 0, priceCurrency: "EUR" },
+  }}
+>
+  <div
+    class="hero ink"
+    data-tone="ink"
+    style={`--tile:${accent};--on-tile:${textOn(accent)}`}
+    data-accent={accent}
+  >
+    <canvas data-field aria-hidden="true"></canvas>
+    <div class="wrap">
+      <p class="back"><a href="/marketplace/">All plugins</a></p>
+      <Elastic
+        as="h1"
+        label={manifest.name}
+        lines={words}
+        width={words.length > 1 ? 92 : 104}
+        size={words.length > 1 ? "min(13vw, 21svh)" : "min(17vw, 36svh)"}
+        unfold={false}
+      />
+      <div class="intro">
+        <img src={entry.icon} alt="" width="76" height="76" />
+        <p class="lead">{manifest.description}</p>
+        <div class="actions">
+          <Button href={`xrpc://install?plugin=${entry.id}`} data-open>Open in xrpc</Button>
+          <Button href={entry.download} variant="line" download>Download the file</Button>
+        </div>
+        <p class="hint" data-hint hidden>
+          Nothing happened? <a href="/download/">Get xrpc first</a>, or download the file and drop it
+          on the window of the app.
+        </p>
+      </div>
+      <div class="card" data-anchor>
+        <HeroCard client:idle shows={[{ name: manifest.name, icon: entry.icon, accent, example }]} />
+      </div>
+    </div>
+  </div>
+
+  <div class="bone dome body" data-tone="bone">
+    <section class="wrap studio">
+      <h2>Rewrite it</h2>
+      <p class="intro-text">
+        This is what the plugin shows by default. In the app you can change every line, picture,
+        button and timer. Try it here.
+      </p>
+      <PluginStudio client:visible example={example} />
+    </section>
+
+    <div class="wrap columns">
+      <article class="readme" set:html={readme} />
+      <aside>
+        <h2>What it may do</h2>
+        {
+          permissions.length ? (
+            <ul role="list" class="permissions">
+              {permissions.map(({ title, text }) => (
+                <li>
+                  <strong>{title}</strong>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              Nothing beyond showing its own lines. It asks for no permission and cannot reach the
+              network.
+            </p>
+          )
+        }
+        {
+          manifest.settings.length ? (
+            <details>
+              <summary>{manifest.settings.length} settings</summary>
+              <ul role="list">
+                {manifest.settings.map(({ label, description }) => (
+                  <li>
+                    <strong>{label}</strong>
+                    {description}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null
+        }
+        <dl>
+          <dt>Version</dt>
+          <dd>{manifest.version}</dd>
+          <dt>Updated</dt>
+          <dd><time datetime={entry.updatedAt}>{formatDate(entry.updatedAt)}</time></dd>
+          <dt>Size</dt>
+          <dd>{formatBytes(entry.size)}</dd>
+          <dt>By</dt>
+          <dd>
+            {
+              manifest.author.url ? (
+                <a href={manifest.author.url}>{manifest.author.name}</a>
+              ) : (
+                manifest.author.name
+              )
+            }
+          </dd>
+          <dt>Runs on</dt>
+          <dd>
+            {
+              (manifest.platforms ?? (["windows", "macos", "linux"] as const))
+                .map((platform) => platformNames[platform])
+                .join(", ")
+            }
+          </dd>
+          <dt>Category</dt>
+          <dd>{manifest.categories.map((category) => categoryNames[category]).join(", ")}</dd>
+          <dt>Licence</dt>
+          <dd>{manifest.license}</dd>
+          <dt>Source</dt>
+          <dd><a href={entry.source}>On GitHub</a></dd>
+          <dt>ID</dt>
+          <dd><code>{entry.id}</code></dd>
+        </dl>
+      </aside>
+    </div>
+
+    <div class="wrap">
+      <div class="scroll">
+        <table>
+          <caption>Variables you can use</caption>
+          <thead>
+            <tr>
+              <th scope="col">Variable</th>
+              <th scope="col">What it is</th>
+              <th scope="col">Example</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              manifest.variables.map(({ key, label, description, example: value }) => (
+                <tr>
+                  <td>
+                    <code>{`{${key}}`}</code>
+                  </td>
+                  <td>
+                    {label}
+                    {description ? <small>{description}</small> : null}
+                  </td>
+                  <td class="value">{value}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {
+    others.length ? (
+      <nav class="others" aria-label="Similar plugins">
+        {others.map((other) => (
+          <a
+            href={other.page}
+            class="other"
+            style={`--tile:${other.accent};--on-tile:${textOn(other.accent)}`}
+          >
+            <img src={other.icon} alt="" width="44" height="44" loading="lazy" />
+            <span>{other.manifest.name}</span>
+          </a>
+        ))}
+      </nav>
+    ) : null
+  }
+</Base>
+
+<script>
+  import { sendSignal } from "~/scripts/motion";
+  import { loadField } from "~/scripts/load-field";
+
+  loadField(() => sendSignal(document.querySelector<HTMLElement>("[data-accent]")?.dataset.accent ?? ""));
+
+  // A browser does not say whether an app took the link. If the page stays in front, it did not.
+  const hint = document.querySelector<HTMLElement>("[data-hint]");
+  document.querySelector("[data-open]")?.addEventListener("click", () => {
+    setTimeout(() => {
+      if (hint && document.hasFocus()) hint.hidden = false;
+    }, 1600);
+  });
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    min-height: min(900px, 100svh);
+    overflow: clip;
+  }
+
+  .hero canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--fg);
+    outline-color: var(--tile);
+    opacity: 0;
+    transition: opacity 900ms;
+    mask: linear-gradient(80deg, rgb(0 0 0 / 0.35) 25%, #000 60%);
+  }
+
+  .hero canvas[data-ready] {
+    opacity: 1;
+  }
+
+  .hero .wrap {
+    position: relative;
+    display: grid;
+    grid-template:
+      "back back" auto
+      "name name" auto
+      "intro card" 1fr / minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 14px clamp(32px, 6vw, 96px);
+    padding-top: calc(var(--header) + 8px);
+    padding-bottom: calc(9vw + 24px);
+  }
+
+  .back {
+    grid-area: back;
+    margin-bottom: 14px;
+  }
+
+  .hero :global(.elastic) {
+    grid-area: name;
+    color: color-mix(in oklab, var(--tile) 82%, var(--fg));
+  }
+
+  .intro {
+    display: grid;
+    grid-area: intro;
+    gap: 20px;
+    align-content: end;
+    justify-items: start;
+    padding-top: 24px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .hint {
+    max-width: 44ch;
+  }
+
+  .card {
+    display: grid;
+    grid-area: card;
+    align-items: end;
+    justify-items: end;
+  }
+
+  .card :global(astro-island) {
+    display: block;
+    width: 100%;
+    max-width: calc(420px * var(--grow));
+  }
+
+  .card :global(.xp-card) {
+    box-shadow: 0 30px 80px rgb(0 0 0 / 0.45);
+  }
+
+  .body {
+    padding: calc(var(--space) * 0.6) 0;
+  }
+
+  h2 {
+    margin-bottom: 12px;
+    font-size: clamp(1.7rem, 3.2vw, 3rem);
+    font-weight: 550;
+    letter-spacing: -0.035em;
+  }
+
+  .intro-text {
+    max-width: 52ch;
+    margin-bottom: 40px;
+  }
+
+  .scroll {
+    margin-top: clamp(56px, 8vw, 120px);
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  caption {
+    padding-bottom: 14px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  :is(th, td) {
+    padding: 11px 24px 11px 0;
+    text-align: left;
+    vertical-align: baseline;
+    border-top: 1px solid var(--line);
+  }
+
+  th {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  td code {
+    color: var(--accent-text);
+  }
+
+  td small {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .value {
+    max-width: 24ch;
+    overflow: hidden;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 56px clamp(40px, 8vw, 140px);
+    align-items: start;
+    margin-top: clamp(64px, 9vw, 140px);
+  }
+
+  .readme {
+    max-width: 68ch;
+  }
+
+  .readme :global(:is(p, ul, ol, pre, blockquote, table)) {
+    margin-bottom: 1em;
+  }
+
+  .readme > :global(p:first-child) {
+    font-size: 1.35rem;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+  }
+
+  .readme :global(h3) {
+    margin: 1.9em 0 0.5em;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .readme :global(h4) {
+    margin: 1.4em 0 0.4em;
+    font-weight: 600;
+  }
+
+  .readme :global(:is(ul, ol)) {
+    padding-left: 1.3em;
+  }
+
+  .readme :global(li) {
+    margin-bottom: 0.45em;
+  }
+
+  .readme :global(code) {
+    overflow-wrap: anywhere;
+  }
+
+  aside h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  aside li {
+    padding: 13px 0;
+    line-height: 1.4;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+  }
+
+  aside strong {
+    display: block;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  summary {
+    padding: 14px 0;
+    font-weight: 600;
+    cursor: pointer;
+    border-top: 1px solid var(--line);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-top: 28px;
+  }
+
+  :is(dt, dd) {
+    padding: 9px 0;
+    margin: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    padding-right: 28px;
+    color: var(--muted);
+  }
+
+  dd {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .others {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  }
+
+  .other {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    padding: clamp(24px, 3.4vw, 56px) clamp(22px, 2.6vw, 44px);
+    font-family: var(--x-font-display);
+    font-size: clamp(1.5rem, 2.4vw, 2.5rem);
+    font-weight: 800;
+    font-stretch: 68%;
+    line-height: 1;
+    color: var(--on-tile);
+    text-transform: uppercase;
+    text-decoration: none;
+    background: var(--tile);
+    transition: font-stretch var(--x-slow) var(--x-ease-out);
+  }
+
+  .other:hover {
+    font-stretch: 90%;
+  }
+
+  .other:focus-visible {
+    outline-offset: -6px;
+    outline-color: var(--on-tile);
+  }
+
+  @media (width < 860px) {
+    .hero .wrap {
+      grid-template:
+        "back" auto
+        "name" auto
+        "card" auto
+        "intro" 1fr / minmax(0, 1fr);
+    }
+
+    .card {
+      justify-items: stretch;
+      padding-top: 10px;
+    }
+
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (width < 640px) {
+    :is(td, th).value,
+    th:last-child {
+      display: none;
+    }
+  }
+</style>

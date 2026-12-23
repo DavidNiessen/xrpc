@@ -1,0 +1,38 @@
+---
+import SandboxStage from "~/islands/Sandbox";
+import Elastic from "../Elastic.astro";
+---
+
+<section class="section ink" data-tone="ink">
+  <div class="wrap">
+    <div class="top">
+      <Elastic lines={["Nothing runs", "unasked"]} width={100} size="11vw" />
+      <p class="lead">
+        A plugin is code from someone else. So it runs in its own sandbox and gets only what its
+        manifest lists and you have approved. No files, no processes, no network of its own.
+      </p>
+    </div>
+    <SandboxStage client:visible={{ rootMargin: "30%" }} />
+  </div>
+</section>
+
+<style>
+  .section {
+    padding: calc(var(--space) * 0.8) 0;
+    overflow: clip;
+  }
+
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 28px 48px;
+    align-items: end;
+    margin-bottom: clamp(40px, 6vw, 88px);
+  }
+
+  @media (width < 900px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

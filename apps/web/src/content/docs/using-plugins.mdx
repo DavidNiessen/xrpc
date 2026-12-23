@@ -1,0 +1,49 @@
+---
+title: Plugins and permissions
+description: Install plugins for xrpc, change what they show, and understand what they are allowed to do.
+group: Plugins
+order: 1
+---
+
+import Permissions from "~/components/docs/Permissions.astro";
+
+A plugin supplies values, for example the title of a song. What is made of them is up to you.
+
+## Install
+
+Open **Marketplace**, choose a plugin and read what it wants to access. Nothing runs before you agree. You can also
+
+- press **Open in xrpc** on a page of the [marketplace on this site](/marketplace/),
+- drop a `.xrpcplugin` file on the window, or
+- enter a repository on GitHub. More about that in [Marketplaces](/docs/marketplaces/).
+
+## Change what it shows
+
+Every plugin comes with a default template. Under **Plugins**, on the tab **Looks**, you can rewrite each line, picture, button and timer, with all variables of the plugin at hand. Your changes survive updates. One click brings the default back.
+
+The tab **Rules** says when the plugin may be shown, just as for [presences of your own](/docs/rules/). **Log** shows what it wrote, which helps when something does not work.
+
+## Permissions
+
+A plugin runs in a sandbox. It cannot open files, start programs, read what you type, or reach the internet on its own. What it gets, it gets from this list:
+
+<Permissions />
+
+You see the list before you install. Later you can take each permission away on the tab **Permissions** of the plugin. The plugin keeps running and gets an error where it needs it.
+
+If an update wants more than you approved, it waits. xrpc shows what is new, and the old version stays until you decide.
+
+## What no plugin can do
+
+- Reach addresses on your computer or in your home network, unless you typed the address into a setting of the plugin yourself. xrpc checks the resolved address, also after a redirect.
+- Connect without HTTPS, with the same exception.
+- See data of other plugins.
+- Change the template that you wrote.
+
+## Secrets
+
+Keys and passwords in the settings of a plugin are stored in the keychain of your system: Credential Manager on Windows, Keychain on macOS, Secret Service on Linux. They are never part of an export or a log.
+
+## Updates
+
+xrpc checks the marketplaces for new versions. Every download has to match the checksum in the marketplace and the permissions that were shown to you.
