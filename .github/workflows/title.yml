@@ -1,0 +1,22 @@
+name: Title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    steps:
+      - name: The title becomes the commit, and that becomes the changelog
+        run: |
+          pattern='^(feat|fix|perf|revert|docs|chore|refactor|test|build|ci|style)(\([a-z0-9 ./_-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::Start the title with a type, for example \"feat(plugins): show the weather\" or \"fix: keep the order\"."
+            exit 1
+          fi
+        env:
+          TITLE: ${{ github.event.pull_request.title }}

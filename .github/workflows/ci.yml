@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The release pull request is opened by a workflow, which starts no other. It asks for this one.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  code:
+    name: TypeScript and plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+      - run: pnpm test
+      - name: Build every plugin
+        run: pnpm build:plugins
+      - name: Compare plugins with the ones that are out
+        if: github.event_name == 'pull_request'
+        run: pnpm tsx scripts/compare-plugins.ts "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
+
+  rust:
+    name: Rust on ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - if: runner.os == 'Linux'
+        run: .github/actions/linux-libraries.sh
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}
+      - name: Stand in for the built interface
+        run: mkdir -p apps/desktop/dist && touch apps/desktop/dist/index.html
+        shell: bash
+      - if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: The TypeScript types match the Rust ones
+        if: runner.os == 'Linux'
+        run: git diff --exit-code -- apps/desktop/src/bindings && test -z "$(git status --porcelain apps/desktop/src/bindings)"
+
+  browser:
+    name: ${{ matrix.name }} in a browser
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: App, package: "@xrpc/desktop", build: "pnpm --filter @xrpc/desktop build:demo" }
+          - { name: Website, package: "@xrpc/web", build: "pnpm build:web" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: ${{ matrix.build }}
+      - run: pnpm --filter ${{ matrix.package }} exec playwright install --with-deps chromium
+      - run: pnpm --filter ${{ matrix.package }} test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }} test results
+          path: apps/*/test-results
+
+  # One check to require, whatever the jobs above are called.
+  passed:
+    name: CI passed
+    if: always()
+    needs: [code, rust, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULTS" = "success success success"
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

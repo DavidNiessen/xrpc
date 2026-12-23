@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  plan:
+    name: Changelog and version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+      - name: Check the release pull request
+        if: steps.release.outputs.prs_created == 'true'
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+        env:
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr || '{}').headBranchName }}
+          GH_TOKEN: ${{ github.token }}
+
+  build:
+    name: Build
+    needs: plan
+    if: needs.plan.outputs.created == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.plan.outputs.tag }}
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  publish:
+    name: Publish
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.tag }}
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: out
+      - name: Pack the SDK
+        run: pnpm --filter @xrpc/sdk pack --out "$PWD/out/xrpc-plugin-sdk.tgz"
+      - name: Describe the update
+        run: |
+          gh release view "$TAG" --json body --jq .body > notes.md
+          pnpm tsx scripts/release.ts describe out "$TAG" notes.md
+      # Shows where a file was built and from what: gh attestation verify <file> --repo DavidNiessen/xrpc
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: out/*
+      - name: Upload, then show it to everyone
+        run: |
+          gh release upload "$TAG" out/* --clobber
+          gh release edit "$TAG" --draft=false --latest

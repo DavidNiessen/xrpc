@@ -1,0 +1,46 @@
+name: Something is broken
+description: The app, a plugin or the website does not do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen instead?
+      placeholder: The cover stays on the last song. It should change with every song.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be seen?
+      placeholder: |
+        1. Play an album in Apple Music
+        2. Skip to the next song
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - The app
+        - An official plugin
+        - The plugin SDK
+        - The website or docs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: In the app under Settings, at the bottom.
+      placeholder: xrpc 1.0.0 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details for a bug report
+      description: "Settings → Details for a bug report copies versions and states. For a plugin, the Log tab often says more. Look through it before you paste it."
+      render: text

@@ -1,0 +1,22 @@
+name: Something is missing
+description: An idea for the app, the SDK or the website
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do that you cannot do now?
+      description: The situation says more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Sketches and examples from other apps are welcome.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: And then?
+      options:
+        - label: I would like to build it myself
