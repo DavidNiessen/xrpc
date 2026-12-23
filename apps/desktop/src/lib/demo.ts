@@ -61,13 +61,7 @@ const find = (id: string) => {
 };
 
 const SITE = "https://xrpc.niessen.dev";
-const covers = import.meta.glob<string>("../../../web/public/examples/*.png", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-const cover = (name: string) =>
-  new URL(covers[`../../../web/public/examples/${name}.png`] ?? "", location.href).href;
+const cover = (name: string) => `${SITE}/examples/${name}.png`;
 
 function pluginView(id: string, change: Partial<PluginView> = {}): PluginView {
   const { manifest, icon, readme } = find(id);

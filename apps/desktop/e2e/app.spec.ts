@@ -87,10 +87,24 @@ test("pausing empties the profile", async ({ page }) => {
 test("a look changes the whole app at once", async ({ page }) => {
   await page.goto("?#/appearance");
   const accent = () =>
-    page.evaluate(() => document.documentElement.style.getPropertyValue("--x-accent"));
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--x-accent"));
   const before = await accent();
   await page.getByRole("button", { name: "Orchid" }).click();
   await expect.poll(accent).not.toBe(before);
+});
+
+test("a style sheet of the user has the last word, until it is thrown out", async ({ page }) => {
+  await page.goto("?#/appearance");
+  const accent = () =>
+    page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--x-accent").trim(),
+    );
+  await expect(page.getByRole("heading", { name: "Appearance", level: 1 })).toBeVisible();
+  const before = await accent();
+  await page.getByLabel(/CSS/).fill(":root { --x-accent: #ffd400; }");
+  await expect.poll(accent).toBe("#ffd400");
+  await page.keyboard.press("Shift+F8");
+  await expect.poll(accent).toBe(before);
 });
 
 for (const os of ["windows", "macos", "linux"]) {

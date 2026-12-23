@@ -18,24 +18,26 @@ export const useTheme = create<ThemeState>()(() => ({
   motion: "full",
 }));
 
-const style = document.createElement("style");
-style.id = "custom-css";
+const variables = document.createElement("style");
+const own = document.createElement("style");
 
 /** Dresses the page in the theme. */
 function wear(theme: Theme) {
   const root = document.documentElement;
   const mode = resolveMode(theme.mode, dark.matches);
-  for (const [name, value] of Object.entries(themeVariables(theme, mode))) {
-    root.style.setProperty(name, value);
-  }
+  // A sheet and not the style attribute, which no sheet of the user could win against.
+  const lines = Object.entries(themeVariables(theme, mode)).map(
+    ([name, value]) => `${name}: ${value};`,
+  );
+  variables.textContent = `:root { ${lines.join(" ")} }`;
   const motion = theme.motion === "system" ? (reduced.matches ? "off" : "full") : theme.motion;
   root.dataset.mode = mode;
   root.dataset.motion = motion;
   root.dataset.density = theme.density;
   root.style.colorScheme = mode === "light" ? "light" : "dark";
   // Last in the document, so that it wins at the same specificity.
-  if (!style.isConnected || style.nextSibling) document.head.append(style);
-  if (style.textContent !== theme.customCss) style.textContent = theme.customCss;
+  if (!own.isConnected || own.nextSibling) document.head.append(variables, own);
+  if (own.textContent !== theme.customCss) own.textContent = theme.customCss;
   useTheme.setState({ theme, motion });
 }
 

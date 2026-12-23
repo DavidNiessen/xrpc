@@ -14,7 +14,15 @@ import {
   Settings2,
   Store,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { chooseFile, createPresence, exportBackup, importFile } from "~/lib/actions";
 import { backend, call } from "~/lib/backend";
 import { go, pages } from "~/lib/route";
@@ -244,7 +252,8 @@ function List({ close }: { close: () => void }) {
 export function CommandPalette() {
   const open = useStore((state) => state.palette);
   const close = () => set({ palette: false });
-  useEffect(() => {
+  // Before the first paint, so that the keys work as soon as something can be seen.
+  useLayoutEffect(() => {
     const mac = backend.start.platform.os === "macos";
     const press = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "k" || !(mac ? event.metaKey : event.ctrlKey)) return;
