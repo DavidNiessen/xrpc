@@ -11,9 +11,10 @@
     "directory": "packages/sdk"
   },
   "bin": {
-    "xrpc-plugin": "./dist/cli.js"
+    "xrpc-plugin": "./bin/xrpc-plugin.js"
   },
   "files": [
+    "bin",
     "dist",
     "README.md"
   ],
