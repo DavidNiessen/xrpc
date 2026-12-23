@@ -499,6 +499,7 @@ export function createDemo(): Backend {
     set_autostart: ({ enabled }) => {
       autostart = enabled;
     },
+    screen_access: () => true,
     update_status: () => update,
     check_for_update: () => update,
     install_update: () => {

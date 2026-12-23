@@ -72,6 +72,7 @@ pub fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         update_status,
         check_for_update,
         install_update,
+        screen_access,
         open_url,
         open_logs,
         open_data,
@@ -356,6 +357,13 @@ async fn check_for_update(handle: AppHandle) -> Answer<UpdateStatus> {
 #[tauri::command]
 async fn install_update(handle: AppHandle) -> Answer<()> {
     updates::install(&handle).await
+}
+
+/// Whether macOS lets plugins read the programs in their manifest. With `ask`, it
+/// shows the user where to allow it.
+#[tauri::command]
+fn screen_access(ask: bool) -> bool {
+    xrpc_plugins::environment::screen_access(ask)
 }
 
 #[tauri::command]
