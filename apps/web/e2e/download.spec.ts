@@ -39,6 +39,24 @@ for (const [os, userAgent] of Object.entries(agents)) {
   });
 }
 
+test("a tool of the build is never the download", async ({ page }) => {
+  await page.addInitScript(() => {
+    const userAgentData = {
+      platform: "Linux",
+      mobile: false,
+      getHighEntropyValues: async () => ({ architecture: "x86" }),
+    };
+    Object.defineProperties(Navigator.prototype, {
+      userAgent: { value: "Mozilla/5.0 (X11; Linux x86_64) Chrome/140 Safari/537.36" },
+      userAgentData: { value: userAgentData },
+    });
+  });
+  await mockRelease(page, { status: 200, body: release });
+  await page.goto("/download/");
+  const button = panel(page, "linux").getByRole("link", { name: /^Download for/ });
+  await expect(button).toHaveAttribute("href", /\/xrpc_1\.2\.0_amd64\.AppImage$/);
+});
+
 test("lists files with checksums and writes the notes as text", async ({ page }) => {
   await mockRelease(page, { status: 200, body: release });
   await page.goto("/download/");

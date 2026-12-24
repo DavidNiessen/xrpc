@@ -11,7 +11,8 @@ import { copyFile, mkdir, readdir, readFile, rename, writeFile } from "node:fs/p
 import { basename, join } from "node:path";
 
 const repository = "https://github.com/DavidNiessen/xrpc";
-const wanted = /\.(exe|msi|dmg|AppImage|deb|rpm)$/;
+/** Goes by the name as well: Tauri keeps its own tools, also an .AppImage, next to its results. */
+const wanted = /^xrpc[_-].+\.(exe|msi|dmg|AppImage|deb|rpm)$/;
 
 const [command, ...options] = process.argv.slice(2);
 
@@ -84,7 +85,9 @@ async function describe(out: string, tag: string, notes: string) {
       const signature = await readFile(join(out, `${name}.sig`), "utf8");
       const url = `${repository}/releases/download/${tag}/${encodeURIComponent(name)}`;
       for (const processor of processors(name)) {
-        platforms[`${os}-${processor}-${kind}`] = { signature, url };
+        const platform = `${os}-${processor}-${kind}`;
+        if (platforms[platform]) throw new Error(`${name} is a second update for ${platform}`);
+        platforms[platform] = { signature, url };
         platforms[`${os}-${processor}`] ??= { signature, url };
       }
     }

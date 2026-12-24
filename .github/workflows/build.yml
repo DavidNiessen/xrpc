@@ -10,6 +10,7 @@ on:
       - apps/desktop/package.json
       - crates/**
       - scripts/finished-app/**
+      - scripts/release.ts
       - Cargo.lock
   workflow_dispatch:
   workflow_call:
