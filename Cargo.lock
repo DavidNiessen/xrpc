@@ -5888,7 +5888,7 @@ dependencies = [
 
 [[package]]
 name = "xrpc-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5910,7 +5910,7 @@ dependencies = [
 
 [[package]]
 name = "xrpc-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "serde",
@@ -5924,7 +5924,7 @@ dependencies = [
 
 [[package]]
 name = "xrpc-desktop"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "log",
  "semver",
@@ -5953,7 +5953,7 @@ dependencies = [
 
 [[package]]
 name = "xrpc-plugins"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "futures",
