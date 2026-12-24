@@ -43,8 +43,7 @@ jobs:
         include:
           - { name: Linux, os: ubuntu-latest }
           - { name: Windows, os: windows-latest }
-          # The app also has a half for Intel. The installers are built and tried on Apple silicon,
-          # so both are covered, and the two do not wait for the same few machines.
+          # GitHub often has no machine with Apple silicon left. `build.yml` starts the app on one.
           - { name: macOS, os: macos-26-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
