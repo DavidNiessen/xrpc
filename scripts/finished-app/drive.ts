@@ -129,7 +129,7 @@ export async function drive(run: (body: string) => Promise<unknown>, discord: Di
   };
   const id = await call("save_presence", { presence });
   await shows("My own");
-  const copy = await call("import_presence", {
+  const { id: copy } = await call("import_presence", {
     text: await call("export_presence", { id }),
   });
   await call("set_order", { order: [source, `presence:${id}`, `presence:${copy}`] });
@@ -147,7 +147,12 @@ export async function drive(run: (body: string) => Promise<unknown>, discord: Di
   const text = await call("export_backup");
   await call("set_enabled", { source, enabled: false });
   await shows(null);
-  await call("import_backup", { text });
+  // As if a later version had written it: that one permission is lost, and nothing else.
+  const later = JSON.parse(text);
+  later.config.plugins[ID].granted.later = true;
+  if (await call("import_backup", { text: JSON.stringify(later) })) {
+    throw new Error("The app has not noticed the unknown permission");
+  }
   // It started anew, so it no longer knows that it should shout.
   await shows("I say Bye");
 

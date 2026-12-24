@@ -2,11 +2,15 @@
 
 use std::{
     collections::BTreeMap,
+    io,
     path::PathBuf,
     sync::{Mutex, PoisonError},
 };
 
+use serde_json::Value;
 use xrpc_plugins::storage::write_atomic;
+
+use crate::saved::set_aside;
 
 const SERVICE: &str = "dev.niessen.xrpc";
 
@@ -96,13 +100,25 @@ struct FileStore {
 
 impl FileStore {
     fn open(path: PathBuf) -> Self {
-        let values = std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default();
+        let saved: Result<BTreeMap<String, Value>, io::Error> =
+            std::fs::read(&path).and_then(|bytes| Ok(serde_json::from_slice(&bytes)?));
+        let saved = saved.unwrap_or_else(|error| {
+            // The next secret would replace the file, and with it all others.
+            if error.kind() != io::ErrorKind::NotFound {
+                tracing::error!(%error, "could not read the secrets");
+                if let Err(error) = set_aside(&path) {
+                    tracing::error!(%error, "could not keep the old secrets");
+                }
+            }
+            BTreeMap::new()
+        });
+        let values = saved.into_iter().filter_map(|(key, value)| match value {
+            Value::String(value) => Some((key, value)),
+            _ => None,
+        });
         Self {
             path,
-            values: Mutex::new(values),
+            values: Mutex::new(values.collect()),
         }
     }
 
@@ -178,5 +194,19 @@ mod tests {
                 0o600
             );
         }
+    }
+
+    #[test]
+    fn one_bad_entry_does_not_cost_the_others() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("secrets.json");
+        std::fs::write(&path, r#"{"a/token":"x","a/later":{"sealed":1}}"#).unwrap();
+        assert_eq!(
+            FileStore::open(path.clone()).get("a/token").as_deref(),
+            Some("x")
+        );
+        std::fs::write(&path, "{").unwrap();
+        assert_eq!(FileStore::open(path).get("a/token"), None);
+        assert!(folder.path().join("secrets.json.broken").exists());
     }
 }

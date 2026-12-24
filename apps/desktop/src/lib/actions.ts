@@ -97,6 +97,9 @@ export async function applyTheme(theme: Theme, withCss: boolean) {
   });
 }
 
+/** Follows a success that is not a whole one. */
+const leftOut = "Some of it comes from a newer version of xrpc and was left out.";
+
 /** Finds out what a file is by itself, so that one button and one drop take everything. */
 export async function importText(text: string) {
   let content: ({ kind?: unknown; theme?: unknown } & Backup) | null = null;
@@ -105,10 +108,11 @@ export async function importText(text: string) {
   } catch {}
   switch (content?.kind) {
     case "xrpc-presence": {
-      const id = await attempt(call("import_presence", { text }));
-      if (id) {
-        go("presences", id);
-        toast("Added, and still off", { kind: "success" });
+      const added = await attempt(call("import_presence", { text }));
+      if (added) {
+        go("presences", added.id);
+        const words = ["Added, and still off.", ...(added.complete ? [] : [leftOut])];
+        toast(words.join(" "), { kind: "success" });
       }
       break;
     }
@@ -137,8 +141,9 @@ export async function restoreBackup(backup: Backup, withCss: boolean) {
   const config = { ...backup.config };
   if (!withCss) config.theme = { ...normalizeTheme(config.theme), customCss };
   const text = JSON.stringify({ ...backup, config });
+  let complete: boolean;
   try {
-    await call("import_backup", { text });
+    complete = await call("import_backup", { text });
   } catch (error) {
     toast(String(error), { kind: "error" });
     return;
@@ -146,15 +151,16 @@ export async function restoreBackup(backup: Backup, withCss: boolean) {
   const snapshot = await call("snapshot", {});
   adoptTheme(snapshot.theme);
   const missing = snapshot.plugins.filter((plugin) => !plugin.manifest).length;
-  toast(
-    missing
-      ? `Restored. ${missing} ${missing === 1 ? "plugin waits" : "plugins wait"} to be installed again.`
-      : "Restored",
-    {
-      kind: "success",
-      ...(missing ? { action: { label: "Show", run: () => go("plugins") } } : {}),
-    },
-  );
+  const words = ["Restored."];
+  if (!complete) words.push(leftOut);
+  if (missing) {
+    const wait = missing === 1 ? "plugin waits" : "plugins wait";
+    words.push(`${missing} ${wait} to be installed again.`);
+  }
+  toast(words.join(" "), {
+    kind: "success",
+    ...(missing ? { action: { label: "Show", run: () => go("plugins") } } : {}),
+  });
 }
 
 /** What came from outside of the window: links, files and drops. */

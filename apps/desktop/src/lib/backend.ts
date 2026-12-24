@@ -1,6 +1,7 @@
 /** The only way to the Rust part. In a browser, a stand-in takes its place. */
 import type { PluginPermissions } from "@xrpc/schema";
 import type { Conditions } from "~/bindings/Conditions";
+import type { ImportedPresence } from "~/bindings/ImportedPresence";
 import type { InstallPreview } from "~/bindings/InstallPreview";
 import type { InstallRequest } from "~/bindings/InstallRequest";
 import type { Intent } from "~/bindings/Intent";
@@ -51,9 +52,10 @@ export interface Commands {
   confirm_install: [{ token: string; granted: PluginPermissions; keep: boolean }, string];
   cancel_install: [{ token: string }, void];
   export_presence: [{ id: string }, string];
-  import_presence: [{ text: string }, string];
+  import_presence: [{ text: string }, ImportedPresence];
   export_backup: [Nothing, string];
-  import_backup: [{ text: string }, void];
+  /** Answers whether everything in the file could be read. */
+  import_backup: [{ text: string }, boolean];
   open_text: [Nothing, string | null];
   save_text: [{ name: string; text: string }, boolean];
   autostart: [Nothing, boolean];

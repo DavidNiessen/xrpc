@@ -397,7 +397,7 @@ async fn everything_is_there_after_a_restart_and_a_backup() {
 
     let fresh = Fixture::new();
     fresh.publish("1.0.0", &["a.example"]);
-    fresh.app.import_backup(&backup).unwrap();
+    assert!(fresh.app.import_backup(&backup).unwrap());
     let snapshot = fresh.app.snapshot();
     assert_eq!(snapshot.presences, before.presences);
     assert_eq!(snapshot.plugins[0].manifest, None);
@@ -418,12 +418,13 @@ async fn everything_is_there_after_a_restart_and_a_backup() {
         .app
         .import_presence(&serde_json::to_string(&shared).unwrap())
         .unwrap();
+    assert!(copy.complete);
     let copy = fresh
         .app
         .snapshot()
         .presences
         .into_iter()
-        .find(|p| p.id == copy)
+        .find(|p| p.id == copy.id)
         .unwrap();
     assert_eq!((copy.name.as_str(), copy.enabled), ("own", false));
 }
@@ -726,7 +727,7 @@ async fn every_change_works_from_a_thread_without_a_runtime() {
     on_a_plain_thread(|| {
         let id = app.save_presence(presence("mine")).unwrap();
         let shared = serde_json::to_string(&app.export_presence(&id).unwrap()).unwrap();
-        let copy = app.import_presence(&shared).unwrap();
+        let copy = app.import_presence(&shared).unwrap().id;
         app.set_enabled(&format!("presence:{copy}"), true).unwrap();
         app.set_order(vec![format!("presence:{id}"), plugin.clone()])
             .unwrap();

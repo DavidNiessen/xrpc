@@ -7,6 +7,7 @@ mod config;
 mod engine;
 mod install;
 mod plugins;
+mod saved;
 mod secrets;
 mod share;
 #[cfg(test)]
@@ -17,7 +18,7 @@ pub use app::{App, AppError, AppEvent, AppOptions};
 pub use config::{Config, PluginSource, Presence, Settings};
 pub use install::{InstallPreview, InstallRequest};
 pub use secrets::{KeychainStore, MemoryStore, SecretStore};
-pub use share::{Backup, SharedPresence};
+pub use share::{Backup, ImportedPresence, SharedPresence};
 pub use view::{
     LiveView, LogEntry, MarketplaceView, PluginView, ShownPresence, Snapshot, SourceState,
     SourceView, UpdateView,

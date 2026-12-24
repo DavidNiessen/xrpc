@@ -31,7 +31,7 @@ use crate::{
     install::{Pending, Web},
     plugins::{self, Activity, Installed, full_settings, plugin_folder, store_settings},
     secrets::SecretStore,
-    share::{Backup, SharedPresence},
+    share::{Backup, ImportedPresence, SharedPresence},
     view::{LiveView, LogEntry, MarketplaceView, Snapshot, SourceState},
 };
 
@@ -130,7 +130,7 @@ impl App {
         let http = HttpClient::new(&format!("xrpc/{}", options.release()))
             .map_err(|error| AppError::Invalid(error.to_string()))?;
         let config_file = options.folder.join("config.json");
-        let mut config = Config::load(&config_file);
+        let mut config = Config::load(&config_file)?;
         let loaded = config.clone();
         let mut installed = BTreeMap::new();
         for (id, entry) in &mut config.plugins {
@@ -510,10 +510,9 @@ impl App {
 
     /// Replaces all settings. Plugins that are not installed here keep their
     /// settings and wait for the user to install them.
-    pub fn import_backup(&self, text: &str) -> Result<(), AppError> {
-        let backup: Backup = serde_json::from_str(text)
-            .map_err(|_| AppError::Invalid("This file is not a backup of xrpc".into()))?;
-        check_version(backup.version)?;
+    /// Tells whether everything in the file could be read.
+    pub fn import_backup(&self, text: &str) -> Result<bool, AppError> {
+        let (backup, complete) = Backup::read(text)?;
         if let Some(id) = backup
             .config
             .plugins
@@ -566,7 +565,7 @@ impl App {
                     .or_insert_with(|| here.clone());
             }
             state.config = config;
-            Ok(())
+            Ok(complete)
         })
     }
 
@@ -587,17 +586,16 @@ impl App {
     }
 
     /// Adds the presence turned off, so that nothing appears by surprise.
-    pub fn import_presence(&self, text: &str) -> Result<String, AppError> {
-        let shared: SharedPresence = serde_json::from_str(text)
-            .map_err(|_| AppError::Invalid("This file is not a presence of xrpc".into()))?;
-        check_version(shared.version)?;
-        self.save_presence(Presence {
+    pub fn import_presence(&self, text: &str) -> Result<ImportedPresence, AppError> {
+        let (shared, complete) = SharedPresence::read(text)?;
+        let id = self.save_presence(Presence {
             id: String::new(),
             name: shared.name,
             enabled: false,
             template: shared.template,
             conditions: shared.conditions,
-        })
+        })?;
+        Ok(ImportedPresence { id, complete })
     }
 
     /// Names for the list of programs in conditions.
@@ -679,15 +677,6 @@ impl App {
             Err(error) => tracing::warn!(%error, "could not reload a plugin"),
         }
     }
-}
-
-fn check_version(version: u32) -> Result<(), AppError> {
-    if version == VERSION {
-        return Ok(());
-    }
-    Err(AppError::Invalid(
-        "This file comes from a newer version of xrpc".into(),
-    ))
 }
 
 /// Hands an event of a plugin to the state, unless the plugin was restarted since.
