@@ -105,6 +105,8 @@ pub struct SourceView {
     pub state: SourceState,
     /// What it shows or would show.
     pub presence: Option<RenderedPresence>,
+    /// What a plugin suggests right now, without the changes of the user.
+    pub template: Option<PresenceTemplate>,
     /// Current values of a plugin, for previews in the editor.
     pub variables: Option<Variables>,
 }

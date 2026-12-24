@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readableApps } from "./apps";
 import { presenceTemplateSchema } from "./presence";
 
 export const categories = [
@@ -134,6 +135,11 @@ export const permissionsSchema = z.strictObject({
     .describe("Executable names without extension, or * for all of them."),
   activeWindow: z.boolean().optional(),
   system: z.boolean().optional(),
+  accessibility: z
+    .array(z.enum(readableApps))
+    .min(1)
+    .optional()
+    .describe("Programs whose main window the plugin may read, from a fixed list."),
 });
 
 /**
@@ -147,6 +153,7 @@ export const permissionSince: Record<keyof z.infer<typeof permissionsSchema>, st
   processes: "1.0.0",
   activeWindow: "1.0.0",
   system: "1.0.0",
+  accessibility: "1.1.0",
 };
 
 /** The lowest version comes first, then perhaps one that is too new. */

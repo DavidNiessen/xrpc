@@ -196,19 +196,23 @@ Each plugin runs in its own QuickJS engine inside the Rust process, away from
 the webview. It has no file system, process, module loader or network of its
 own. Everything arrives through the `ctx` argument.
 
-| Permission            | Grants                                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `network: string[]`   | HTTPS to the listed hosts. `*.example.com` matches subdomains. `{settings.server}` allows the host the user typed into that setting, including a local one over HTTP |
-| `media`               | Title, artist, position and player of the current media session                                                                                                      |
-| `processes: string[]` | Whether the listed executables are running. `"*"` lists all names                                                                                                    |
-| `activeWindow`        | Title and application of the focused window                                                                                                                          |
-| `system`              | CPU, memory, battery, uptime, OS                                                                                                                                     |
+| Permission                | Grants                                                                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `network: string[]`       | HTTPS to the listed hosts. `*.example.com` matches subdomains. `{settings.server}` allows the host the user typed into that setting, including a local one over HTTP |
+| `media`                   | Title, artist, position and player of the current media session                                                                                                      |
+| `processes: string[]`     | Whether the listed executables are running. `"*"` lists all names                                                                                                    |
+| `activeWindow`            | Title and application of the focused window                                                                                                                          |
+| `system`                  | CPU, memory, battery, uptime, OS                                                                                                                                     |
+| `accessibility: string[]` | Texts and controls in the window of a program from a closed list in the app, read through UI Automation or AXUIElement. Read only                                    |
 
 Rules enforced by the host:
 
 - Requests to loopback, link-local and private addresses are refused unless the
   host came from a user-entered setting. The check runs on the resolved address,
   and again on every redirect.
+- A window is read on a thread of its own, with a deadline. The whole window at
+  most every 10 seconds and with breaks, known elements at most five times a
+  second. Lists, nested windows and password fields are left out.
 - Memory 64 MB, 2 seconds of uninterrupted script time, 30 seconds per update,
   2 MB per response, 60 requests per minute, 1 MB of storage.
 - Five failures in a row stop the plugin and tell the user why.
@@ -302,6 +306,7 @@ Sources a user can add:
 | Weather        | Open-Meteo                                               | network                 |
 | Home Assistant | Any entity on the user's server                          | network (own server)    |
 | Status Rotator | The user's own lines in turn                             | none                    |
+| rekordbox      | Its window, covers from Apple and Deezer                 | accessibility, network  |
 
 Each has a manifest, an icon, a README and tests against the SDK's test host.
 Official plugins use the public API only. If one needs something the API lacks,

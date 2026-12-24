@@ -63,6 +63,7 @@ export interface Commands {
   update_status: [Nothing, UpdateStatus];
   check_for_update: [Nothing, UpdateStatus];
   install_update: [Nothing, void];
+  screen_access: [{ ask: boolean }, boolean];
   open_url: [{ url: string }, void];
   open_logs: [Nothing, void];
   open_data: [Nothing, void];

@@ -118,6 +118,10 @@
       }),
       window: Object.freeze({ active: () => call("window") }),
       system: Object.freeze({ info: () => call("system") }),
+      accessibility: Object.freeze({
+        read: (app) => call("screen", { app }),
+        refresh: (app, ids) => call("screen.elements", { app, ids }),
+      }),
     });
 
   return async (phase, settings, detail) => {

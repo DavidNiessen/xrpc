@@ -44,7 +44,8 @@ Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, 
   "media": true,
   "processes": ["photoshop", "blender"],
   "activeWindow": true,
-  "system": true
+  "system": true,
+  "accessibility": ["rekordbox"]
 }
 ```
 
@@ -56,6 +57,7 @@ Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, 
 | `processes` | `ctx.processes`, limited to these names. `"*"` stands for all programs |
 | `activeWindow` | `ctx.window` |
 | `system` | `ctx.system` |
+| `accessibility` | `ctx.accessibility`, limited to these programs. They come from a fixed list in the app, which so far has `rekordbox`. Needs `"engines": { "xrpc": ">=1.1.0" }` |
 
 Ask for as little as you can. People read the list before they install, and each new entry in an update has to be approved.
 

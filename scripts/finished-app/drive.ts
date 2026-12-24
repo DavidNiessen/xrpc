@@ -167,6 +167,9 @@ export async function drive(run: (body: string) => Promise<unknown>, discord: Di
   await call("take_intents");
   const programs = await call("running_programs");
   if (!programs.length) throw new Error("No program runs, not even this one");
+  if (!(await call("screen_access", { ask: false }))) {
+    throw new Error("The system only holds back windows on macOS");
+  }
   await call("set_autostart", { enabled: true });
   if (!(await call("autostart"))) throw new Error("The app does not start with the system");
   await call("set_autostart", { enabled: false });

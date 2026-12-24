@@ -1,4 +1,4 @@
-import type { PresenceTemplate } from "@xrpc/schema";
+import type { PresenceTemplate, ReadableApp } from "@xrpc/schema";
 
 export type {
   ActivityType,
@@ -9,6 +9,7 @@ export type {
   PluginVariable,
   PresenceButton,
   PresenceTemplate,
+  ReadableApp,
   RenderedPresence,
   StatusDisplay,
   TimestampMode,
@@ -92,6 +93,34 @@ export interface SystemInfo {
   battery: { percent: number; charging: boolean } | null;
 }
 
+/** Something in the window of another program. */
+export interface ScreenElement {
+  id: number;
+  role: "text" | "button" | "slider" | "image" | "input" | "choice" | "other";
+  /** The text on it. */
+  name: string;
+  /** A number for sliders, a text for inputs and choices. */
+  value: number | string | null;
+  /** Only for sliders. */
+  min: number | null;
+  /** Only for sliders. */
+  max: number | null;
+  /** Only for buttons that stay pressed. */
+  checked: boolean | null;
+  /** On the screen. The unit depends on the system, so only compare. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Screen {
+  /** `closed`: the program is not open. `denied`: macOS has not been told to allow it. */
+  state: "ready" | "closed" | "denied";
+  /** In the order in which a screen reader goes through them. */
+  elements: ScreenElement[];
+}
+
 export interface Logger {
   debug(...values: unknown[]): void;
   info(...values: unknown[]): void;
@@ -132,6 +161,19 @@ export interface PluginContext<S extends object = Settings> {
   readonly window: { active(): Promise<ActiveWindow | null> };
   /** Needs `system`. */
   readonly system: { info(): Promise<SystemInfo> };
+  /** Needs `accessibility` with the program in it. Reads and never acts. Not on Linux. */
+  readonly accessibility: {
+    /**
+     * Everything in the main window. This keeps the program busy, so the answer is up to ten
+     * seconds old. Ids from an earlier `read` no longer count.
+     */
+    read(app: ReadableApp): Promise<Screen>;
+    /**
+     * Up to 100 elements as they are now, by the ids from the last `read`. Costs next to nothing.
+     * Elements that are gone are left out.
+     */
+    refresh(app: ReadableApp, ids: readonly number[]): Promise<Screen>;
+  };
 }
 
 export interface PluginUpdate {

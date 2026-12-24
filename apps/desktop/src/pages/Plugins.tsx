@@ -1,7 +1,12 @@
 import "./split.css";
 import "./plugins.css";
 import { Tabs } from "@base-ui/react/tabs";
-import { explainPermissions, limitImages, type PluginManifest } from "@xrpc/schema";
+import {
+  explainPermissions,
+  limitImages,
+  type PluginManifest,
+  readableAppNames,
+} from "@xrpc/schema";
 import {
   ArrowLeft,
   CloudDownload,
@@ -68,7 +73,7 @@ function Template({ plugin, view }: { plugin: Installed; view: SourceView | unde
         </div>
       ) : null}
       <PresenceEditor
-        base={plugin.manifest.presence}
+        base={view?.template ?? plugin.manifest.presence}
         value={template}
         onChange={setTemplate}
         variables={variables}
@@ -171,8 +176,27 @@ function Log({ id }: { id: string }) {
   );
 }
 
+/** macOS only lets xrpc read other programs once the user has allowed it in its settings. */
+function useScreenAccess(needed: boolean) {
+  const [allowed, setAllowed] = useState(true);
+  useEffect(() => {
+    if (!needed) return;
+    const check = () =>
+      void call("screen_access", { ask: false }).then(setAllowed, () => setAllowed(true));
+    check();
+    // The user comes back from the settings of the system.
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [needed]);
+  return allowed || !needed;
+}
+
 function Problem({ plugin, view }: { plugin: PluginView; view: SourceView | undefined }) {
   const state = view?.state;
+  const reads = plugin.granted.accessibility ?? [];
+  const allowed = useScreenAccess(
+    backend.start.platform.os === "macos" && plugin.enabled && reads.length > 0,
+  );
   if (plugin.update) {
     const { version, asksFor } = plugin.update;
     return (
@@ -183,6 +207,20 @@ function Problem({ plugin, view }: { plugin: PluginView; view: SourceView | unde
         </span>
         <Button kind="primary" onClick={() => reviewUpdate(plugin.id)}>
           Have a look
+        </Button>
+      </div>
+    );
+  }
+  if (!allowed) {
+    return (
+      <div className="notice">
+        <span>
+          macOS has to allow xrpc to read the window of{" "}
+          {reads.map((app) => readableAppNames[app]).join(" and ")}. Switch on xrpc under Privacy &
+          Security, Accessibility.
+        </span>
+        <Button kind="primary" onClick={() => attempt(call("screen_access", { ask: true }))}>
+          Open the settings
         </Button>
       </div>
     );

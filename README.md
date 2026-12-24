@@ -30,7 +30,7 @@
 ## What it does
 
 - **Write presences yourself.** Lines, pictures, buttons and timers, with live values such as `{time|HH:mm}` and a preview that shows what others see.
-- **Let plugins do it.** 17 official ones, from Apple Music, Spotify and Now Playing to code editors, Steam, Jellyfin, Home Assistant and the weather. What becomes of their values is up to you: every line of every plugin can be rewritten.
+- **Let plugins do it.** 18 official ones, from Apple Music, Spotify and rekordbox to code editors, Steam, Jellyfin, Home Assistant and the weather. What becomes of their values is up to you: every line of every plugin can be rewritten.
 - **Decide what comes first.** Put everything in an order, let presences take turns, or give each one its own hours and programs.
 - **Bring your own.** Install a plugin from a file, a folder or a GitHub repository, and add marketplaces of others next to the official one.
 - **Make it yours.** Colours, corners, type, density, motion, backdrop, and a style sheet of your own if that is not enough. Themes are files that can be shared.

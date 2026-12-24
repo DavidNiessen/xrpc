@@ -27,7 +27,7 @@ use tokio::{
 use xrpc_core::{PresenceTemplate, Variables, engine::process_key};
 
 use crate::{
-    environment::Environment,
+    environment::{Environment, readable_app},
     http::{AllowedHosts, HttpClient, HttpError, HttpRequest},
     manifest::{Manifest, Permissions, ProcessAccess},
     storage::Storage,
@@ -641,6 +641,20 @@ impl Services {
                     }
                 }
             }
+            "screen" | "screen.elements" => {
+                let id = text("app");
+                let app = readable_app(&id)
+                    .filter(|app| permissions.accessibility.contains(app.id))
+                    .ok_or_else(|| format!("the plugin has no permission to read {id:?}"))?;
+                let screen = if op == "screen" {
+                    environment.screen(app).await
+                } else {
+                    let ids = serde_json::from_value(input["ids"].clone()).map_err(to_json)?;
+                    environment.screen_elements(app, ids).await
+                };
+                // A program that is busy or about to close says nothing about the plugin.
+                serde_json::to_value(screen.map_err(Failure::Temporary)?).map_err(to_json)
+            }
             _ => Err(format!("unknown call {op}").into()),
         }
     }
@@ -674,7 +688,9 @@ pub fn event_channel() -> (
 mod tests {
     use super::*;
     use crate::{
-        environment::{FakeEnvironment, MediaSession, PlaybackState},
+        environment::{
+            Element, FakeEnvironment, MediaSession, PlaybackState, Role, Screen, ScreenState,
+        },
         manifest::tests::sample,
     };
 
@@ -809,6 +825,8 @@ mod tests {
             const calls = [
                 () => ctx.media.sessions(), () => ctx.system.info(), () => ctx.window.active(),
                 () => ctx.processes.running(), () => ctx.http.fetch('https://example.com'),
+                () => ctx.accessibility.read('rekordbox'),
+                () => ctx.accessibility.refresh('rekordbox', [1]),
             ];
             for (const call of calls) {
                 try { await call(); errors.push('open'); } catch (error) { errors.push(error.message); }
@@ -824,10 +842,53 @@ mod tests {
                 .split('|')
                 .filter(|error| error.contains("no"))
                 .count(),
-            5,
+            7,
             "{errors}"
         );
         assert!(!errors.contains("open"), "{errors}");
+    }
+
+    #[tokio::test]
+    async fn reads_only_the_listed_programs() {
+        let code = "export default { async update(ctx) {
+            const { state, elements } = await ctx.accessibility.read('rekordbox');
+            const [again] = (await ctx.accessibility.refresh('rekordbox', [elements[0]?.id])).elements;
+            const other = await ctx.accessibility.read('chrome').catch((error) => error.message);
+            return { variables: { state, name: elements[0]?.name, again: again?.name, other } };
+        } };";
+        let mut fixture = start(code, |m| {
+            m["permissions"] = json!({ "accessibility": ["rekordbox"] });
+        });
+        let element = Element {
+            id: 7,
+            role: Role::Text,
+            name: "Some title".into(),
+            value: None,
+            min: None,
+            max: None,
+            checked: None,
+            x: 0,
+            y: 0,
+            width: 10,
+            height: 10,
+        };
+        let screen = Screen {
+            state: ScreenState::Ready,
+            elements: vec![element],
+        };
+        FakeEnvironment::set(&fixture.environment.screen, screen);
+        fixture.plugin.refresh();
+        let mut variables = fixture.variables().await;
+        if variables["state"] == "closed".into() {
+            variables = fixture.variables().await;
+        }
+        assert_eq!(variables["state"], "ready".into());
+        assert_eq!(variables["name"], "Some title".into());
+        assert_eq!(variables["again"], "Some title".into());
+        assert_eq!(
+            variables["other"],
+            "the plugin has no permission to read \"chrome\"".into()
+        );
     }
 
     #[tokio::test]

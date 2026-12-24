@@ -81,6 +81,24 @@ The body arrives as a whole, so `text()` and `json()` return at once and need no
 
 <Sdk types={["SystemInfo"]} />
 
+### accessibility
+
+<Sdk types={["Screen", "ScreenElement"]} />
+
+Some programs offer no interface at all, but show what they do in their window. This reads that window the way a screen reader does, on Windows and macOS. It cannot press or type anything. Lists, tables, password fields and windows inside the window are left out.
+
+Reading a whole window takes the program a moment, and it draws nothing meanwhile. So call `read` once, remember the ids of the few elements you need, and call `refresh` with them from then on. Call `read` again when some of them are gone.
+
+```ts
+const { state, elements } = await ctx.accessibility.read("rekordbox");
+if (state !== "ready") return null;
+const title = elements.find(({ role }) => role === "text");
+```
+
+The window belongs to another project and changes with its versions, sizes and languages. Look for elements by their order, role and form rather than by their place or by words, and say so with a `TemporaryError` when you do not find your way.
+
+The programs are a fixed list in the app, so that no plugin can ask for a browser. If you need another one, open an issue. `cargo run -p xrpc-plugins --example read_screen -- rekordbox` in the repository shows what a plugin gets to see.
+
 ## What is not there
 
 The code runs in QuickJS, a small JavaScript engine, not in a browser and not in Node.js. The language is complete up to ES2023. There is no `fetch`, `setTimeout`, `process`, `require`, file system or DOM. `console` writes to the log of the plugin, and `btoa` and `atob` exist.

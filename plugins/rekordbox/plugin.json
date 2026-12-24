@@ -1,0 +1,219 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.rekordbox",
+  "name": "rekordbox",
+  "version": "1.0.0",
+  "description": "Shows the track you are mixing in rekordbox, with cover, tempo, key and deck.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/rekordbox",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#3b9dff",
+  "engines": { "xrpc": ">=1.1.0" },
+  "platforms": ["windows", "macos"],
+  "categories": ["music"],
+  "keywords": ["dj", "deck", "mix", "bpm", "pioneer", "alphatheta", "controller", "set"],
+  "interval": 2,
+  "permissions": {
+    "accessibility": ["rekordbox"],
+    "network": ["itunes.apple.com", "api.deezer.com"],
+    "images": ["*.mzstatic.com", "*.dzcdn.net"]
+  },
+  "variables": [
+    { "key": "title", "label": "Track title", "example": "Nights" },
+    { "key": "artist", "label": "Artist", "example": "Frank Ocean" },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "description": "In BPM, as it plays right now. Use |round for whole numbers",
+      "example": "126.5"
+    },
+    {
+      "key": "originalBpm",
+      "label": "Original tempo",
+      "description": "In BPM, without the tempo slider",
+      "example": "124"
+    },
+    {
+      "key": "tempo",
+      "label": "Tempo change",
+      "description": "How far the tempo slider is off, in percent",
+      "example": "2"
+    },
+    { "key": "key", "label": "Key", "example": "8A" },
+    { "key": "deck", "label": "Deck", "description": "1 to 4", "example": "1" },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Address of the album cover",
+      "example": "https://xrpc.niessen.dev/examples/cover-coral.png"
+    },
+    {
+      "key": "url",
+      "label": "Track link",
+      "example": "https://music.apple.com/us/album/1146195596"
+    },
+    {
+      "key": "artistUrl",
+      "label": "Artist link",
+      "example": "https://music.apple.com/us/artist/442122051"
+    },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while nothing plays",
+      "example": ""
+    },
+    {
+      "key": "mixing",
+      "label": "Mixing",
+      "description": "Has a value while a second deck can be heard",
+      "example": ""
+    },
+    {
+      "key": "otherTitle",
+      "label": "Title on the other deck",
+      "description": "Of the second track that can be heard",
+      "example": ""
+    },
+    { "key": "otherArtist", "label": "Artist on the other deck", "example": "" },
+    { "key": "otherDeck", "label": "Other deck", "example": "" },
+    {
+      "key": "nextTitle",
+      "label": "Next title",
+      "description": "Loaded, but not the main track yet",
+      "example": "Midnight City"
+    },
+    { "key": "nextArtist", "label": "Next artist", "example": "M83" },
+    { "key": "nextDeck", "label": "Next deck", "example": "2" },
+    {
+      "key": "position",
+      "label": "Position",
+      "description": "In milliseconds, use with |duration",
+      "example": "84000"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "307000"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" },
+    { "key": "endsAt", "label": "End time", "example": "" },
+    {
+      "key": "trackNumber",
+      "label": "Track number",
+      "description": "How many tracks you have played in this set",
+      "example": "12"
+    },
+    {
+      "key": "setStartedAt",
+      "label": "Start of the set",
+      "description": "Use it as the start of the timer to show how long you have been playing",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "deck",
+      "type": "select",
+      "label": "Which deck counts",
+      "description": "The loudest one looks at channel faders and crossfader. Choose the one started last if you mix on a separate mixer.",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "The loudest one" },
+        { "value": "latest", "label": "The one started last" },
+        { "value": "1", "label": "Always deck 1" },
+        { "value": "2", "label": "Always deck 2" },
+        { "value": "3", "label": "Always deck 3" },
+        { "value": "4", "label": "Always deck 4" }
+      ],
+      "group": "Mixing"
+    },
+    {
+      "key": "patience",
+      "type": "slider",
+      "label": "Wait before changing the track",
+      "description": "Another deck has to count for this long first. A quick cut back and forth then changes nothing.",
+      "default": 3,
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "s",
+      "group": "Mixing"
+    },
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show the last track while nothing plays",
+      "description": "Otherwise the presence disappears until you play again.",
+      "default": false,
+      "group": "Mixing"
+    },
+    {
+      "key": "headline",
+      "type": "select",
+      "label": "Next to your name",
+      "description": "The small line in the member list. With Playing, Discord shows a timer on the card in place of the progress bar.",
+      "default": "listening",
+      "options": [
+        { "value": "listening", "label": "Listening to rekordbox" },
+        { "value": "track", "label": "Listening to the track" },
+        { "value": "playing", "label": "Playing rekordbox" }
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "hide",
+      "type": "list",
+      "label": "Never show these",
+      "description": "Part of a title or an artist is enough, such as white label. The other deck is shown instead, or nothing.",
+      "placeholder": "white label",
+      "maxItems": 50,
+      "group": "Display"
+    },
+    {
+      "key": "cleanTitles",
+      "type": "toggle",
+      "label": "Shorten titles",
+      "description": "Leaves out additions such as Original Mix, Extended or Clean. Remixes keep their name.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "keys",
+      "type": "select",
+      "label": "Write keys as",
+      "default": "shown",
+      "options": [
+        { "value": "shown", "label": "In rekordbox" },
+        { "value": "camelot", "label": "Camelot, 8A" },
+        { "value": "openkey", "label": "Open Key, 1m" },
+        { "value": "musical", "label": "Notes, Am" }
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers and links",
+      "description": "Sends title and artist to the public searches of Apple and Deezer.",
+      "default": true,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "listening",
+    "name": "rekordbox",
+    "statusDisplay": "name",
+    "details": "{title}[[{paused|then: (paused)}]]",
+    "detailsUrl": "{url}",
+    "state": "{artist}",
+    "stateUrl": "{artistUrl}",
+    "largeImage": "{artwork}",
+    "largeText": "[[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}

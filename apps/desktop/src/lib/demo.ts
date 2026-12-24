@@ -223,10 +223,17 @@ export function createDemo(): Backend {
       const own = snapshot.presences.find((item) => `presence:${item.id}` === id);
       const plugin = snapshot.plugins.find((item) => `plugin:${item.id}` === id);
       const enabled = own?.enabled ?? plugin?.enabled;
-      if (!enabled) return { id, state: { state: "off" }, presence: null, variables: null };
+      if (!enabled)
+        return { id, state: { state: "off" }, presence: null, template: null, variables: null };
       if (plugin?.id === "dev.xrpc.github" && !plugin.settings.username) {
         const state = { state: "needsSettings", keys: ["username"] } as const;
-        return { id, state: { ...state, keys: ["username"] }, presence: null, variables: null };
+        return {
+          id,
+          state: { ...state, keys: ["username"] },
+          presence: null,
+          template: null,
+          variables: null,
+        };
       }
       const variables = plugin?.manifest ? exampleVariables(plugin.manifest, began + 60_000) : {};
       if (plugin?.id === "dev.xrpc.apple-music") {
@@ -243,6 +250,7 @@ export function createDemo(): Backend {
         id,
         state: { state: "ready" },
         presence: rendered,
+        template: plugin?.manifest?.presence ?? null,
         variables: plugin ? (variables as never) : null,
       };
     });
@@ -499,6 +507,7 @@ export function createDemo(): Backend {
     set_autostart: ({ enabled }) => {
       autostart = enabled;
     },
+    screen_access: () => true,
     update_status: () => update,
     check_for_update: () => update,
     install_update: () => {
