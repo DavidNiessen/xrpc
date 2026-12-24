@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.0](https://github.com/DavidNiessen/xrpc/compare/v1.0.0...v1.1.0) (2026-12-24)
+
+
+### New
+
+* **plugins:** add rekordbox ([#8](https://github.com/DavidNiessen/xrpc/issues/8)) ([620d163](https://github.com/DavidNiessen/xrpc/commit/620d163061c3db827b077c1d2908ea1f70ee7e97))
+
+
+### Fixed
+
+* **web:** offer only xrpc as a download ([#12](https://github.com/DavidNiessen/xrpc/issues/12)) ([466c5e2](https://github.com/DavidNiessen/xrpc/commit/466c5e2a6d6724df114815ab9cf495eef3ab25e6))
+
 ## 1.0.0 (2026-12-24)
 
 
