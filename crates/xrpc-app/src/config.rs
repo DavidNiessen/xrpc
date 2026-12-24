@@ -275,7 +275,10 @@ mod tests {
                 "com.example.demo": {
                     "name": "Demo", "source": { "kind": "marketplace", "source": "" },
                     "enabled": true,
-                    "granted": { "network": ["a.example"], "media": true, "processes": "*" },
+                    "granted": {
+                        "network": ["a.example"], "media": true, "processes": "*",
+                        "accessibility": ["rekordbox"],
+                    },
                     "settings": { "word": "x" }, "secrets": ["token"],
                     "template": { "state": "y" }, "conditions": { "processes": [], "schedule": null },
                 },
@@ -306,7 +309,7 @@ mod tests {
                 "later",
             ],
             "plugins": {
-                "a.one": plugin(json!({ "media": true, "accessibility": ["rekordbox"] })),
+                "a.one": plugin(json!({ "media": true, "microphone": ["studio"] })),
                 "a.two": plugin(json!({ "network": ["a.example"], "processes": "in front", "system": 7 })),
                 "a.three": { "name": "Three", "source": { "kind": "later" } },
             },
