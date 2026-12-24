@@ -35,7 +35,7 @@ export async function latestRelease(): Promise<Release | null> {
   return response.json();
 }
 
-/** Best choice first. */
+/** Best choice first. The rest of a name does not matter, so new names for the files break nothing. */
 const kinds: [ending: RegExp, os: Os, kind: string][] = [
   [/\.exe$/i, "windows", "Setup, .exe"],
   [/\.msi$/i, "windows", "Package, .msi"],
@@ -45,11 +45,11 @@ const kinds: [ending: RegExp, os: Os, kind: string][] = [
   [/\.rpm$/i, "linux", "Fedora and openSUSE, .rpm"],
 ];
 
-/** Goes by ending and processor only, so a new name for the files breaks nothing. */
+/** Leaves out what is not xrpc: 1.0.0 was published with tools of the build among its files. */
 export function findInstallers(assets: Asset[]): Installer[] {
   return kinds.flatMap(([ending, os, kind]) =>
     assets
-      .filter(({ name }) => ending.test(name))
+      .filter(({ name }) => /^xrpc[_-]/i.test(name) && ending.test(name))
       .map((asset) => ({ ...asset, os, kind, arch: architecture(asset.name) }))
       .sort((a, b) => a.arch.localeCompare(b.arch)),
   );

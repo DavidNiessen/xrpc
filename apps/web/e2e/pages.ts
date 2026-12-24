@@ -48,6 +48,9 @@ export const release = {
   html_url: "https://github.com/DavidNiessen/xrpc/releases/tag/v1.2.0",
   body: "## 1.2.0\n\n### Features\n\n* **app:** add a <b>pin</b> ([1a2b3c](https://github.com/DavidNiessen/xrpc/commit/1a2b3c))",
   assets: [
+    // 1.0.0 was published with tools of the build next to the installers.
+    "linuxdeploy-07333c6-x86_64.AppImage",
+    "linuxdeploy-plugin-appimage.AppImage",
     "xrpc_1.2.0_x64-setup.exe",
     "xrpc_1.2.0_x64-setup.exe.sig",
     "xrpc_1.2.0_x64_en-US.msi",
