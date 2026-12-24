@@ -15,7 +15,7 @@ use crate::{
 /// Hours in which a source may be shown. A range that ends before it starts
 /// runs past midnight and belongs to the day it starts on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export)]
 pub struct Schedule {
     /// 0 is Monday. Empty means every day.
@@ -43,7 +43,7 @@ impl Schedule {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 #[ts(export)]
 pub struct Conditions {
     /// Show only while one of these programs runs. Empty means no such condition.

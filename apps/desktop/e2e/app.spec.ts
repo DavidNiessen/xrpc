@@ -317,3 +317,21 @@ test("the backdrop comes to rest when nobody is there", async ({ page }) => {
   await page.clock.runFor(500);
   expect(await moves()).toBe(true);
 });
+
+test("a backup from a later version says that something is missing", async ({ page }) => {
+  await page.goto("?#/settings");
+  for (const config of [{}, { later: 1 }]) {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Restore" }).click();
+    await (await chooser).setFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({ kind: "xrpc-backup", version: 1, config })),
+    });
+    await page.getByRole("dialog").getByRole("button", { name: "Restore" }).click();
+    const message = page.locator(".toast").last();
+    await expect(message).toContainText("Restored.");
+    if ("later" in config) await expect(message).toContainText("newer version");
+    else await expect(message).not.toContainText("newer version");
+  }
+});

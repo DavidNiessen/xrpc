@@ -15,10 +15,12 @@ use xrpc_core::{
 };
 use xrpc_plugins::{Permissions, storage::write_atomic};
 
+use crate::saved::{Reader, keep_copy, set_aside};
+
 pub const VERSION: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 #[ts(export)]
 pub struct Settings {
     /// Empty for the application of xrpc.
@@ -64,7 +66,7 @@ impl Default for Settings {
 
 /// A presence written by hand.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 #[ts(export)]
 pub struct Presence {
     pub id: String,
@@ -95,7 +97,7 @@ pub enum PluginSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginEntry {
     /// Kept for entries of a backup, whose files are not here.
     pub name: String,
@@ -117,8 +119,9 @@ pub struct PluginEntry {
     pub conditions: Conditions,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+/// `saved` reads it.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Config {
     pub version: u32,
     pub settings: Settings,
@@ -159,28 +162,29 @@ pub fn plugin_source(id: &str) -> String {
 }
 
 impl Config {
-    /// A file that cannot be read is kept next to the new one, never deleted.
-    pub fn load(path: &Path) -> Self {
+    /// Nothing that cannot be read is ever deleted: the original stays next to the
+    /// new file. Fails only if there is a file that can neither be read nor moved.
+    pub fn load(path: &Path) -> io::Result<Self> {
+        let start_over = |error: &dyn std::fmt::Display| {
+            tracing::error!(%error, "could not read the settings, starting with new ones");
+            set_aside(path).map(|()| Self::default())
+        };
         let bytes = match std::fs::read(path) {
             Ok(bytes) => bytes,
-            Err(error) => {
-                if error.kind() != io::ErrorKind::NotFound {
-                    tracing::error!(%error, "could not read the settings");
-                }
-                return Self::default();
-            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(error) => return start_over(&error),
         };
-        match serde_json::from_slice::<Self>(&bytes) {
-            Ok(mut config) => {
-                config.tidy();
-                config
-            }
-            Err(error) => {
-                tracing::error!(%error, "the settings are damaged, starting with new ones");
-                let _ = std::fs::rename(path, path.with_extension("broken.json"));
-                Self::default()
-            }
+        let saved = match serde_json::from_slice(&bytes) {
+            Ok(saved) => saved,
+            Err(error) => return start_over(&error),
+        };
+        let mut reader = Reader::default();
+        let mut config = reader.config(saved);
+        if !reader.finish() {
+            keep_copy(path, &bytes)?;
         }
+        config.tidy();
+        Ok(config)
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
@@ -215,21 +219,162 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+
+    fn read(saved: Value) -> (Config, bool) {
+        let mut reader = Reader::default();
+        let config = reader.config(serde_json::from_value(saved).unwrap());
+        (config, reader.finish())
+    }
 
     #[test]
     fn missing_fields_get_defaults_and_damaged_files_are_kept() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("config.json");
-        assert_eq!(Config::load(&path), Config::default());
+        assert_eq!(Config::load(&path).unwrap(), Config::default());
         std::fs::write(&path, r#"{"settings":{"promote":false}}"#).unwrap();
-        let config = Config::load(&path);
+        let config = Config::load(&path).unwrap();
         assert!(!config.settings.promote && config.settings.close_to_tray);
         config.save(&path).unwrap();
-        assert_eq!(Config::load(&path), config);
-        std::fs::write(&path, "{").unwrap();
-        assert_eq!(Config::load(&path), Config::default());
-        assert!(folder.path().join("config.broken.json").exists());
+        assert_eq!(Config::load(&path).unwrap(), config);
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
+        for damaged in ["{", "[]"] {
+            std::fs::write(&path, damaged).unwrap();
+            assert_eq!(Config::load(&path).unwrap(), Config::default());
+        }
+        let kept = |name: &str| std::fs::read_to_string(folder.path().join(name)).unwrap();
+        assert_eq!(kept("config.json.broken"), "{");
+        assert_eq!(kept("config.json.broken-2"), "[]");
+    }
+
+    #[test]
+    fn everything_that_is_saved_is_read_again() {
+        let full = json!({
+            "version": 1,
+            "settings": {
+                "clientId": "1", "promote": false, "selection": { "mode": "rotate", "seconds": 9 },
+                "idleMinutes": 5, "hiddenWhile": ["game"], "closeToTray": false,
+                "startMinimized": false, "nativeFrame": true, "checkUpdates": false,
+                "updatePlugins": false, "showOfficial": false, "developer": true, "onboarded": true,
+            },
+            "theme": { "mode": "dark", "later": 1 },
+            "presences": [{
+                "id": "a", "name": "A", "enabled": true,
+                "template": {
+                    "type": "watching", "details": "x", "timestamps": { "mode": "session" },
+                    "buttons": [{ "label": "l", "url": "https://a.example" }],
+                },
+                "conditions": {
+                    "processes": ["code"],
+                    "schedule": { "days": [1], "from": "09:00", "to": "17:00" },
+                },
+            }],
+            "plugins": {
+                "com.example.demo": {
+                    "name": "Demo", "source": { "kind": "marketplace", "source": "" },
+                    "enabled": true,
+                    "granted": { "network": ["a.example"], "media": true, "processes": "*" },
+                    "settings": { "word": "x" }, "secrets": ["token"],
+                    "template": { "state": "y" }, "conditions": { "processes": [], "schedule": null },
+                },
+            },
+            "order": ["plugin:com.example.demo", "presence:a"],
+            "pinned": "presence:a", "paused": false, "marketplaces": ["a/b"],
+        });
+        let (config, complete) = read(full.clone());
+        assert!(complete);
+        assert_eq!(serde_json::to_value(config).unwrap(), full);
+    }
+
+    #[test]
+    fn what_a_later_version_wrote_costs_only_itself() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("config.json");
+        let plugin = |granted: Value| {
+            json!({
+                "name": "Demo", "source": { "kind": "file" }, "enabled": true, "granted": granted,
+                "settings": { "word": "x" },
+            })
+        };
+        let later = json!({
+            "version": 1,
+            "settings": { "promote": false, "later": 1, "selection": { "mode": "dance" } },
+            "presences": [
+                { "id": "a", "name": "A", "enabled": true, "template": { "details": "x", "later": 1 } },
+                "later",
+            ],
+            "plugins": {
+                "a.one": plugin(json!({ "media": true, "accessibility": ["rekordbox"] })),
+                "a.two": plugin(json!({ "network": ["a.example"], "processes": "in front", "system": 7 })),
+                "a.three": { "name": "Three", "source": { "kind": "later" } },
+            },
+            "order": ["presence:a", 7, "plugin:a.one"],
+            "pinned": { "later": 1 },
+            "later": [],
+        });
+        std::fs::write(&path, later.to_string()).unwrap();
+        let config = Config::load(&path).unwrap();
+        assert!(!config.settings.promote);
+        assert_eq!(config.settings.selection, Selection::Priority);
+        assert_eq!(config.presences.len(), 1);
+        assert!(config.presences[0].enabled);
+        assert_eq!(config.presences[0].template.details.as_deref(), Some("x"));
+        assert_eq!(config.plugins.len(), 2);
+        let granted = |id: &str| serde_json::to_value(&config.plugins[id].granted).unwrap();
+        assert_eq!(granted("a.one"), json!({ "media": true }));
+        assert_eq!(granted("a.two"), json!({ "network": ["a.example"] }));
+        assert_eq!(config.plugins["a.one"].settings["word"], json!("x"));
+        assert!(config.plugins["a.one"].enabled);
+        assert_eq!(config.order, ["presence:a", "plugin:a.one", "plugin:a.two"]);
+        assert!(!config.paused);
+
+        // Nothing is written yet, so the later version finds everything again. After
+        // that, one copy stays, however often this version starts.
+        let kept = folder.path().join("config.json.broken");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), later.to_string());
+        assert_eq!(std::fs::read_to_string(&kept).unwrap(), later.to_string());
+        assert_eq!(Config::load(&path).unwrap(), config);
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn nothing_shows_more_because_a_rule_is_unknown() {
+        for conditions in [
+            json!({ "processes": [], "schedule": null, "whileSharing": false }),
+            json!({ "schedule": { "days": [], "from": "09:00", "to": "17:00", "weeks": "odd" } }),
+            json!({ "processes": [{ "name": "code" }] }),
+            json!("never"),
+        ] {
+            let source = json!({ "kind": "file" });
+            let (config, complete) = read(json!({
+                "presences": [{ "id": "a", "enabled": true, "conditions": conditions }],
+                "plugins": {
+                    "a.b": { "source": source, "enabled": true, "conditions": conditions },
+                },
+            }));
+            assert!(!complete);
+            assert!(!config.presences[0].enabled, "{conditions}");
+            assert!(!config.plugins["a.b"].enabled, "{conditions}");
+            assert!(!config.paused);
+        }
+        for (key, value) in [
+            ("hiddenWhile", json!([{ "name": "game" }])),
+            ("idleMinutes", json!("ten")),
+        ] {
+            let (config, _) = read(json!({ "settings": { key: value } }));
+            assert!(config.paused, "{key}");
+        }
+        assert!(read(json!({ "paused": "until noon" })).0.paused);
+    }
+
+    #[test]
+    fn presences_have_ids_of_their_own() {
+        let (config, _) = read(json!({ "presences": [{ "id": "a" }, { "id": "a" }, {}] }));
+        let ids: BTreeSet<_> = config.presences.iter().map(|it| it.id.as_str()).collect();
+        assert_eq!(ids.len(), 3);
+        assert!(!ids.contains(""));
     }
 
     #[test]

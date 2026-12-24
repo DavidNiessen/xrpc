@@ -486,10 +486,10 @@ export function createDemo(): Backend {
       const id = crypto.randomUUID();
       snapshot.presences.push(presence(id, name, { enabled: false, template, conditions }));
       snapshot.order.push(`presence:${id}`);
-      return id;
+      return { id, complete: true };
     },
     export_backup: () => JSON.stringify({ kind: "xrpc-backup", version: 1 }),
-    import_backup: () => {},
+    import_backup: ({ text }) => !JSON.parse(text).config?.later,
     open_text: upload,
     save_text: ({ name, text }) => {
       download(name, text);

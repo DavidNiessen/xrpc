@@ -8,8 +8,8 @@ use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 use xrpc_app::{
-    App, InstallPreview, InstallRequest, LiveView, LogEntry, MarketplaceView, Presence, Settings,
-    Snapshot,
+    App, ImportedPresence, InstallPreview, InstallRequest, LiveView, LogEntry, MarketplaceView,
+    Presence, Settings, Snapshot,
 };
 use xrpc_core::{PresenceTemplate, engine::Conditions};
 use xrpc_plugins::Permissions;
@@ -290,7 +290,7 @@ fn export_presence(app: State<App>, id: &str) -> Answer<String> {
 }
 
 #[tauri::command]
-fn import_presence(app: State<App>, text: &str) -> Answer<String> {
+fn import_presence(app: State<App>, text: &str) -> Answer<ImportedPresence> {
     app.import_presence(text).map_err(self::text)
 }
 
@@ -300,12 +300,12 @@ fn export_backup(app: State<App>) -> String {
 }
 
 #[tauri::command]
-fn import_backup(handle: AppHandle, app: State<App>, text: &str) -> Answer<()> {
-    app.import_backup(text).map_err(self::text)?;
+fn import_backup(handle: AppHandle, app: State<App>, text: &str) -> Answer<bool> {
+    let complete = app.import_backup(text).map_err(self::text)?;
     let snapshot = app.snapshot();
     window::apply_theme(&handle, &snapshot.theme);
     window::apply_frame(&handle, snapshot.settings.native_frame);
-    Ok(())
+    Ok(complete)
 }
 
 /// Lets the user choose a JSON file and returns its content.

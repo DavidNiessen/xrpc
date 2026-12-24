@@ -49,6 +49,8 @@ Discord PTB and Canary open the same local connection as the stable version, and
 
 In the data folder of your user. The page **Settings** can create a backup and read one. Keys and passwords are not in it.
 
+If you go back to an older version, it leaves out what it does not know yet and keeps the rest. The file from before stays next to the new one, as `config.json.broken`. A presence or plugin with a rule that the older version does not know is off, so that nothing shows when you did not want it.
+
 ## Can I use a plugin that is not in the official marketplace?
 
 Yes, from GitHub, from another marketplace or from a file. See [Marketplaces](/docs/marketplaces/).

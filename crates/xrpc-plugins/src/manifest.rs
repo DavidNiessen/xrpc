@@ -32,11 +32,17 @@ pub struct Engines {
     pub xrpc: String,
 }
 
+/// Exactly `"*"`, so that no other word is ever taken for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Everything {
+    #[serde(rename = "*")]
+    Star,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
+#[serde(untagged, expecting = "permissions.processes must be a list or \"*\"")]
 pub enum ProcessAccess {
-    /// Only ever `"*"`.
-    All(String),
+    All(Everything),
     Listed(BTreeSet<String>),
 }
 
@@ -386,9 +392,6 @@ impl Manifest {
                 &format!("permissions.images: \"{host}\" is neither a host nor a text setting"),
             )?;
         }
-        if let Some(ProcessAccess::All(text)) = &self.permissions.processes {
-            check(text == "*", "permissions.processes must be a list or \"*\"")?;
-        }
         Ok(())
     }
 
@@ -553,7 +556,8 @@ pub(crate) mod tests {
         assert!(parse(|m| m["interval"] = json!(0)).is_err());
         assert!(parse(|m| m["extra"] = json!(1)).is_err());
         assert!(parse(|m| m["permissions"]["files"] = json!(true)).is_err());
-        assert!(parse(|m| m["permissions"]["processes"] = json!("all")).is_err());
+        let error = parse(|m| m["permissions"]["processes"] = json!("all")).unwrap_err();
+        assert!(error.to_string().contains("a list or \"*\""), "{error}");
         for host in [
             "*",
             "localhost",
