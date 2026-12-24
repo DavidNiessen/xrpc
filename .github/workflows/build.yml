@@ -41,9 +41,11 @@ jobs:
             }
           # Cannot be started where it is built.
           - { name: Windows ARM, os: windows-latest, target: aarch64-pc-windows-msvc }
+          # Builds for both processors. GitHub often has no machine with Apple silicon left,
+          # and then a release waits for hours.
           - {
               name: macOS,
-              os: macos-latest,
+              os: macos-26-intel,
               target: universal-apple-darwin,
               program: bundle/macos/xrpc.app/Contents/MacOS/xrpc,
             }
