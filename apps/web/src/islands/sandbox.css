@@ -17,7 +17,7 @@
   display: block;
 }
 
-/* The names of both sides stand below the arcs. */
+/* The names of both sides stand below the arc. */
 .sandbox .sandbox-stage svg {
   position: absolute;
   inset: 0;

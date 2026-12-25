@@ -102,7 +102,7 @@ export function TitleBar({ maximized }: { maximized: boolean }) {
     <header className="title-bar" data-tauri-drag-region>
       {own ? <WindowButtons buttons={platform.left} maximized={maximized} /> : null}
       <div className="title-brand" data-tauri-drag-region>
-        <Mark />
+        <Mark live={!paused} />
         <span data-tauri-drag-region>xrpc</span>
       </div>
       {onboarded ? (

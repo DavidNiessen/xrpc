@@ -16,6 +16,10 @@ interface Picture {
   icon?: string;
 }
 
+/** The x of the mark, as in assets/brand/mark.svg. */
+const letter =
+  "M4 7H24.5L32 17 39.5 7H60L44 28.333 47.648 33.197A14 14 0 0 0 36.086 45.448L32 40 23.75 51H3L20 28.333Z";
+
 const ink = { background: "#0c0b0a", color: "#f3efe8", dot: "#ff4f2b" };
 const pulse = { background: "#ff4f2b", color: "#0c0b0a", dot: "#0c0b0a" };
 const bone = { background: "#f3efe8", color: "#0c0b0a", dot: "#ff4f2b" };
@@ -60,10 +64,6 @@ async function draw({ lines, text, background, color, dot, icon }: Picture): Pro
   const shown = lines.map((line) => line.toUpperCase());
   const longest = Math.max(...shown.map((line) => lineLength(line, 125)));
   const size = Math.min(room / longest, shown.length > 1 ? 180 : 320);
-  const arc = (path: string) => ({
-    type: "path",
-    props: { d: path, stroke: color, "stroke-width": 9, "stroke-linecap": "round", fill: "none" },
-  });
   const mark = {
     type: "svg",
     props: {
@@ -71,9 +71,8 @@ async function draw({ lines, text, background, color, dot, icon }: Picture): Pro
       height: 84,
       viewBox: "0 0 64 64",
       children: [
-        arc("M10 10c14 12 14 32 0 44"),
-        arc("M54 10c-14 12-14 32 0 44"),
-        { type: "circle", props: { cx: 32, cy: 32, r: 5.5, fill: dot } },
+        { type: "path", props: { d: letter, fill: color } },
+        { type: "circle", props: { cx: 50, cy: 47, r: 10, fill: dot } },
       ],
     },
   };

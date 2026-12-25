@@ -38,16 +38,25 @@ html[data-rounded] .app::after {
 }
 
 .mark path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 9;
-  stroke-linecap: round;
-  transition: translate var(--x-slow) var(--x-ease-spring);
+  fill: currentColor;
 }
 
+/* A line that is as wide as the circle fills it. A thinner one leaves a ring. */
 .mark circle {
-  fill: var(--x-accent);
-  r: 6.5px;
+  fill: none;
+  stroke: var(--x-accent);
+  stroke-width: 4.5px;
+  transform-origin: 50px 47px;
+  transition:
+    r var(--x-base) var(--x-ease-out),
+    stroke-width var(--x-base) var(--x-ease-out),
+    scale var(--x-slow) var(--x-ease-spring);
+  r: 7.75px;
+}
+
+.mark[data-live] circle {
+  stroke-width: 10px;
+  r: 5px;
 }
 
 /* Title bar */
@@ -72,12 +81,8 @@ html[data-rounded] .app::after {
   letter-spacing: -0.01em;
 }
 
-.title-brand:hover .mark path:first-child {
-  translate: -4px 0;
-}
-
-.title-brand:hover .mark path:nth-child(2) {
-  translate: 4px 0;
+.title-brand:hover .mark circle {
+  scale: 1.25;
 }
 
 html[data-os="macos"] .title-brand {
@@ -385,7 +390,7 @@ html .title-button[aria-pressed="true"] {
   animation: widen calc(var(--x-slow) * 1.7) var(--x-ease-out) both;
 }
 
-/* The width axis of the font opens like the waves of the mark. */
+/* The width axis of the font opens. */
 @keyframes widen {
   from {
     font-stretch: 60%;
@@ -572,12 +577,8 @@ html .title-button[aria-pressed="true"] {
   margin: 0 auto 18px;
 }
 
-.drop-zone[data-kind="welcome"] .mark path:nth-child(1) {
-  translate: -8px 0;
-}
-
-.drop-zone[data-kind="welcome"] .mark path:nth-child(2) {
-  translate: 8px 0;
+.drop-zone[data-kind="welcome"] .mark circle {
+  scale: 1.25;
 }
 
 .drop-zone .display {

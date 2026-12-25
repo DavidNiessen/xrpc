@@ -124,26 +124,23 @@
 }
 
 .spinner path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  transform-origin: center;
-  animation: spinner 900ms var(--x-ease-in-out) infinite alternate;
+  fill: currentColor;
 }
 
 .spinner circle {
   fill: currentColor;
+  transform-origin: 50px 47px;
+  animation: spinner 600ms var(--x-ease-in-out) infinite alternate;
 }
 
 @keyframes spinner {
   from {
     opacity: 0.35;
-    transform: scaleX(0.7);
+    transform: scale(0.35);
   }
 
   to {
-    transform: scaleX(1.12);
+    transform: scale(1.2);
   }
 }
 

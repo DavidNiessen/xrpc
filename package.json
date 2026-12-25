@@ -18,6 +18,7 @@
     "build:web": "pnpm build:plugins && pnpm --filter @xrpc/web build",
     "check": "biome check . && tsc -p scripts && pnpm -r typecheck",
     "fix": "biome check --write .",
+    "icons": "tsx scripts/icons.ts",
     "test": "pnpm -r test"
   },
   "devDependencies": {

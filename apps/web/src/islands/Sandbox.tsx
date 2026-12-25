@@ -26,21 +26,18 @@ const grants: { key: Grant; title: string; text: string }[] = [
   { key: "network", title: "Connect to itunes.apple.com", text: "To look up covers and links" },
 ];
 
-/** Where the tip of the left arc stands, in percent of the stage. */
+/** Where the tip of the arc stands, in percent of the stage. */
 const TIP = 47;
 const DEPTH = 13;
-const left = (bend: number) => `M${TIP - DEPTH} 5Q${TIP + DEPTH + bend * 2} 50 ${TIP - DEPTH} 95`;
-const right = (bend: number) =>
-  `M${TIP + DEPTH + 14} 5Q${TIP - DEPTH + 14 + bend} 50 ${TIP + DEPTH + 14} 95`;
+const arc = (bend: number) => `M${TIP - DEPTH} 5Q${TIP + DEPTH + bend * 2} 50 ${TIP - DEPTH} 95`;
 
 /**
  * Requests of a plugin fly towards the computer. Only what the visitor allows
- * gets past the arcs, which are the mark of xrpc once more.
+ * gets past the arc.
  */
 export default function Sandbox() {
   const stage = useRef<HTMLDivElement>(null);
   const wall = useRef<SVGPathElement>(null);
-  const behind = useRef<SVGPathElement>(null);
   const dot = useRef<HTMLElement>(null);
   const [allowed, setAllowed] = useState<Record<Grant, boolean>>({ media: true, network: true });
   const current = useRef(allowed);
@@ -59,8 +56,7 @@ export default function Sandbox() {
       speed += -bend * 0.16;
       speed *= 0.84;
       bend += speed;
-      path.setAttribute("d", left(bend));
-      behind.current?.setAttribute("d", right(bend));
+      path.setAttribute("d", arc(bend));
       frame = Math.abs(bend) + Math.abs(speed) > 0.05 ? requestAnimationFrame(settle) : 0;
     };
     const push = (force: number, color: string) => {
@@ -140,8 +136,7 @@ export default function Sandbox() {
     <div className="sandbox">
       <div ref={stage} className="sandbox-stage" aria-hidden="true">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path ref={wall} d={left(0)} vectorEffect="non-scaling-stroke" />
-          <path ref={behind} d={right(0)} vectorEffect="non-scaling-stroke" />
+          <path ref={wall} d={arc(0)} vectorEffect="non-scaling-stroke" />
         </svg>
         <i ref={dot} style={{ left: `${TIP + 7}%` }} />
         <b>Plugin</b>

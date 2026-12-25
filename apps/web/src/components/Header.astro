@@ -27,7 +27,7 @@ const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
   </nav>
   <button class="toggle" type="button" aria-expanded="false" aria-controls="menu" data-toggle>
     <span class="sr-only">Menu</span>
-    <Mark />
+    <i></i><i></i>
   </button>
 </header>
 
@@ -120,12 +120,8 @@ const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
       font-stretch: 150%;
     }
 
-    .home:hover :global(.mark-left) {
-      transform: translateX(-5px);
-    }
-
-    .home:hover :global(.mark-right) {
-      transform: translateX(5px);
+    .home:hover :global(circle) {
+      transform: scale(1.25);
     }
   }
 
@@ -165,28 +161,26 @@ const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
     place-items: center;
   }
 
-  /* The mark lying on its side makes a menu icon, and standing up a cross. */
-  .toggle :global(svg) {
-    width: 30px;
-    height: 30px;
-    rotate: 90deg;
-    transition: rotate var(--x-slow) var(--x-ease-out);
+  /* Two bars as heavy as the mark, which cross to close the menu. */
+  .toggle i {
+    grid-area: 1 / 1;
+    width: 28px;
+    height: 6px;
+    background: currentColor;
+    transform: translateY(-6px);
+    transition: transform var(--x-slow) var(--x-ease-out);
   }
 
-  .toggle :global(circle) {
-    transform: scale(0);
+  .toggle i + i {
+    transform: translateY(6px);
   }
 
-  .toggle[aria-expanded="true"] :global(svg) {
-    rotate: 0deg;
+  .toggle[aria-expanded="true"] i {
+    transform: rotate(53deg);
   }
 
-  .toggle[aria-expanded="true"] :global(.mark-left) {
-    transform: translateX(7px);
-  }
-
-  .toggle[aria-expanded="true"] :global(.mark-right) {
-    transform: translateX(-7px);
+  .toggle[aria-expanded="true"] i + i {
+    transform: rotate(-53deg);
   }
 
   .menu {

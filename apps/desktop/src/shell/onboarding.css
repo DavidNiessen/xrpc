@@ -13,43 +13,40 @@ html[data-rounded] .onboarding {
   border-radius: 0 0 12px 12px;
 }
 
-/* The mark as large as the window. Its waves move apart with every step. */
-.onboarding-waves {
+/* The mark as large as the window. Its dot grows with every step and pushes the x away. */
+.onboarding-mark {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
 
-.onboarding-waves .mark {
+.onboarding-mark .mark {
   position: absolute;
-  top: 50%;
-  right: -18vmin;
-  width: 118vmin;
-  height: 118vmin;
+  top: 60%;
+  right: -4vmin;
+  width: 88vmin;
+  height: 88vmin;
   overflow: visible;
-  translate: 0 -50%;
+  /* The dot, not the box, is what stands at this height: clear of the buttons below. */
+  translate: 0 -73.4%;
 }
 
-.onboarding-waves .mark path {
-  fill: none;
-  stroke: var(--x-surface);
-  stroke-width: 8;
-  stroke-linecap: round;
+.onboarding-mark .mark path {
+  fill: var(--x-surface);
+  translate: calc(var(--step) * -1.2px) calc(var(--step) * -1.2px);
   transition: translate 900ms var(--x-ease-out);
 }
 
-.onboarding-waves .mark path:nth-child(1) {
-  translate: calc(var(--step) * -5px) 0;
-}
-
-.onboarding-waves .mark path:nth-child(2) {
-  translate: calc(var(--step) * 5px) 0;
-}
-
-.onboarding-waves .mark circle {
-  transform-origin: 32px 32px;
-  scale: calc(1 + var(--step) * 0.32);
+.onboarding-mark .mark circle {
+  scale: calc(1 + var(--step) * 0.16);
   transition: scale 900ms var(--x-ease-spring);
+}
+
+/* With little room it stands behind the text and the switches, which have to stay readable. */
+@media (width < 960px) {
+  .onboarding-mark .mark circle {
+    stroke: var(--x-surface);
+  }
 }
 
 .onboarding-step {

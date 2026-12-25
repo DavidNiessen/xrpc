@@ -168,7 +168,7 @@ export function Onboarding() {
       exit={{ opacity: 0, scale: 1.04 }}
     >
       <div
-        className="onboarding-waves"
+        className="onboarding-mark"
         style={{ "--step": step } as CSSProperties}
         aria-hidden="true"
       >

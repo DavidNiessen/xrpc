@@ -22,12 +22,12 @@ import {
 } from "react";
 import type { Tone } from "~/lib/sources";
 
-/** The two waves of the mark, breathing. */
+/** The mark, with a dot that breathes. */
 export function Spinner() {
   return (
-    <svg className="spinner" viewBox="0 0 24 24" role="img" aria-label="Loading">
-      <path d="M4 4c5 4.5 5 11.5 0 16M20 4c-5 4.5-5 11.5 0 16" />
-      <circle cx="12" cy="12" r="2" />
+    <svg className="spinner" viewBox="0 0 64 64" role="img" aria-label="Loading">
+      <path d="M4 7H24.5L32 17 39.5 7H60L44 28.333 47.648 33.197A14 14 0 0 0 36.086 45.448L32 40 23.75 51H3L20 28.333Z" />
+      <circle cx="50" cy="47" r="10" />
     </svg>
   );
 }

@@ -1,10 +1,9 @@
-/** Two waves around a dot: the sign of xrpc. The waves widen when something is on air. */
+/** An x with a status in its corner, like the one on a Discord avatar. Paused, the dot is a ring. */
 export function Mark({ live = true }: { live?: boolean }) {
   return (
     <svg className="mark" viewBox="0 0 64 64" aria-hidden="true" data-live={live ? "" : undefined}>
-      <path d="M10 10c14 12 14 32 0 44" />
-      <path d="M54 10c-14 12-14 32 0 44" />
-      <circle cx="32" cy="32" r="5.5" />
+      <path d="M4 7H24.5L32 17 39.5 7H60L44 28.333 47.648 33.197A14 14 0 0 0 36.086 45.448L32 40 23.75 51H3L20 28.333Z" />
+      <circle cx="50" cy="47" r="10" />
     </svg>
   );
 }

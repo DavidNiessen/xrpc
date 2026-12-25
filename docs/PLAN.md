@@ -314,8 +314,10 @@ the API is extended for everyone.
 
 ## 6. Design language
 
-- **Idea**: presence as a signal. The mark is two arcs back to back, `)(`, with a
-  live dot between them. They read as an x and as a broadcast.
+- **Idea**: presence as a signal. The mark is a heavy x with a dot cut into its
+  lower right corner, where Discord puts the status on an avatar. On air the dot
+  is filled, paused it is a ring. It is always flat, without a glow. The source is
+  `assets/brand/mark.svg`; `pnpm icons` draws every icon from the brand files.
 - **Colour**: ink `#0c0b0a`, bone `#f3efe8`, pulse `#ff4f2b`, live `#5fe3a1`.
   Discord's blurple is only used inside the profile preview.
 - **Type**: Anybody (variable width and weight) for display, where width itself
