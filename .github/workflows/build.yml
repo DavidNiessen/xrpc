@@ -41,9 +41,11 @@ jobs:
             }
           # Cannot be started where it is built.
           - { name: Windows ARM, os: windows-latest, target: aarch64-pc-windows-msvc }
+          # Builds for both processors. GitHub often has no machine with Apple silicon left,
+          # and then a release waits for hours.
           - {
               name: macOS,
-              os: macos-latest,
+              os: macos-26-intel,
               target: universal-apple-darwin,
               program: bundle/macos/xrpc.app/Contents/MacOS/xrpc,
             }
@@ -128,3 +130,22 @@ jobs:
           path: out
           if-no-files-found: error
           retention-days: ${{ inputs.ref && 30 || 5 }}
+
+  # Only here, so that a release does not wait for one of the few machines.
+  apple-silicon:
+    name: macOS on Apple silicon
+    needs: build
+    if: ${{ !inputs.ref }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installers-universal-apple-darwin
+          path: out
+      - name: Start it
+        run: |
+          tar -xzf out/*.app.tar.gz -C out
+          pnpm tsx scripts/finished-app/check.ts out/xrpc.app/Contents/MacOS/xrpc
