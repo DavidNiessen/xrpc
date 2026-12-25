@@ -1,8 +1,8 @@
-import { gsap } from "gsap";
-import { Flip } from "gsap/Flip";
 import { calm } from "./motion";
 
-gsap.registerPlugin(Flip);
+const GLIDE: KeyframeAnimationOptions = { duration: 480, easing: "cubic-bezier(0.65, 0, 0.2, 1)" };
+const FADE: KeyframeAnimationOptions = { duration: 320, easing: "ease-out" };
+const AWAY: Keyframe = { opacity: 0, scale: 0.94 };
 
 const order: Record<string, (a: DOMStringMap, b: DOMStringMap) => number> = {
   name: (a, b) => (a.name ?? "").localeCompare(b.name ?? ""),
@@ -44,24 +44,82 @@ export function startMarketplace() {
     count.textContent = `${shown} ${shown === 1 ? "plugin" : "plugins"}`;
   };
 
+  let running: Animation[] = [];
+  let leaving: HTMLElement[] = [];
+  const settle = () => {
+    for (const animation of running) animation.cancel();
+    for (const copy of leaving) copy.remove();
+    running = [];
+    leaving = [];
+  };
+
+  /**
+   * Tiles that stay glide to their new place, the others come and go where they
+   * are. The tiles never leave the layout, and their styles are not touched, so
+   * the next choice can interrupt this at any moment.
+   */
+  const move = () => {
+    const place = (tile: HTMLElement) => {
+      const { left, top, width, height } = tile.getBoundingClientRect();
+      const origin = grid.getBoundingClientRect();
+      return { left: left - origin.left, top: top - origin.top, width, height };
+    };
+    const all = [...tiles, submit];
+    // From outside of the screen, a tile would only rush through the picture.
+    const before = new Map(
+      all
+        .filter((tile) => {
+          const { top, bottom } = tile.getBoundingClientRect();
+          return !tile.hidden && bottom > 0 && top < innerHeight;
+        })
+        .map((tile) => [tile, place(tile)]),
+    );
+    const height = grid.offsetHeight;
+    settle();
+    apply();
+
+    // What follows the tiles moves along instead of jumping.
+    running.push(
+      grid.animate([{ height: `${height}px` }, { height: `${grid.offsetHeight}px` }], GLIDE),
+    );
+    for (const tile of all) {
+      const old = before.get(tile);
+      if (tile.hidden) {
+        if (old) leaving.push(leave(tile, old));
+      } else if (old) {
+        const { left, top } = place(tile);
+        const translate = `${old.left - left}px ${old.top - top}px`;
+        running.push(tile.animate([{ translate }, { translate: "0px 0px" }], GLIDE));
+      } else {
+        running.push(tile.animate([AWAY, {}], FADE));
+      }
+    }
+  };
+
+  /** A copy that fades out while the tile itself is already gone. */
+  const leave = (
+    tile: HTMLElement,
+    at: { left: number; top: number; width: number; height: number },
+  ) => {
+    const copy = tile.cloneNode(true) as HTMLElement;
+    delete copy.dataset.id;
+    copy.hidden = false;
+    copy.inert = true;
+    copy.style.position = "absolute";
+    for (const side of ["left", "top", "width", "height"] as const) {
+      copy.style[side] = `${at[side]}px`;
+    }
+    // Before the others, so that they glide over it.
+    grid.prepend(copy);
+    const animation = copy.animate([{}, AWAY], { ...FADE, fill: "forwards" });
+    animation.onfinish = () => copy.remove();
+    running.push(animation);
+    return copy;
+  };
+
   const update = () => {
     if (calm()) apply();
-    else {
-      const state = Flip.getState([...tiles, submit]);
-      apply();
-      Flip.from(state, {
-        duration: 0.55,
-        ease: "power3.inOut",
-        absolute: true,
-        onEnter: (elements) =>
-          gsap.fromTo(
-            elements,
-            { opacity: 0, scale: 0.9 },
-            { opacity: 1, scale: 1, duration: 0.4 },
-          ),
-        onLeave: (elements) => gsap.to(elements, { opacity: 0, scale: 0.9, duration: 0.25 }),
-      });
-    }
+    else move();
     const query = new URLSearchParams();
     for (const name of ["q", "category", "sort"] as const) {
       const { value } = fields[name];

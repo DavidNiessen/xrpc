@@ -65,3 +65,54 @@ test("a plugin page offers the file, the link and an editor", async ({ page, req
   await field.fill("Now: {title|upper}");
   await expect(page.getByText("Now: NIGHTS").first()).toBeVisible();
 });
+
+test("the page keeps its shape while the category changes", async ({ page }) => {
+  await page.goto("/marketplace/");
+  for (const category of ["system", "music", ""]) {
+    const seen = await page.evaluate(async (value) => {
+      const grid = document.querySelector("[data-grid]") as HTMLElement;
+      const text = document.querySelector(".other") as HTMLElement;
+      const input = document.querySelector<HTMLInputElement>(`[name="category"][value="${value}"]`);
+      const start = grid.offsetHeight;
+      input?.click();
+      const heights: number[] = [];
+      let covered = false;
+      for (const end = performance.now() + 800; performance.now() < end; ) {
+        await new Promise(requestAnimationFrame);
+        heights.push(grid.offsetHeight);
+        const { bottom } = grid.getBoundingClientRect();
+        covered ||= text.getBoundingClientRect().top < bottom - 1;
+      }
+      return { start, end: grid.offsetHeight, least: Math.min(...heights), covered };
+    }, category);
+    expect(seen.end).not.toBe(seen.start);
+    expect(seen.least).toBeGreaterThanOrEqual(Math.min(seen.start, seen.end) - 1);
+    expect(seen.covered).toBe(false);
+  }
+});
+
+test("no tile gets lost when the category changes quickly", async ({ page }) => {
+  await page.goto("/marketplace/");
+  const total = await page.locator("[data-id]").count();
+  const inputs = page.locator('input[name="category"]');
+  const choices = await inputs.evaluateAll((all) =>
+    all.map((input) => input.getAttribute("value")),
+  );
+  for (const [at, value] of [...choices, ...choices.toReversed(), "music", ""].entries()) {
+    await page.evaluate((value) => {
+      document.querySelector<HTMLInputElement>(`[name="category"][value="${value}"]`)?.click();
+    }, value);
+    await page.waitForTimeout((at * 97) % 400);
+  }
+  const tiles = page.locator("[data-grid] > li");
+  await expect(tiles).toHaveCount(total + 1);
+  await page.waitForTimeout(600);
+  const styles = await tiles.evaluateAll((all) =>
+    all.map((tile) => {
+      const { display, opacity, position, scale, translate } = getComputedStyle(tile);
+      return [display, opacity, position, scale, translate].join(" ");
+    }),
+  );
+  expect(new Set(styles)).toEqual(new Set(["grid 1 relative none none"]));
+  await expect(page.getByRole("link", { name: "rekordbox" })).toBeVisible();
+});
