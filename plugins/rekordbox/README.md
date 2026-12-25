@@ -18,6 +18,12 @@ your headphones, with its fader down, stays private.
 Do you mix on a separate mixer? Then the faders in rekordbox do not move. Set **Which deck counts**
 to **The one started last**.
 
+## Tracks without a cover
+
+Your own edits and unreleased tracks have no cover, because no public search knows them. The icon of
+rekordbox stands in for it, straight from Apple's App Store. For a picture of your own, open **Looks** and
+replace the address behind `default:` in **Large image**.
+
 ## Next to your name
 
 The small line in the member list says **Listening to rekordbox**. Under **Next to your name** you can
@@ -60,4 +66,3 @@ computer. Put unreleased tracks on the list **Never show these**.
 - The macOS version of rekordbox has not been tested yet.
 - There is no rekordbox for Linux.
 - The layout **Browse** has no decks, so there is nothing to show.
-- Your own edits and unreleased tracks have no cover, because no public search knows them.

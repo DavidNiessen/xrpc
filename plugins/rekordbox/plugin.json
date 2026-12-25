@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "dev.xrpc.rekordbox",
   "name": "rekordbox",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shows the track you are mixing in rekordbox, with cover, tempo, key and deck.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
@@ -212,7 +212,7 @@
     "detailsUrl": "{url}",
     "state": "{artist}",
     "stateUrl": "{artistUrl}",
-    "largeImage": "{artwork}",
+    "largeImage": "{artwork|default:https\\://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/03/2a/1d/032a1d5f-c318-d31d-7cd0-07d347d8b1fa/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/512x512bb.jpg}",
     "largeText": "[[{bpm|round} BPM · ]][[{key} · ]]Deck {deck}",
     "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
   }
