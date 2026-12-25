@@ -17,7 +17,10 @@ const grey = "#8d867b";
 
 const mark = await readFile(join(root, "assets/brand/mark.svg"), "utf8");
 const letter = mark.match(/ d="([^"]+)"/)?.[1];
-const dot = mark.match(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/)?.slice(1).map(Number);
+const dot = mark
+  .match(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/)
+  ?.slice(1)
+  .map(Number);
 if (!letter || dot?.length !== 3) throw new Error("mark.svg is not one path and one circle");
 const [x, y, radius] = dot as [number, number, number];
 

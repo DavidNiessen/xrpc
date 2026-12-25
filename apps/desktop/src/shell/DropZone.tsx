@@ -16,7 +16,7 @@ export function DropZone() {
           exit={{ opacity: 0 }}
         >
           <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }}>
-            <Mark />
+            <Mark live={drag === "welcome"} />
             <p className="display">{drag === "welcome" ? "Let go" : "Not this one"}</p>
             <p className="muted">
               {drag === "welcome"

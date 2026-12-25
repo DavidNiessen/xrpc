@@ -92,7 +92,10 @@ test("the order can be changed with the keyboard", async ({ page }) => {
 
 test("pausing empties the profile", async ({ page }) => {
   await page.goto("?#/now");
+  const mark = page.locator(".title-brand .mark");
+  await expect(mark).toHaveAttribute("data-live");
   await page.getByRole("main").getByRole("button", { name: "Pause" }).click();
+  await expect(mark).not.toHaveAttribute("data-live");
   await expect(page.locator(".xp-card, .now-stage").first()).toContainText(
     "Nothing is shown right now",
   );
