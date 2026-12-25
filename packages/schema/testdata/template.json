@@ -36,6 +36,7 @@
   { "template": "{a|replace:\\::/}", "vars": { "a": "a:b" }, "out": "a/b" },
   { "template": "{a|replace:b:$&}", "vars": { "a": "abc" }, "out": "a$&c" },
   { "template": "{a|default:\\}\\|}", "out": "}|" },
+  { "template": "{a|default:https\\://a.example/b.png}", "out": "https://a.example/b.png" },
   { "template": "{a|round:1}", "vars": { "a": 3.14159 }, "out": "3.1" },
   { "template": "{a|round}", "vars": { "a": 2.5 }, "out": "3" },
   { "template": "{a|round}", "vars": { "a": -2.5 }, "out": "-3" },
