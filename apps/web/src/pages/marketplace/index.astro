@@ -216,8 +216,11 @@ const used = categories
   }
 
   .grid {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    /* Else the rows would stretch while the height still glides to its end. */
+    align-content: start;
     overflow: clip;
   }
 
