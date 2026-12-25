@@ -671,6 +671,31 @@ async fn pictures_need_a_permission_or_the_user() {
 }
 
 #[tokio::test]
+async fn new_plugins_appear_without_a_restart() {
+    let test = Fixture::new();
+    let version = async || {
+        let markets = test.app.marketplaces(false).await;
+        let content = markets[0].content.as_ref().unwrap();
+        content.plugins[0].manifest.version.to_string()
+    };
+    test.publish("1.0.0", &[]);
+    assert_eq!(version().await, "1.0.0");
+    test.publish("1.1.0", &[]);
+    assert_eq!(version().await, "1.0.0", "asks again too soon");
+
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(11 * 60)).await;
+    assert_eq!(version().await, "1.1.0");
+
+    let Web::Fake(pages) = &test.app.inner.web else {
+        unreachable!()
+    };
+    lock(pages).clear();
+    tokio::time::advance(Duration::from_secs(11 * 60)).await;
+    assert_eq!(version().await, "1.1.0", "lost without a connection");
+}
+
+#[tokio::test]
 async fn marketplaces_are_added_only_when_they_work() {
     let test = Fixture::new();
     assert!(test.app.add_marketplace("someone/plugins").await.is_err());

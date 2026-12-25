@@ -1,10 +1,11 @@
 //! Getting plugins: always in two steps, so that the user decides about exactly
 //! the package that is then installed.
 
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tokio::time::Instant;
 use ts_rs::TS;
 use url::Url;
 use xrpc_plugins::{
@@ -21,6 +22,15 @@ use crate::{
     plugins::{Installed, data_file, data_url, forget_secrets, move_secrets},
     view::{MarketplaceView, UpdateView},
 };
+
+/// xrpc runs for weeks. New plugins should not wait for its next start.
+const MARKETPLACE_AGE: Duration = Duration::from_secs(10 * 60);
+
+#[derive(Clone)]
+pub struct KnownMarketplace {
+    pub view: MarketplaceView,
+    read_at: Instant,
+}
 
 /// The web, or what a test puts in its place.
 pub enum Web {
@@ -116,8 +126,17 @@ fn spec(source: &str) -> Result<SourceSpec, AppError> {
 }
 
 impl App {
-    /// All marketplaces, from memory unless `refresh` is set.
+    /// All marketplaces. Read again if they are old or `refresh` is set.
     pub async fn marketplaces(&self, refresh: bool) -> Vec<MarketplaceView> {
+        let age = if refresh {
+            Duration::ZERO
+        } else {
+            MARKETPLACE_AGE
+        };
+        self.read_marketplaces(age).await
+    }
+
+    async fn read_marketplaces(&self, max_age: Duration) -> Vec<MarketplaceView> {
         let (sources, show_official) = {
             let state = lock(&self.inner.state);
             (
@@ -126,20 +145,32 @@ impl App {
             )
         };
         let mut markets = self.inner.markets.lock().await;
-        let known = if refresh { None } else { markets.take() }.unwrap_or_default();
-        let mut views = Vec::new();
+        let mut read = Vec::new();
         for source in std::iter::once(String::new()).chain(sources) {
-            let kept = known
+            let known = markets
                 .iter()
-                .find(|view| view.source == source && view.error.is_none());
-            views.push(match kept {
-                Some(view) => view.clone(),
-                None => self.load_marketplace(&source).await,
+                .find(|known| known.view.source == source && known.view.error.is_none());
+            if let Some(known) = known
+                && known.read_at.elapsed() < max_age
+            {
+                read.push(known.clone());
+                continue;
+            }
+            let view = self.load_marketplace(&source).await;
+            // Without a connection, the list from before is better than none.
+            read.push(match known {
+                Some(known) if view.error.is_some() => known.clone(),
+                _ => KnownMarketplace {
+                    view,
+                    read_at: Instant::now(),
+                },
             });
         }
-        *markets = Some(views.clone());
-        views.retain(|view| show_official || !view.official);
+        *markets = read;
+        let views = markets.iter().map(|known| known.view.clone());
         views
+            .filter(|view| show_official || !view.official)
+            .collect()
     }
 
     async fn load_marketplace(&self, source: &str) -> MarketplaceView {
@@ -172,15 +203,18 @@ impl App {
             return Err(AppError::Invalid(error));
         }
         self.add_marketplace_source(&spec)?;
-        if let Some(markets) = &mut *self.inner.markets.lock().await {
-            markets.retain(|market| market.source != view.source);
-            markets.push(view.clone());
-        }
+        let mut markets = self.inner.markets.lock().await;
+        markets.retain(|known| known.view.source != view.source);
+        markets.push(KnownMarketplace {
+            view: view.clone(),
+            read_at: Instant::now(),
+        });
         Ok(view)
     }
 
     async fn marketplace(&self, source: &str) -> Result<Marketplace, AppError> {
-        let views = self.marketplaces(false).await;
+        // What the user has just seen, however old it is.
+        let views = self.read_marketplaces(Duration::MAX).await;
         let known = views.into_iter().find(|view| view.source == source);
         let view = match known {
             Some(view) if view.error.is_none() => view,

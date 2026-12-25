@@ -28,11 +28,11 @@ use xrpc_plugins::{
 use crate::{
     DEFAULT_CLIENT_ID,
     config::{Config, PluginSource, Presence, Settings, VERSION, presence_source},
-    install::{Pending, Web},
+    install::{KnownMarketplace, Pending, Web},
     plugins::{self, Activity, Installed, full_settings, plugin_folder, store_settings},
     secrets::SecretStore,
     share::{Backup, ImportedPresence, SharedPresence},
-    view::{LiveView, LogEntry, MarketplaceView, Snapshot, SourceState},
+    view::{LiveView, LogEntry, Snapshot, SourceState},
 };
 
 const PLUGIN_CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
@@ -102,7 +102,7 @@ pub(crate) struct Inner {
     pub wake: Notify,
     pub events: broadcast::Sender<AppEvent>,
     pub pending: Mutex<HashMap<String, Pending>>,
-    pub markets: tokio::sync::Mutex<Option<Vec<MarketplaceView>>>,
+    pub markets: tokio::sync::Mutex<Vec<KnownMarketplace>>,
     changed_folders: mpsc::UnboundedSender<String>,
 }
 
@@ -167,7 +167,7 @@ impl App {
             wake: Notify::new(),
             events: broadcast::channel(256).0,
             pending: Mutex::default(),
-            markets: tokio::sync::Mutex::new(None),
+            markets: tokio::sync::Mutex::default(),
             changed_folders,
             options,
         });
@@ -622,9 +622,8 @@ impl App {
                 .retain(|existing| existing != source);
             Ok(())
         })?;
-        if let Some(markets) = &mut *self.inner.markets.lock().await {
-            markets.retain(|market| market.official || market.source != source);
-        }
+        let mut markets = self.inner.markets.lock().await;
+        markets.retain(|known| known.view.official || known.view.source != source);
         Ok(())
     }
 
