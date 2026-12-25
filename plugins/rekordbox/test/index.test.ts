@@ -337,9 +337,21 @@ describe("rekordbox", () => {
     expect(JSON.stringify(variables)).not.toMatch(/glass|quiet/i);
   });
 
+  it.each([true, false])(
+    "shows the icon of rekordbox without a cover, lookup: %s",
+    async (lookup) => {
+      const { host, pass } = await open({ settings: { lookup } });
+      desk.players[0].playing = true;
+      expect((await pass(6))?.artwork ?? null).toBeNull();
+      expect((await host.render())?.largeImage).toMatch(
+        /^https:\/\/is1-ssl\.mzstatic\.com\/image\/.+\/AppIcon-.+\/512x512bb\.jpg$/,
+      );
+    },
+  );
+
   it("looks up covers without the names of DJ versions", async () => {
     const terms: unknown[] = [];
-    const { pass } = await open({
+    const { host, pass } = await open({
       http: ({ query }) => {
         terms.push(query?.term);
         const artworkUrl100 = "https://is1.mzstatic.com/100x100bb.jpg";
@@ -352,6 +364,7 @@ describe("rekordbox", () => {
       title: "Paper Lanterns",
       artwork: "https://is1.mzstatic.com/512x512bb.jpg",
     });
+    expect((await host.render())?.largeImage).toBe("https://is1.mzstatic.com/512x512bb.jpg");
     expect(terms).toEqual(["Nora Vale Paper Lanterns"]);
   });
 
