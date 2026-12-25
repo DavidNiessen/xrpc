@@ -277,8 +277,12 @@ export function Marketplace() {
   const [managing, setManaging] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // Old lists are read again. The window can stay open here for days.
   useEffect(() => {
-    void loadMarketplaces();
+    const load = () => void loadMarketplaces();
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
   }, []);
 
   const items = useMemo(
