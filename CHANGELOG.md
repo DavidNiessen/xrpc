@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/DavidNiessen/xrpc/compare/v1.1.0...v1.2.0) (2026-12-25)
+
+
+### New
+
+* give xrpc a new logo ([#16](https://github.com/DavidNiessen/xrpc/issues/16)) ([e5639b1](https://github.com/DavidNiessen/xrpc/commit/e5639b1b151a90f2650c22f8f481ac5b224b9c7d))
+* **plugins:** show the icon of rekordbox for tracks without a cover ([#14](https://github.com/DavidNiessen/xrpc/issues/14)) ([bafc6a7](https://github.com/DavidNiessen/xrpc/commit/bafc6a74df4e5293191374c4e468308210473249))
+
+
+### Fixed
+
+* **app:** show new plugins without a restart ([#17](https://github.com/DavidNiessen/xrpc/issues/17)) ([798dbe9](https://github.com/DavidNiessen/xrpc/commit/798dbe9f47037e529f7cf9f9865b3f9e7f1c3c72))
+* **web:** keep the marketplace in shape while the category changes ([#15](https://github.com/DavidNiessen/xrpc/issues/15)) ([d6a2017](https://github.com/DavidNiessen/xrpc/commit/d6a2017c5b55db0109ad32c51493bf620177f740))
+
 ## [1.1.0](https://github.com/DavidNiessen/xrpc/compare/v1.0.0...v1.1.0) (2026-12-24)
 
 
