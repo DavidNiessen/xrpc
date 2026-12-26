@@ -258,7 +258,8 @@ function Detail({ plugin, tab }: { plugin: PluginView; tab: string | undefined }
     state.live.sources.find(({ id }) => id === pluginSource(plugin.id)),
   );
   const [removing, setRemoving] = useState(false);
-  const { text, tone } = describeState(view?.state);
+  const discord = useStore((state) => state.live.discord);
+  const { text, tone } = describeState(view?.state, discord);
   const { manifest } = plugin;
   const link = manifest?.repository ?? manifest?.homepage;
   const remove = async () => {
@@ -478,7 +479,7 @@ export function Plugins() {
           <ul className="split-list">
             {plugins.map(({ id, name, icon, enabled, manifest, update }) => {
               const state = live.sources.find((source) => source.id === pluginSource(id))?.state;
-              const { text, tone } = describeState(state);
+              const { text, tone } = describeState(state, live.discord);
               return (
                 <motion.li
                   key={id}

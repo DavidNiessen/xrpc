@@ -36,7 +36,7 @@ function Detail({ presence }: { presence: Presence }) {
       ),
   );
   const view = live.sources.find(({ id }) => id === presenceSource(presence.id));
-  const { text, tone } = describeState(view?.state);
+  const { text, tone } = describeState(view?.state, live.discord);
   return (
     <>
       <Button kind="ghost" className="button split-back" onClick={() => go("presences")}>

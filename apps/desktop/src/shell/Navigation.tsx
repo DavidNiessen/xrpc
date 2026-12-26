@@ -16,7 +16,7 @@ const items: { page: Page; name: string; icon: typeof Radio }[] = [
 
 /** What is on the profile right now, visible from every page. */
 function OnAir() {
-  const shown = useStore((state) => state.live.shown);
+  const shown = useStore(({ live }) => (live.discord.status === "connected" ? live.shown : null));
   const snapshot = useStore((state) => state.snapshot);
   const { page } = useRoute();
   const source = shown && listSources(snapshot).find(({ id }) => id === shown.source);

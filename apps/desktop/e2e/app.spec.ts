@@ -38,6 +38,20 @@ test("a refused application leads to its cause", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Open settings" })).toBeVisible();
 });
 
+test("nothing is called on your profile without Discord", async ({ page }) => {
+  await page.goto("?");
+  await expect(page.getByText("On your profile", { exact: true })).toBeVisible();
+  await page.goto("?#/plugins");
+  await expect(page.locator(".on-air")).toBeVisible();
+
+  await page.goto("?offline");
+  await expect(page.getByText("Waits for Discord")).toBeVisible();
+  await expect(page.getByText("On your profile", { exact: true })).toHaveCount(0);
+  await page.goto("?offline#/plugins");
+  await expect(page.getByText("Waits for Discord").first()).toBeVisible();
+  await expect(page.locator(".on-air")).toHaveCount(0);
+});
+
 test("a presence can be written, seen, and deleted with a way back", async ({ page }) => {
   await page.goto("?#/presences");
   await page.getByRole("button", { name: "New", exact: true }).click();
