@@ -27,6 +27,17 @@ test("the introduction mentions Discord only when it is missing", async ({ page 
   await expect(page.getByRole("dialog")).not.toContainText("Discord is");
 });
 
+test("a refused application leads to its cause", async ({ page }) => {
+  await page.goto("?refused");
+  await expect(page.getByRole("heading", { name: "This version is too old" })).toBeVisible();
+  await page.getByRole("button", { name: "Look for a new version" }).click();
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+
+  await page.goto("?refused&application=123456789012345678");
+  await expect(page.getByRole("heading", { name: "Unknown application" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open settings" })).toBeVisible();
+});
+
 test("a presence can be written, seen, and deleted with a way back", async ({ page }) => {
   await page.goto("?#/presences");
   await page.getByRole("button", { name: "New", exact: true }).click();

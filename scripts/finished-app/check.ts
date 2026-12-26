@@ -14,7 +14,7 @@ import { drive, testPlugin } from "./drive";
 import { type RunningApp, startPlain, startWebKit, startWebView2 } from "./remote";
 import { until } from "./until";
 
-const APPLICATION = "1585309214061109382";
+const APPLICATION = "1586376760797298720";
 const IDENTIFIER = "dev.niessen.xrpc";
 const { platform, env, argv } = process;
 if (!argv[2]) throw new Error("Which program?");
