@@ -10,6 +10,7 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
 };
 use xrpc_app::App;
+use xrpc_core::discord::DiscordState;
 
 use crate::window;
 
@@ -36,6 +37,10 @@ fn describe(app: &App) -> (String, bool) {
     let live = app.live();
     let text = if snapshot.paused {
         "Paused".to_owned()
+    } else if live.discord == DiscordState::InvalidId {
+        "Discord refuses the application".to_owned()
+    } else if !matches!(live.discord, DiscordState::Connected { .. }) {
+        "Looking for Discord".to_owned()
     } else if live.hidden {
         "Hidden for now".to_owned()
     } else if let Some(shown) = &live.shown {

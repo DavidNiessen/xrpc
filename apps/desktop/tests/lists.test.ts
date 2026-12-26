@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DiscordState } from "~/bindings/DiscordState";
 import type { Snapshot } from "~/bindings/Snapshot";
 import { splitPermissions } from "~/lib/permissions";
 import { describeState, listSources } from "~/lib/sources";
@@ -52,6 +53,20 @@ describe("listSources", () => {
   });
 });
 
-it("describes a source without a state as off", () => {
-  expect(describeState(undefined)).toEqual({ text: "Off", tone: "quiet" });
+describe("describeState", () => {
+  const user = { id: "7", username: "ada", displayName: "Ada", avatarUrl: null };
+
+  it("describes a source without a state as off", () => {
+    expect(describeState(undefined, { status: "searching" })).toEqual({
+      text: "Off",
+      tone: "quiet",
+    });
+  });
+
+  it("calls a source on your profile only while Discord is connected", () => {
+    const text = (discord: DiscordState) => describeState({ state: "shown" }, discord).text;
+    expect(text({ status: "connected", user, problem: null })).toBe("On your profile");
+    expect(text({ status: "searching" })).toBe("Waits for Discord");
+    expect(text({ status: "invalidId" })).toBe("Waits for Discord");
+  });
 });

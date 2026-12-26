@@ -1,5 +1,6 @@
 /** Sources are the presences of the user and the plugins, in one list. */
 
+import type { DiscordState } from "~/bindings/DiscordState";
 import type { Snapshot } from "~/bindings/Snapshot";
 import type { SourceState } from "~/bindings/SourceState";
 
@@ -33,10 +34,15 @@ export function listSources({ order, presences, plugins }: Snapshot): Source[] {
 export type Tone = "live" | "ready" | "quiet" | "warn" | "danger";
 
 /** What a state means, in a few words. */
-export function describeState(state: SourceState | undefined): { text: string; tone: Tone } {
+export function describeState(
+  state: SourceState | undefined,
+  discord: DiscordState,
+): { text: string; tone: Tone } {
   switch (state?.state) {
     case "shown":
-      return { text: "On your profile", tone: "live" };
+      return discord.status === "connected"
+        ? { text: "On your profile", tone: "live" }
+        : { text: "Waits for Discord", tone: "quiet" };
     case "ready":
       return { text: "Ready", tone: "ready" };
     case "waiting":

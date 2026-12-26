@@ -413,6 +413,17 @@ mod tests {
         assert_eq!(next_details(&mut stream).await, "one");
     }
 
+    /// Discord sometimes leaves a handshake without an answer, seen after a refused one.
+    #[tokio::test(start_paused = true)]
+    async fn tries_again_after_a_handshake_without_an_answer() {
+        let discord = FakeDiscord::start();
+        discord.client.set_client_id("42");
+        discord.client.set_presence(Some(presence("one")));
+        let (_silent, _) = discord.listener.accept().await.unwrap();
+        let mut stream = discord.accept("42").await;
+        assert_eq!(next_details(&mut stream).await, "one");
+    }
+
     #[tokio::test]
     async fn switches_the_application() {
         let discord = FakeDiscord::start();

@@ -71,7 +71,8 @@ function Entry({
   move: (step: number) => void;
 }) {
   const controls = useDragControls();
-  const { text, tone } = describeState(view?.state);
+  const discord = useStore((state) => state.live.discord);
+  const { text, tone } = describeState(view?.state, discord);
   const line = view?.presence?.details ?? view?.presence?.state;
   const active = view?.state.state === "shown";
   return (
