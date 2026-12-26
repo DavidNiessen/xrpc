@@ -24,11 +24,21 @@ import {
 import { PageHead } from "~/ui/PageHead";
 
 /** The one thing to know, in a word or two, and what it means. */
-function describe(live: LiveView, paused: boolean, sources: number): [string, string] {
+function describe(
+  live: LiveView,
+  paused: boolean,
+  sources: number,
+  ownId: boolean,
+): [string, string] {
   if (paused) return ["Paused", "Nobody sees anything until you go on."];
   switch (live.discord.status) {
     case "invalidId":
-      return ["Unknown application", "Discord does not know the application ID in your settings."];
+      return ownId
+        ? ["Unknown application", "Discord does not know the application ID in your settings."]
+        : [
+            "This version is too old",
+            "Discord no longer accepts it. The newest version of xrpc works again.",
+          ];
     case "idle":
     case "searching":
       return [
@@ -210,7 +220,8 @@ export function Now() {
   const sources = listSources(snapshot);
   const { paused } = snapshot;
   const { discord, shown } = live;
-  const [title, text] = describe(live, paused, sources.length);
+  const ownId = snapshot.settings.clientId.trim() !== "";
+  const [title, text] = describe(live, paused, sources.length, ownId);
   const problem = discord.status === "connected" ? discord.problem : null;
   const user =
     discord.status === "connected"
@@ -231,7 +242,7 @@ export function Now() {
           <>
             {discord.status === "invalidId" ? (
               <Button kind="primary" onClick={() => go("settings")}>
-                Open settings
+                {ownId ? "Open settings" : "Look for a new version"}
               </Button>
             ) : null}
             {source ? (

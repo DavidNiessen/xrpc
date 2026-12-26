@@ -188,6 +188,7 @@ export function createDemo(): Backend {
   const os = (query.get("os") ?? "windows") as "windows" | "macos" | "linux";
   const snapshot = start(scene);
   snapshot.theme = JSON.parse(query.get("theme") ?? "null");
+  snapshot.settings.clientId = query.get("application") ?? "";
   const began = Date.now() - 754_000;
   const secrets = new Map<string, Set<string>>();
   const listeners = new Map<string, Set<(payload: never) => void>>();
@@ -262,11 +263,13 @@ export function createDemo(): Backend {
       discord:
         scene === "offline" || query.has("offline")
           ? { status: "searching" }
-          : {
-              status: "connected",
-              user: { id: "7", username: "ada", displayName: "Ada", avatarUrl: null },
-              problem: null,
-            },
+          : query.has("refused")
+            ? { status: "invalidId" }
+            : {
+                status: "connected",
+                user: { id: "7", username: "ada", displayName: "Ada", avatarUrl: null },
+                problem: null,
+              },
       shown: visible?.presence ? { source: visible.id, presence: visible.presence } : null,
       sources,
       hidden: false,
