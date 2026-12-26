@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/DavidNiessen/xrpc/compare/v1.2.1...v1.2.2) (2026-12-26)
+
+
+### Fixed
+
+* call a presence on your profile only while Discord is connected ([#21](https://github.com/DavidNiessen/xrpc/issues/21)) ([e759e2d](https://github.com/DavidNiessen/xrpc/commit/e759e2d47f4b896bd89cc85c1999b5b06c5b7e52))
+
 ## [1.2.1](https://github.com/DavidNiessen/xrpc/compare/v1.2.0...v1.2.1) (2026-12-26)
 
 
