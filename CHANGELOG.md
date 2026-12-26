@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/DavidNiessen/xrpc/compare/v1.2.0...v1.2.1) (2026-12-26)
+
+
+### Fixed
+
+* use the new Discord application of xrpc ([#19](https://github.com/DavidNiessen/xrpc/issues/19)) ([47bd7c9](https://github.com/DavidNiessen/xrpc/commit/47bd7c91fc289f0e01481564467e7f900bd4daee))
+
 ## [1.2.0](https://github.com/DavidNiessen/xrpc/compare/v1.1.0...v1.2.0) (2026-12-25)
 
 
