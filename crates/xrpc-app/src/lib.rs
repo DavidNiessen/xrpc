@@ -25,4 +25,4 @@ pub use view::{
 };
 
 /// Application registered for xrpc in the Discord developer portal. Public by nature.
-pub const DEFAULT_CLIENT_ID: &str = "1585309214061109382";
+pub const DEFAULT_CLIENT_ID: &str = "1586376760797298720";
