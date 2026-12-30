@@ -30,7 +30,7 @@
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^6.0.0",
     "@tauri-apps/api": "^2.13.0",
     "@xrpc/preview": "workspace:*",
     "@xrpc/schema": "workspace:*",
