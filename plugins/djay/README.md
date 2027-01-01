@@ -1,0 +1,57 @@
+# djay Pro
+
+Shows the track you are playing in djay Pro: title, artist, cover, tempo and deck.
+
+## Setup
+
+None. Play a track in djay Pro and it appears on your profile.
+
+It works with the desktop versions of djay Pro for Windows and macOS, on the same computer as xrpc. An
+iPad or a phone keeps its play history to itself.
+
+## Which track is shown
+
+The one you started last. While another track is still on, a new one waits for ten seconds, so that
+your profile changes in the middle of a transition rather than at its start. Under **Wait before
+changing the track** you can make that longer or shorter.
+
+Do you prepare tracks on one deck and play on another? Then choose your deck under **Which deck
+counts**.
+
+## When a track ends
+
+djay Pro writes down when a track starts, but not when you stop it. So a track stays on your profile
+until its length has passed, even if you pause it. Closing djay Pro ends it at once.
+
+## Next to your name
+
+The small line in the member list says **Listening to djay Pro**. Under **Next to your name** you can
+change it to the title of the track, or to **Playing djay Pro**. Discord draws no progress bar for
+**Playing**. There the card counts up from the start of the track, and tempo and deck stand behind the
+artist.
+
+## Ideas for your own lines
+
+| Line                             | Looks like                 |
+| -------------------------------- | -------------------------- |
+| `{artist} · {bpm\|round} BPM`    | Frank Ocean · 124 BPM      |
+| `[[Before that: {lastTitle}]]`   | Before that: Midnight City |
+| `Track {trackNumber} of the set` | Track 12 of the set        |
+
+For a timer that shows how long you have been playing, set its start to `{setStartedAt}` and leave the
+end empty.
+
+The tempo is the one of the track itself. What you change with the tempo slider is not in the history.
+
+## How it works
+
+djay Pro tells other programs nothing about its decks. But it keeps a play history in its library, the
+file `djay/djay Media Library/MediaLibrary.db` in your Music folder. xrpc looks into it every few
+seconds while djay Pro is open, and hands the tracks of the last twelve hours to this plugin. It never
+writes to the library and needs no account.
+
+## Privacy
+
+To find covers and links, the plugin sends title and artist to Apple's public iTunes search, and to
+Deezer's if Apple has no cover. Turn off **Look up covers and links** to keep everything on your
+computer. Put unreleased tracks on the list **Never show these**.

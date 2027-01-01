@@ -1,0 +1,156 @@
+{
+  "$schema": "https://xrpc.niessen.dev/schema/plugin.v1.json",
+  "manifestVersion": 1,
+  "id": "dev.xrpc.djay",
+  "name": "djay Pro",
+  "version": "1.0.0",
+  "description": "Shows the track you are playing in djay Pro, with cover, tempo and deck.",
+  "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
+  "license": "MIT",
+  "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/djay",
+  "main": "main.js",
+  "icon": "icon.svg",
+  "accent": "#f2f2f7",
+  "engines": { "xrpc": ">=1.3.0" },
+  "platforms": ["windows", "macos"],
+  "categories": ["music"],
+  "keywords": ["dj", "deck", "mix", "bpm", "algoriddim", "controller", "set"],
+  "interval": 3,
+  "permissions": {
+    "history": ["djay"],
+    "network": ["itunes.apple.com", "api.deezer.com"],
+    "images": ["*.mzstatic.com", "*.dzcdn.net"]
+  },
+  "variables": [
+    { "key": "title", "label": "Track title", "example": "Nights" },
+    { "key": "artist", "label": "Artist", "example": "Frank Ocean" },
+    {
+      "key": "bpm",
+      "label": "Tempo",
+      "description": "Of the track itself, in BPM. Use |round for whole numbers",
+      "example": "124.5"
+    },
+    { "key": "deck", "label": "Deck", "description": "1 to 4", "example": "1" },
+    {
+      "key": "artwork",
+      "label": "Cover",
+      "description": "Address of the album cover",
+      "example": "https://xrpc.niessen.dev/examples/cover-coral.png"
+    },
+    {
+      "key": "url",
+      "label": "Track link",
+      "example": "https://music.apple.com/us/album/1146195596"
+    },
+    {
+      "key": "artistUrl",
+      "label": "Artist link",
+      "example": "https://music.apple.com/us/artist/442122051"
+    },
+    {
+      "key": "duration",
+      "label": "Length",
+      "description": "In milliseconds, use with |duration",
+      "example": "307000"
+    },
+    { "key": "startedAt", "label": "Start time", "example": "" },
+    { "key": "endsAt", "label": "End time", "example": "" },
+    {
+      "key": "lastTitle",
+      "label": "Last title",
+      "description": "Of the track before this one in the set",
+      "example": "Midnight City"
+    },
+    { "key": "lastArtist", "label": "Last artist", "example": "M83" },
+    {
+      "key": "trackNumber",
+      "label": "Track number",
+      "description": "How many tracks you have played in this set",
+      "example": "12"
+    },
+    {
+      "key": "setStartedAt",
+      "label": "Start of the set",
+      "description": "Use it as the start of the timer to show how long you have been playing",
+      "example": ""
+    }
+  ],
+  "settings": [
+    {
+      "key": "deck",
+      "type": "select",
+      "label": "Which deck counts",
+      "default": "latest",
+      "options": [
+        { "value": "latest", "label": "The one started last" },
+        { "value": "1", "label": "Always deck 1" },
+        { "value": "2", "label": "Always deck 2" },
+        { "value": "3", "label": "Always deck 3" },
+        { "value": "4", "label": "Always deck 4" }
+      ],
+      "group": "Mixing"
+    },
+    {
+      "key": "patience",
+      "type": "slider",
+      "label": "Wait before changing the track",
+      "description": "While another track is still on, a new one is shown after this long. About the length of your transitions fits best.",
+      "default": 10,
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "s",
+      "group": "Mixing"
+    },
+    {
+      "key": "headline",
+      "type": "select",
+      "label": "Next to your name",
+      "description": "The small line in the member list. With Playing, Discord shows a timer on the card in place of the progress bar.",
+      "default": "listening",
+      "options": [
+        { "value": "listening", "label": "Listening to djay Pro" },
+        { "value": "track", "label": "Listening to the track" },
+        { "value": "playing", "label": "Playing djay Pro" }
+      ],
+      "group": "Display"
+    },
+    {
+      "key": "hide",
+      "type": "list",
+      "label": "Never show these",
+      "description": "Part of a title or an artist is enough, such as white label. The track before is shown while it lasts, or nothing.",
+      "placeholder": "white label",
+      "maxItems": 50,
+      "group": "Display"
+    },
+    {
+      "key": "cleanTitles",
+      "type": "toggle",
+      "label": "Shorten titles",
+      "description": "Leaves out additions such as Original Mix, Extended or Clean. Remixes keep their name.",
+      "default": true,
+      "group": "Display"
+    },
+    {
+      "key": "lookup",
+      "type": "toggle",
+      "label": "Look up covers and links",
+      "description": "Sends title and artist to the public searches of Apple and Deezer.",
+      "default": true,
+      "group": "Display"
+    }
+  ],
+  "presence": {
+    "type": "listening",
+    "name": "djay Pro",
+    "statusDisplay": "name",
+    "details": "{title}",
+    "detailsUrl": "{url}",
+    "state": "{artist}",
+    "stateUrl": "{artistUrl}",
+    "largeImage": "{artwork}",
+    "largeText": "[[{bpm|round} BPM · ]][[Deck {deck}]]",
+    "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
+  }
+}
