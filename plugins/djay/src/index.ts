@@ -1,14 +1,6 @@
 import { definePlugin, type Play, type PresenceTemplate, TemporaryError } from "@xrpc/sdk";
 import { cleanTitle, findTrack, type KeyNotation, splitTitle, writeKey } from "@xrpc/sdk/music";
-import {
-  type Choice,
-  findCurrent,
-  findSet,
-  isOver,
-  notePause,
-  type Pause,
-  withoutPauses,
-} from "./set";
+import { type Choice, findCurrent, findSet, notePause, type Pause, withoutPauses } from "./set";
 
 interface Settings {
   deck: Choice["deck"];
@@ -84,7 +76,7 @@ export default definePlugin<Settings>({
       return words.some((word) => text.includes(word));
     };
     const choice = { deck: settings.deck, patience: settings.patience * 1000, isHidden };
-    const play = findCurrent(plays, playing, choice, now);
+    const play = findCurrent(plays, choice, now);
     if (!play) return null;
 
     const { title, artist } = describe(play, settings);
@@ -98,8 +90,6 @@ export default definePlugin<Settings>({
       : null;
     // Pauses count when it comes to how long the set has been going.
     const set = findSet(history, history[plays.indexOf(play)] ?? play);
-    // The position of a loop, or of a track from yesterday, is anybody's guess.
-    const timed = !paused && !isOver(play, now);
     const last = set.last && !isHidden(set.last) ? describe(set.last, settings) : null;
     return {
       variables: {
@@ -110,8 +100,8 @@ export default definePlugin<Settings>({
         deck: play.deck,
         duration: play.durationMs,
         paused,
-        startedAt: timed ? play.startedAt : null,
-        endsAt: timed && play.durationMs ? play.startedAt + play.durationMs : null,
+        startedAt: paused ? null : play.startedAt,
+        endsAt: !paused && play.durationMs ? play.startedAt + play.durationMs : null,
         artwork: track?.artwork,
         url: track?.url,
         artistUrl: track?.artistUrl,

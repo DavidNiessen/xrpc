@@ -108,8 +108,7 @@ impl History {
 
 /// More than a long night has.
 const MAX_PLAYS: u32 = 200;
-/// Older ones say more about the user than about what is going on. The latest
-/// is an exception: a deck may have kept it overnight.
+/// Older ones say more about the user than about what is going on.
 const MAX_AGE: Duration = Duration::from_secs(12 * 60 * 60);
 /// The program writes for a few milliseconds at a time.
 const PATIENCE: Duration = Duration::from_millis(500);
@@ -165,7 +164,6 @@ fn read_library(path: &Path, now: i64) -> Result<History, String> {
         let Some(fields) = record::read(&data) else {
             continue;
         };
-        let oldest = if plays.is_empty() { i64::MIN } else { oldest };
         plays.extend(read_play(&library, id, &fields, oldest));
     }
     plays.sort_by_key(|play| std::cmp::Reverse(play.started_at));
@@ -519,21 +517,6 @@ mod tests {
         let mut titles: Vec<_> = plays.iter().map(|play| play.title.as_str()).collect();
         titles.sort_unstable();
         assert_eq!(titles, ["Mara Lind - Föhn", "Night Bus"]);
-    }
-
-    #[test]
-    fn keeps_the_latest_however_old() {
-        let library = Library::new();
-        for (key, hours) in [("one", 40), ("two", 30)] {
-            let play = Writer::new("ADCHistorySessionItem")
-                .object("titleID", |track| track.text(key, "title"))
-                .date(seconds(NOW - hours * 60 * MINUTE), "startTime")
-                .finish();
-            library.add("historySessionItems", key, &play);
-        }
-        let plays = library.read().unwrap().plays;
-        assert_eq!(plays.len(), 1);
-        assert_eq!(plays[0].title, "two");
     }
 
     #[test]

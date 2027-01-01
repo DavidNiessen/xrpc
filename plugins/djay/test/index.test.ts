@@ -144,15 +144,11 @@ describe("djay Pro", () => {
     expect(presence?.start).toBeFalsy();
   });
 
-  it("stays with the latest track as long as djay plays", async () => {
-    // In a loop, or still on the deck since yesterday.
-    const plays = [play("Low Tide", 900), play("Night Tram", 903, { deck: 2 })];
-    const host = await start(plays, { settings: quiet });
-    expect(await host.render()).toBeNull();
+  it("does not take djay playing for the last track playing", async () => {
+    // It may be one that only the headphones get, which djay does not write down.
+    const host = await start([play("Low Tide", 900)], { settings: quiet });
     host.state.history.playing = true;
-    const presence = await host.render();
-    expect(presence?.details).toBe("Low Tide");
-    expect(presence?.start).toBeFalsy();
+    expect(await host.render()).toBeNull();
   });
 
   it("works without a length, a tempo and a deck", async () => {

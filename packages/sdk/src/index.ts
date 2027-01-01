@@ -147,7 +147,7 @@ export interface PlayHistory {
   state: "ready" | "closed" | "missing";
   /** Whether it plays right now, on any deck. `null` if the system does not tell, as on macOS. */
   playing: boolean | null;
-  /** The last twelve hours, at most 200, the latest first. That one is there however old it is. */
+  /** The last twelve hours, at most 200, the latest first. */
   plays: Play[];
 }
 

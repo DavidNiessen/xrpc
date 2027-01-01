@@ -105,7 +105,7 @@ The programs are a fixed list in the app, so that no plugin can ask for a browse
 
 <Sdk types={["PlayHistory", "Play"]} />
 
-Some DJ programs write down what they play, in a library on the disk. This reads the last twelve hours of it, and the latest track however old it is, on Windows and macOS, while the program is open. It never writes to the library, and nothing else in there can be reached.
+Some DJ programs write down what they play, in a library on the disk. This reads the last twelve hours of it, on Windows and macOS, while the program is open. It never writes to the library, and nothing else in there can be reached.
 
 ```ts
 const { state, plays } = await ctx.history.read("djay");

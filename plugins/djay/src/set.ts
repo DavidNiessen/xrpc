@@ -1,5 +1,5 @@
 /** Makes sense of the play history: what is on right now, and the set that it belongs to. */
-import type { Play, PlayHistory } from "@xrpc/sdk";
+import type { Play } from "@xrpc/sdk";
 
 /** Between two moments in Unix milliseconds. The last one may still go on. */
 export interface Pause {
@@ -43,25 +43,17 @@ const MAX_PAUSES = 100;
 
 const lengthOf = (play: Play) => play.durationMs ?? USUAL_LENGTH;
 
-export const isOver = (play: Play, now: number) => now >= play.startedAt + lengthOf(play) * STRETCH;
+const isOver = (play: Play, now: number) => now >= play.startedAt + lengthOf(play) * STRETCH;
 
 /**
  * The history has no end times and no faders. So a track is on until its time is up, or until
- * another one has started on its deck or been the main one. Where the system tells that djay
- * plays, the latest track stays: it may be in a loop. `plays` has the latest first.
+ * another one has started on its deck or been the main one. `plays` has the latest first.
  */
-export function findCurrent(
-  plays: readonly Play[],
-  playing: PlayHistory["playing"],
-  choice: Choice,
-  now: number,
-): Play | null {
+export function findCurrent(plays: readonly Play[], choice: Choice, now: number): Play | null {
   const replaced = new Set<number>();
   let waiting: Play | null = null;
   for (const play of plays) {
-    const isOn =
-      (!isOver(play, now) || (playing !== null && play === plays[0])) &&
-      (play.deck === null || !replaced.has(play.deck));
+    const isOn = !isOver(play, now) && (play.deck === null || !replaced.has(play.deck));
     if (play.deck !== null) replaced.add(play.deck);
     if (choice.isHidden(play)) continue;
     if (choice.deck !== "latest" && play.deck !== Number(choice.deck)) continue;
