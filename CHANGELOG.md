@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.3.0](https://github.com/DavidNiessen/xrpc/compare/v1.2.1...v1.3.0) (2027-01-01)
+
+
+### New
+
+* **plugins:** add djay Pro ([#28](https://github.com/DavidNiessen/xrpc/issues/28)) ([12d141f](https://github.com/DavidNiessen/xrpc/commit/12d141f347fe7bf1a2e7cd9db6f382fe55118bae))
+
+
+### Fixed
+
+* call a presence on your profile only while Discord is connected ([#21](https://github.com/DavidNiessen/xrpc/issues/21)) ([e759e2d](https://github.com/DavidNiessen/xrpc/commit/e759e2d47f4b896bd89cc85c1999b5b06c5b7e52))
+
 ## [1.2.1](https://github.com/DavidNiessen/xrpc/compare/v1.2.0...v1.2.1) (2026-12-26)
 
 
