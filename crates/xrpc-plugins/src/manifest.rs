@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use xrpc_core::PresenceTemplate;
 
-use crate::environment::readable_app;
+use crate::environment::{history_app, readable_app};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ManifestError {
@@ -67,6 +67,9 @@ pub struct Permissions {
     /// Programs from [`READABLE_APPS`](crate::environment::READABLE_APPS) whose window may be read.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub accessibility: BTreeSet<String>,
+    /// Programs from [`HISTORY_APPS`](crate::environment::HISTORY_APPS) whose play history may be read.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub history: BTreeSet<String>,
 }
 
 impl Permissions {
@@ -86,6 +89,7 @@ impl Permissions {
             && self.active_window <= granted.active_window
             && self.system <= granted.system
             && self.accessibility.is_subset(&granted.accessibility)
+            && self.history.is_subset(&granted.history)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -109,6 +113,7 @@ impl Permissions {
             active_window: self.active_window && !other.active_window,
             system: self.system && !other.system,
             accessibility: &self.accessibility - &other.accessibility,
+            history: &self.history - &other.history,
         }
     }
 
@@ -130,6 +135,7 @@ impl Permissions {
             active_window: self.active_window && granted.active_window,
             system: self.system && granted.system,
             accessibility: &self.accessibility & &granted.accessibility,
+            history: &self.history & &granted.history,
         }
     }
 }
@@ -406,6 +412,12 @@ impl Manifest {
                 &format!("permissions.accessibility has the unknown program \"{app}\""),
             )?;
         }
+        for app in &self.permissions.history {
+            check(
+                history_app(app).is_some(),
+                &format!("permissions.history has the unknown program \"{app}\""),
+            )?;
+        }
         Ok(())
     }
 
@@ -574,6 +586,8 @@ pub(crate) mod tests {
         assert!(error.to_string().contains("a list or \"*\""), "{error}");
         assert!(parse(|m| m["permissions"]["accessibility"] = json!(["rekordbox"])).is_ok());
         assert!(parse(|m| m["permissions"]["accessibility"] = json!(["chrome"])).is_err());
+        assert!(parse(|m| m["permissions"]["history"] = json!(["djay"])).is_ok());
+        assert!(parse(|m| m["permissions"]["history"] = json!(["chrome"])).is_err());
         for host in [
             "*",
             "localhost",

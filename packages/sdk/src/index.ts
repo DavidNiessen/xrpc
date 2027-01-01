@@ -1,4 +1,4 @@
-import type { PresenceTemplate, ReadableApp } from "@xrpc/schema";
+import type { HistoryApp, PresenceTemplate, ReadableApp } from "@xrpc/schema";
 
 export type {
   ActivityType,
@@ -9,6 +9,7 @@ export type {
   PluginVariable,
   PresenceButton,
   PresenceTemplate,
+  HistoryApp,
   ReadableApp,
   RenderedPresence,
   StatusDisplay,
@@ -121,6 +122,31 @@ export interface Screen {
   elements: ScreenElement[];
 }
 
+/** A track that a DJ program has written into its play history. */
+export interface Play {
+  id: string;
+  title: string;
+  /** Empty if the file names none. */
+  artist: string;
+  /** From 1, or `null` if the program does not say. */
+  deck: number | null;
+  /** When it was started, in Unix milliseconds. */
+  startedAt: number;
+  /** At its original tempo. */
+  durationMs: number | null;
+  /** Tempo of the track itself, without the tempo slider. `null` if it was not analysed. */
+  bpm: number | null;
+  /** The code that stands for this recording everywhere, mostly known for streamed tracks. */
+  isrc: string | null;
+}
+
+export interface PlayHistory {
+  /** `closed`: the program is not open. `missing`: it is, but its library is not where it should be. */
+  state: "ready" | "closed" | "missing";
+  /** The last twelve hours, at most 50, the latest first. */
+  plays: Play[];
+}
+
 export interface Logger {
   debug(...values: unknown[]): void;
   info(...values: unknown[]): void;
@@ -173,6 +199,11 @@ export interface PluginContext<S extends object = Settings> {
      * Elements that are gone are left out.
      */
     refresh(app: ReadableApp, ids: readonly number[]): Promise<Screen>;
+  };
+  /** Needs `history` with the program in it. Reads and never writes. Not on Linux. */
+  readonly history: {
+    /** What the program has played. It is up to two seconds old. */
+    read(app: HistoryApp): Promise<PlayHistory>;
   };
 }
 

@@ -18,6 +18,8 @@ import type {
   PluginContext,
   PluginIdle,
   PluginUpdate,
+  Play,
+  PlayHistory,
   Screen,
   ScreenElement,
   SystemInfo,
@@ -40,6 +42,11 @@ export interface TestScreen {
   elements?: Partial<ScreenElement>[];
 }
 
+export interface TestHistory {
+  state: PlayHistory["state"];
+  plays?: Partial<Play>[];
+}
+
 export interface TestHostOptions {
   settings?: Record<string, unknown>;
   http?: (request: TestRequest) => TestResponse | Promise<TestResponse>;
@@ -49,6 +56,8 @@ export interface TestHostOptions {
   system?: Partial<SystemInfo>;
   /** What is in the window of the program in `accessibility`. Closed by default. */
   screen?: TestScreen;
+  /** What the program in `history` has played, the latest first. Closed by default. */
+  history?: TestHistory;
   storage?: Record<string, JsonValue>;
   platform?: "windows" | "macos" | "linux";
 }
@@ -100,6 +109,17 @@ const element: ScreenElement = {
   height: 0,
 };
 
+const play: Play = {
+  id: "",
+  title: "",
+  artist: "",
+  deck: null,
+  startedAt: 0,
+  durationMs: null,
+  bpm: null,
+  isrc: null,
+};
+
 function defaults(manifest: PluginManifest): Record<string, unknown> {
   return Object.fromEntries(
     manifest.settings.map((setting) => {
@@ -137,6 +157,7 @@ export function createTestHost<S extends object>(
     window: options.window ?? null,
     system: options.system ?? {},
     screen: options.screen ?? { state: "closed" },
+    history: options.history ?? { state: "closed" },
     storage: options.storage ?? {},
   };
   const known = new Set(manifest.settings.map((setting) => setting.key));
@@ -279,6 +300,23 @@ export function createTestHost<S extends object>(
       refresh: async (app, ids) => {
         const screen = await context.accessibility.read(app);
         return { ...screen, elements: screen.elements.filter(({ id }) => ids.includes(id)) };
+      },
+    },
+    history: {
+      read: async (app) => {
+        if (!permissions.history?.includes(app)) {
+          throw new Error(`the plugin has no permission to read the history of "${app}"`);
+        }
+        const { state: open, plays = [] } = state.history;
+        return {
+          state: open,
+          plays: plays.map((entry, index) => ({
+            ...play,
+            id: String(plays.length - index),
+            startedAt: Date.now(),
+            ...entry,
+          })),
+        };
       },
     },
   };

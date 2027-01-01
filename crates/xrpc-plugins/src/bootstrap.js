@@ -122,6 +122,7 @@
         read: (app) => call("screen", { app }),
         refresh: (app, ids) => call("screen.elements", { app, ids }),
       }),
+      history: Object.freeze({ read: (app) => call("history", { app }) }),
     });
 
   return async (phase, settings, detail) => {

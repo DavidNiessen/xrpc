@@ -9,9 +9,13 @@ repository.workspace = true
 
 [dependencies]
 chrono.workspace = true
+dirs = "6.0.0"
 futures.workspace = true
+percent-encoding = "2.3.2"
+plist = { version = "1.11.0", default-features = false }
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip", "brotli", "system-proxy", "stream", "query"] }
 rquickjs = { version = "0.15.0", features = ["futures", "parallel"] }
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
 semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true

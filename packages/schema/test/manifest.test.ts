@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { hostPattern, manifestSchema, type PluginManifestInput, readableApps } from "../src/index";
+import {
+  historyApps,
+  hostPattern,
+  manifestSchema,
+  type PluginManifestInput,
+  readableApps,
+} from "../src/index";
 import apps from "../testdata/apps.json";
+import withHistory from "../testdata/history-apps.json";
 
 const valid: PluginManifestInput = {
   manifestVersion: 1,
@@ -65,6 +72,15 @@ describe("manifestSchema", () => {
       messages({ ...valid, engines, permissions: { accessibility } });
     expect(ask(["rekordbox"])).toEqual([]);
     expect(ask(["chrome"])).not.toEqual([]);
+  });
+
+  it("only knows the play histories that the app can read", () => {
+    expect(historyApps).toEqual(withHistory);
+    const ask = (history: string[], xrpc = ">=1.3.0") =>
+      messages({ ...valid, engines: { xrpc }, permissions: { history } });
+    expect(ask(["djay"])).toEqual([]);
+    expect(ask(["chrome"])).not.toEqual([]);
+    expect(ask(["djay"], ">=1.1.0")).toContain('the permission "history" needs at least >=1.3.0');
   });
 
   it("names the version that a permission needs", () => {

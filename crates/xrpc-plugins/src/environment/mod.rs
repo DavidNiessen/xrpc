@@ -2,6 +2,7 @@
 
 mod cached;
 mod desktop;
+mod history;
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 #[cfg_attr(windows, path = "windows.rs")]
@@ -20,6 +21,7 @@ use futures::future::BoxFuture;
 use serde::{Deserialize, Serialize};
 
 pub use desktop::DesktopEnvironment;
+pub use history::{HISTORY_APPS, History, HistoryApp, HistoryState, Play, history_app};
 pub use screen::{
     Element, ElementValue, READABLE_APPS, ReadableApp, Role, Screen, ScreenState, readable_app,
     screen_access,
@@ -117,6 +119,8 @@ pub trait Environment: Send + Sync + 'static {
     fn screen(&self, app: &'static ReadableApp) -> Reading<'_, Screen>;
     /// The same elements again, by the ids from an earlier `screen`.
     fn screen_elements(&self, app: &'static ReadableApp, ids: Vec<u64>) -> Reading<'_, Screen>;
+    /// What the program has played lately, the latest first.
+    fn history(&self, app: &'static HistoryApp) -> Reading<'_, History>;
     /// Time since the last key press or mouse movement, if the system tells.
     fn idle(&self) -> BoxFuture<'_, Option<Duration>>;
 }

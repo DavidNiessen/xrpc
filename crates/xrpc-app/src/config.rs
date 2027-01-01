@@ -277,7 +277,7 @@ mod tests {
                     "enabled": true,
                     "granted": {
                         "network": ["a.example"], "media": true, "processes": "*",
-                        "accessibility": ["rekordbox"],
+                        "accessibility": ["rekordbox"], "history": ["djay"],
                     },
                     "settings": { "word": "x" }, "secrets": ["token"],
                     "template": { "state": "y" }, "conditions": { "processes": [], "schedule": null },

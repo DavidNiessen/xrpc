@@ -70,6 +70,24 @@ describe("createTestHost", () => {
     await expect(other.accessibility.read("rekordbox")).rejects.toThrow("rekordbox");
   });
 
+  it("shows the history of the programs in the manifest", async () => {
+    const reader = {
+      ...manifest,
+      engines: { xrpc: ">=1.3.0" },
+      permissions: { history: ["djay"] },
+    };
+    const { context, state } = createTestHost(plugin, reader);
+    expect(await context.history.read("djay")).toEqual({ state: "closed", plays: [] });
+    state.history = { state: "ready", plays: [{ title: "Two" }, { title: "One", deck: 1 }] };
+    const { plays } = await context.history.read("djay");
+    expect(plays.map(({ id, title, deck }) => [id, title, deck])).toEqual([
+      ["2", "Two", null],
+      ["1", "One", 1],
+    ]);
+    const { context: other } = createTestHost(plugin, manifest);
+    await expect(other.history.read("djay")).rejects.toThrow("djay");
+  });
+
   it("rejects variables that the manifest does not list", async () => {
     const host = createTestHost(
       definePlugin({ update: () => ({ variables: { typo: 1 } }) }),
