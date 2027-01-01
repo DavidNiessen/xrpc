@@ -3,7 +3,7 @@ import { createTestHost, type TestHostOptions } from "@xrpc/sdk/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import manifest from "../plugin.json";
 import { findConsole } from "../src/decks";
-import { cleanTitle, splitTitle, writeKey } from "../src/text";
+import { writeKey } from "../src/text";
 import { Desk, windowOf } from "./console";
 
 const scale = (elements: ScreenElement[], factor: number, dx = 0) =>
@@ -110,28 +110,7 @@ describe("findConsole", () => {
   });
 });
 
-describe("text", () => {
-  it.each([
-    ["Night Tram (Original Mix)", "Night Tram"],
-    ["Night Tram (Intro Dirty)", "Night Tram"],
-    ["Night Tram [Extended Mix]", "Night Tram"],
-    ["Night Tram - Radio Edit", "Night Tram"],
-    ["Night Tram (Tall Pines Remix)", "Night Tram (Tall Pines Remix)"],
-    ["Night Tram (feat. Juno Bay) (Extended)", "Night Tram (feat. Juno Bay)"],
-    ["Night Tram (Club Edit)", "Night Tram (Club Edit)"],
-    ["(Intro)", "(Intro)"],
-  ])("shortens %s", (title, short) => {
-    expect(cleanTitle(title)).toBe(short);
-  });
-
-  it("splits file names", () => {
-    expect(splitTitle("Odd Weather - Night Tram", "")).toEqual({
-      title: "Night Tram",
-      artist: "Odd Weather",
-    });
-    expect(splitTitle("Night - Tram", "Odd Weather").title).toBe("Night - Tram");
-  });
-
+describe("keys", () => {
   it.each([
     ["8A", "camelot", "8A"],
     ["8A", "openkey", "1m"],

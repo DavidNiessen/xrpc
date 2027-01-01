@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildProject, loadProject, PluginError, packFiles } from "../src/cli/project";
 import { starterFiles } from "../src/cli/template";
 import { definePlugin, playbackTimes } from "../src/index";
-import { findTrack } from "../src/music";
+import { cleanTitle, findTrack, splitTitle } from "../src/music";
 import { createTestHost, type TestResponse } from "../src/testing";
 
 const manifest = {
@@ -240,5 +240,28 @@ describe("project", () => {
       'presence.details: "nope" is not listed in variables',
       'presence.state: Missing "}"',
     ]);
+  });
+});
+
+describe("titles", () => {
+  it.each([
+    ["Night Tram (Original Mix)", "Night Tram"],
+    ["Night Tram (Intro Dirty)", "Night Tram"],
+    ["Night Tram [Extended Mix]", "Night Tram"],
+    ["Night Tram - Radio Edit", "Night Tram"],
+    ["Night Tram (Tall Pines Remix)", "Night Tram (Tall Pines Remix)"],
+    ["Night Tram (feat. Juno Bay) (Extended)", "Night Tram (feat. Juno Bay)"],
+    ["Night Tram (Club Edit)", "Night Tram (Club Edit)"],
+    ["(Intro)", "(Intro)"],
+  ])("shortens %s", (title, short) => {
+    expect(cleanTitle(title)).toBe(short);
+  });
+
+  it("splits file names", () => {
+    expect(splitTitle("Odd Weather - Night Tram", "")).toEqual({
+      title: "Night Tram",
+      artist: "Odd Weather",
+    });
+    expect(splitTitle("Night - Tram", "Odd Weather").title).toBe("Night - Tram");
   });
 });

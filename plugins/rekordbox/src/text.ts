@@ -1,26 +1,4 @@
-/** Titles and keys, written the way the user wants them. */
-
-/** What DJ versions are called when the song itself is meant. */
-const plain =
-  /^(?:(?:original|extended|radio|album|single|main|full|intro|outro|clean|dirty|explicit|quick|short|long|hit|mix|version|edit)[\s\-/&+]*)+$/i;
-
-const brackets = /\s*[([]([^()[\]]*)[)\]]/g;
-
-/** "Nights (Original Mix)" is just "Nights". Remixes and guests stay. */
-export function cleanTitle(title: string): string {
-  const short = title
-    .replace(brackets, (part, content: string) => (plain.test(content.trim()) ? "" : part))
-    .replace(/\s+-\s+(.+)$/, (part, content: string) => (plain.test(content.trim()) ? "" : part))
-    .replace(/\s{2,}/g, " ")
-    .trim();
-  return short || title.trim();
-}
-
-/** Files without tags are often named "Artist - Title". */
-export function splitTitle(title: string, artist: string): { title: string; artist: string } {
-  const [, before, after] = /^(.+?)\s+[-–—]\s+(.+)$/.exec(title) ?? [];
-  return artist || !before || !after ? { title, artist } : { title: after, artist: before };
-}
+/** Keys, written the way the user wants them. */
 
 export type KeyNotation = "shown" | "camelot" | "openkey" | "musical";
 

@@ -2,6 +2,7 @@ import type { HistoryApp, PresenceTemplate, ReadableApp } from "@xrpc/schema";
 
 export type {
   ActivityType,
+  HistoryApp,
   PluginManifest,
   PluginManifestInput,
   PluginPermissions,
@@ -9,7 +10,6 @@ export type {
   PluginVariable,
   PresenceButton,
   PresenceTemplate,
-  HistoryApp,
   ReadableApp,
   RenderedPresence,
   StatusDisplay,
@@ -143,7 +143,7 @@ export interface Play {
 export interface PlayHistory {
   /** `closed`: the program is not open. `missing`: it is, but its library is not where it should be. */
   state: "ready" | "closed" | "missing";
-  /** The last twelve hours, at most 50, the latest first. */
+  /** The last twelve hours, at most 200, the latest first. */
   plays: Play[];
 }
 

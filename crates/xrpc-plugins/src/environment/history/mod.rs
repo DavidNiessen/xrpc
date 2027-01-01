@@ -99,7 +99,8 @@ impl History {
     }
 }
 
-const MAX_PLAYS: u32 = 50;
+/// More than a long night has.
+const MAX_PLAYS: u32 = 200;
 /// Older ones say more about the user than about what is going on.
 const MAX_AGE: Duration = Duration::from_secs(12 * 60 * 60);
 /// The program writes for a few milliseconds at a time.
