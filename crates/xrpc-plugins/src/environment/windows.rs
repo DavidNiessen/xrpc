@@ -125,7 +125,7 @@ pub async fn media() -> Result<Vec<MediaSession>, String> {
 /// Whether a program that hides what it plays plays at all. Such a session has
 /// no title that could be read, so [`media`] leaves it out. `None` without one.
 pub async fn is_playing(name: &'static str) -> Option<bool> {
-    blocking(move || {
+    let found: windows::core::Result<_> = blocking(move || {
         let sessions = SessionManager::RequestAsync()?.join()?.GetSessions()?;
         Ok(sessions
             .into_iter()
@@ -137,8 +137,8 @@ pub async fn is_playing(name: &'static str) -> Option<bool> {
             .reduce(|one, other| one || other))
     })
     .await
-    .ok()?
-    .unwrap_or_else(|_: windows::core::Error| None)
+    .ok()?;
+    found.ok()?
 }
 
 pub fn process_name(window: HWND) -> Option<String> {
@@ -212,7 +212,12 @@ pub async fn idle() -> Option<Duration> {
 
 #[cfg(test)]
 mod tests {
-    use super::app_name;
+    use super::{app_name, is_playing};
+
+    #[tokio::test]
+    async fn does_not_know_about_programs_without_a_session() {
+        assert_eq!(is_playing("no such program").await, None);
+    }
 
     #[test]
     fn names_apps() {
