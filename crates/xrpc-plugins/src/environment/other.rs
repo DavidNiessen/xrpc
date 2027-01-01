@@ -15,6 +15,11 @@ pub async fn active_window() -> Result<Option<ActiveWindow>, String> {
     Err(UNSUPPORTED.into())
 }
 
+/// Whether a program that hides what it plays plays at all. Not known here.
+pub async fn is_playing(_: &'static str) -> Option<bool> {
+    None
+}
+
 pub async fn battery() -> Option<Battery> {
     None
 }

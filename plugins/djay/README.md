@@ -18,10 +18,14 @@ changing the track** you can make that longer or shorter.
 Do you prepare tracks on one deck and play on another? Then choose your deck under **Which deck
 counts**.
 
-## When a track ends
+## When you pause
 
-djay Pro writes down when a track starts, but not when you stop it. So a track stays on your profile
-until its length has passed, even if you pause it. Closing djay Pro ends it at once.
+On Windows, the track disappears from your profile when you pause djay and comes back when you go on.
+**Show the last track while djay is paused** keeps it there. This is about djay as a whole: pausing one
+deck while another one plays changes nothing.
+
+On macOS, the system does not tell when djay is paused. So a track stays on your profile until its length
+has passed. Closing djay ends it at once.
 
 ## Tracks without a cover
 

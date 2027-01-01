@@ -107,6 +107,54 @@ describe("djay Pro", () => {
     expect(await host.render()).toBeNull();
   });
 
+  it("steps aside while djay is paused, and goes on where it was", async () => {
+    const host = await start([play("Low Tide", 1)], { settings: quiet });
+    host.state.history.playing = true;
+    expect((await host.render())?.end).toBe(NOW + 4 * MINUTE);
+    host.state.history.playing = false;
+    expect(await host.render()).toBeNull();
+    vi.setSystemTime(NOW + 20 * MINUTE);
+    expect(await host.render()).toBeNull();
+    host.state.history.playing = true;
+    expect(await host.render()).toMatchObject({
+      details: "Low Tide",
+      start: NOW + 19 * MINUTE,
+      end: NOW + 24 * MINUTE,
+    });
+    // A restart of xrpc makes no difference.
+    const again = await start([play("Low Tide", 1)], {
+      settings: quiet,
+      storage: host.state.storage,
+      history: { ...host.state.history, playing: true },
+    });
+    expect((await again.render())?.end).toBe(NOW + 24 * MINUTE);
+    // Older pauses do not move a track that started later.
+    again.state.history.plays = [play("Glass Harbour", -20)];
+    expect((await again.render())?.start).toBe(NOW + 20 * MINUTE);
+  });
+
+  it("can keep a paused track", async () => {
+    const plays = [play("Low Tide", 1)];
+    const host = await start(plays, {
+      settings: { ...quiet, showPaused: true },
+      history: { state: "ready", playing: false, plays },
+    });
+    const presence = await host.render();
+    expect(presence?.details).toBe("Low Tide (paused)");
+    expect(presence?.start).toBeFalsy();
+  });
+
+  it("stays with the latest track as long as djay plays", async () => {
+    // In a loop, or still on the deck since yesterday.
+    const plays = [play("Low Tide", 900), play("Night Tram", 903, { deck: 2 })];
+    const host = await start(plays, { settings: quiet });
+    expect(await host.render()).toBeNull();
+    host.state.history.playing = true;
+    const presence = await host.render();
+    expect(presence?.details).toBe("Low Tide");
+    expect(presence?.start).toBeFalsy();
+  });
+
   it("works without a length, a tempo and a deck", async () => {
     const plays = [
       play("Odd Weather - Night Tram", 1, { artist: "", durationMs: null, deck: null }),

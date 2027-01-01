@@ -145,7 +145,9 @@ export interface Play {
 export interface PlayHistory {
   /** `closed`: the program is not open. `missing`: it is, but its library is not where it should be. */
   state: "ready" | "closed" | "missing";
-  /** The last twelve hours, at most 200, the latest first. */
+  /** Whether it plays right now, on any deck. `null` if the system does not tell, as on macOS. */
+  playing: boolean | null;
+  /** The last twelve hours, at most 200, the latest first. That one is there however old it is. */
   plays: Play[];
 }
 

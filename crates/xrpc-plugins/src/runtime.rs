@@ -922,6 +922,7 @@ mod tests {
         };
         let history = History {
             state: HistoryState::Ready,
+            playing: Some(true),
             plays: vec![play],
         };
         FakeEnvironment::set(&fixture.environment.history, history);

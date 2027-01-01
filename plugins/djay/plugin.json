@@ -54,6 +54,12 @@
       "description": "In milliseconds, use with |duration",
       "example": "307000"
     },
+    {
+      "key": "paused",
+      "label": "Paused",
+      "description": "Has a value while nothing plays",
+      "example": ""
+    },
     { "key": "startedAt", "label": "Start time", "example": "" },
     { "key": "endsAt", "label": "End time", "example": "" },
     {
@@ -101,6 +107,14 @@
       "max": 90,
       "step": 5,
       "unit": "s",
+      "group": "Mixing"
+    },
+    {
+      "key": "showPaused",
+      "type": "toggle",
+      "label": "Show the last track while djay is paused",
+      "description": "Otherwise the presence disappears until you play again. Only Windows tells when djay is paused.",
+      "default": false,
       "group": "Mixing"
     },
     {
@@ -158,7 +172,7 @@
     "type": "listening",
     "name": "djay Pro",
     "statusDisplay": "name",
-    "details": "{title}",
+    "details": "{title}[[{paused|then: (paused)}]]",
     "detailsUrl": "{url}",
     "state": "{artist}",
     "stateUrl": "{artistUrl}",

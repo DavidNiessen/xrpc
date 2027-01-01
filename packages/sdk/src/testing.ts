@@ -44,6 +44,7 @@ export interface TestScreen {
 
 export interface TestHistory {
   state: PlayHistory["state"];
+  playing?: boolean | null;
   plays?: Partial<Play>[];
 }
 
@@ -308,9 +309,10 @@ export function createTestHost<S extends object>(
         if (!permissions.history?.includes(app)) {
           throw new Error(`the plugin has no permission to read the history of "${app}"`);
         }
-        const { state: open, plays = [] } = state.history;
+        const { state: open, playing = null, plays = [] } = state.history;
         return {
           state: open,
+          playing,
           plays: plays.map((entry, index) => ({
             ...play,
             id: String(plays.length - index),

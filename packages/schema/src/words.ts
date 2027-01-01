@@ -37,7 +37,7 @@ export function explainPermissions({
   for (const app of permissions.history ?? []) {
     list.push({
       title: `Read the play history of ${historyAppNames[app]}`,
-      text: "Title, artist, tempo, key, deck and start of the tracks played in the last twelve hours. Nothing else from its library, and nothing can be changed.",
+      text: "Title, artist, tempo, key, deck and start of the tracks played in the last twelve hours, and whether it plays right now. Nothing else from its library, and nothing can be changed.",
     });
   }
   for (const host of permissions.network ?? []) {

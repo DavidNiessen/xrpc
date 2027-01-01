@@ -77,7 +77,11 @@ describe("createTestHost", () => {
       permissions: { history: ["djay"] },
     };
     const { context, state } = createTestHost(plugin, reader);
-    expect(await context.history.read("djay")).toEqual({ state: "closed", plays: [] });
+    expect(await context.history.read("djay")).toEqual({
+      state: "closed",
+      playing: null,
+      plays: [],
+    });
     state.history = { state: "ready", plays: [{ title: "Two" }, { title: "One", deck: 1 }] };
     const { plays } = await context.history.read("djay");
     expect(plays.map(({ id, title, deck }) => [id, title, deck])).toEqual([

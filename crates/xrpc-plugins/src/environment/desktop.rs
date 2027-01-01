@@ -176,7 +176,11 @@ impl Environment for DesktopEnvironment {
                 .position(|listed| listed == app)
                 .ok_or("not a program with a history")?;
             self.histories[index]
-                .get(async || blocking(move || history::read(app)).await)
+                .get(async || {
+                    let mut history = blocking(move || history::read(app)).await?;
+                    history.playing = platform::is_playing(app.session).await;
+                    Ok(history)
+                })
                 .await
         }
         .boxed()

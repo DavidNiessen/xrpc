@@ -24,6 +24,8 @@ pub struct HistoryApp {
     pub id: &'static str,
     /// As in [`xrpc_core::engine::process_key`].
     programs: &'static [&'static str],
+    /// Name of its media session on Windows.
+    pub session: &'static str,
     /// Inside the folder for music, by operating system.
     libraries: &'static [&'static str],
 }
@@ -32,6 +34,7 @@ pub const HISTORY_APPS: &[HistoryApp] = &[HistoryApp {
     id: "djay",
     // The first is the one on Windows, the others are names it has had on macOS.
     programs: &["djayapp", "djay", "djay pro", "djay pro ai"],
+    session: "djay",
     libraries: &[
         "djay/djay Media Library/MediaLibrary.db",
         "djay/djay Media Library.djayMediaLibrary/MediaLibrary.db",
@@ -87,6 +90,8 @@ pub enum HistoryState {
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct History {
     pub state: HistoryState,
+    /// Whether anything plays right now. `None` if the system does not tell.
+    pub playing: Option<bool>,
     /// The latest first.
     pub plays: Vec<Play>,
 }
@@ -95,6 +100,7 @@ impl History {
     pub fn without_plays(state: HistoryState) -> Self {
         Self {
             state,
+            playing: None,
             plays: Vec::new(),
         }
     }
@@ -102,7 +108,8 @@ impl History {
 
 /// More than a long night has.
 const MAX_PLAYS: u32 = 200;
-/// Older ones say more about the user than about what is going on.
+/// Older ones say more about the user than about what is going on. The latest
+/// is an exception: a deck may have kept it overnight.
 const MAX_AGE: Duration = Duration::from_secs(12 * 60 * 60);
 /// The program writes for a few milliseconds at a time.
 const PATIENCE: Duration = Duration::from_millis(500);
@@ -158,14 +165,13 @@ fn read_library(path: &Path, now: i64) -> Result<History, String> {
         let Some(fields) = record::read(&data) else {
             continue;
         };
-        let Some(play) = read_play(&library, id, &fields, oldest) else {
-            continue;
-        };
-        plays.push(play);
+        let oldest = if plays.is_empty() { i64::MIN } else { oldest };
+        plays.extend(read_play(&library, id, &fields, oldest));
     }
     plays.sort_by_key(|play| std::cmp::Reverse(play.started_at));
     Ok(History {
         state: HistoryState::Ready,
+        playing: None,
         plays,
     })
 }
@@ -408,7 +414,7 @@ mod tests {
         library.add("historySessionItems", "play-1", &older);
         library.add("historySessionItems", "play-2", &latest);
 
-        let History { state, plays } = library.read().unwrap();
+        let History { state, plays, .. } = library.read().unwrap();
         assert_eq!(state, HistoryState::Ready);
         assert_eq!(
             plays,
@@ -513,6 +519,21 @@ mod tests {
         let mut titles: Vec<_> = plays.iter().map(|play| play.title.as_str()).collect();
         titles.sort_unstable();
         assert_eq!(titles, ["Mara Lind - Föhn", "Night Bus"]);
+    }
+
+    #[test]
+    fn keeps_the_latest_however_old() {
+        let library = Library::new();
+        for (key, hours) in [("one", 40), ("two", 30)] {
+            let play = Writer::new("ADCHistorySessionItem")
+                .object("titleID", |track| track.text(key, "title"))
+                .date(seconds(NOW - hours * 60 * MINUTE), "startTime")
+                .finish();
+            library.add("historySessionItems", key, &play);
+        }
+        let plays = library.read().unwrap().plays;
+        assert_eq!(plays.len(), 1);
+        assert_eq!(plays[0].title, "two");
     }
 
     #[test]
