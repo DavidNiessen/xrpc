@@ -68,6 +68,8 @@ pub struct Play {
     pub duration_ms: Option<i64>,
     /// Of the track itself, without the tempo slider.
     pub bpm: Option<f64>,
+    /// "Am" or "F#".
+    pub key: Option<String>,
     pub isrc: Option<String>,
 }
 
@@ -201,6 +203,7 @@ fn read_play(library: &Connection, id: String, fields: &Fields, oldest: i64) -> 
     }
     // What djay shows for a file without a title.
     let title = title.or_else(|| file_name(&of_track("localMediaItemLocations")))?;
+    let analysed = of_track("mediaItemAnalyzedData");
     Some(Play {
         id,
         title,
@@ -212,12 +215,47 @@ fn read_play(library: &Connection, id: String, fields: &Fields, oldest: i64) -> 
         duration_ms: number(track, "duration")
             .filter(|seconds| *seconds > 0.0)
             .map(|seconds| (seconds * 1000.0).round() as i64),
-        bpm: number(&of_track("mediaItemAnalyzedData"), "bpm")
+        bpm: track_id
+            .as_deref()
+            .and_then(|track| corrected_bpm(library, track))
+            .or_else(|| number(&analysed, "bpm"))
             .filter(|bpm| *bpm > 0.0)
             // djay keeps 127.98 as 127.98000335693.
             .map(|bpm| (bpm * 100.0).round() / 100.0),
+        key: number(&analysed, "keySignatureIndex").and_then(key_name),
         isrc: text(track, "isrc"),
     })
+}
+
+/// C major, A minor, C# major, A# minor and so on.
+fn key_name(index: f64) -> Option<String> {
+    const NOTES: [&str; 12] = [
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+    ];
+    if !(0.0..24.0).contains(&index) {
+        return None;
+    }
+    let index = index as usize;
+    let (major, is_minor) = (index / 2, index % 2 == 1);
+    Some(if is_minor {
+        format!("{}m", NOTES[(major + 9) % 12])
+    } else {
+        NOTES[major].to_owned()
+    })
+}
+
+/// What the user made of the tempo, mostly because the analysis took half or double of it.
+fn corrected_bpm(library: &Connection, track: &str) -> Option<f64> {
+    library
+        .query_row(
+            "SELECT manualBPM FROM secondaryIndex_mediaItemUserDataIndex WHERE rowid =
+             (SELECT rowid FROM database2 WHERE collection = 'mediaItemUserData' AND key = ?1)",
+            [track],
+            |row| row.get::<_, Option<f64>>(0),
+        )
+        .ok()
+        .flatten()
+        .filter(|bpm| *bpm > 0.0)
 }
 
 /// One record that belongs to a track. Without it, a play is still a play.
@@ -293,6 +331,9 @@ mod tests {
                          rowid INTEGER PRIMARY KEY, collection CHAR NOT NULL, key CHAR NOT NULL,
                          data BLOB, metadata BLOB
                      );
+                     CREATE TABLE secondaryIndex_mediaItemUserDataIndex (
+                         rowid INTEGER PRIMARY KEY, tags TEXT, manualBPM REAL
+                     );
                      CREATE UNIQUE INDEX true_primary_key ON database2 (collection, key);",
                 )
                 .unwrap();
@@ -351,9 +392,18 @@ mod tests {
             .date(seconds(NOW - 24 * 60 * MINUTE), "startTime")
             .finish();
         let analysed = Writer::new("ADCMediaItemAnalyzedData")
-            .number(124.0, "bpm")
+            .number(85.0, "bpm")
             .finish();
         library.add("mediaItemAnalyzedData", "track-1", &analysed);
+        library.add("mediaItemUserData", "track-1", b"");
+        library
+            .connection
+            .execute(
+                "INSERT INTO secondaryIndex_mediaItemUserDataIndex (rowid, manualBPM)
+                 VALUES (last_insert_rowid(), 170)",
+                [],
+            )
+            .unwrap();
         library.add("historySessionItems", "play-0", &yesterday);
         library.add("historySessionItems", "play-1", &older);
         library.add("historySessionItems", "play-2", &latest);
@@ -378,7 +428,8 @@ mod tests {
                     deck: Some(2),
                     started_at: NOW - 10 * MINUTE,
                     duration_ms: Some(215_500),
-                    bpm: Some(124.0),
+                    bpm: Some(170.0),
+                    key: None,
                     isrc: Some("DEZZ92600001".into()),
                 },
             ]
@@ -402,14 +453,29 @@ mod tests {
         let plays = library.read_at(1_798_740_700_000).unwrap().plays;
         let numbers: Vec<_> = plays
             .iter()
-            .map(|play| (play.started_at, play.deck, play.duration_ms, play.bpm))
+            .map(|play| {
+                let key = play.key.as_deref().unwrap_or_default();
+                (play.started_at, play.deck, play.duration_ms, play.bpm, key)
+            })
             .collect();
         assert_eq!(
             numbers,
             [
-                (1_798_740_642_163, Some(1), Some(197_618), Some(85.0)),
-                (1_798_738_895_602, Some(2), Some(244_320), Some(151.73)),
-                (1_798_727_642_193, Some(2), Some(257_000), Some(127.98)),
+                (1_798_740_642_163, Some(1), Some(197_618), Some(85.0), "Am"),
+                (
+                    1_798_738_895_602,
+                    Some(2),
+                    Some(244_320),
+                    Some(151.73),
+                    "D#m"
+                ),
+                (
+                    1_798_727_642_193,
+                    Some(2),
+                    Some(257_000),
+                    Some(127.98),
+                    "Bm"
+                ),
             ]
         );
         assert!(plays[0].title.starts_with("Invented text 3 lorem"));
@@ -447,6 +513,23 @@ mod tests {
         let mut titles: Vec<_> = plays.iter().map(|play| play.title.as_str()).collect();
         titles.sort_unstable();
         assert_eq!(titles, ["Mara Lind - Föhn", "Night Bus"]);
+    }
+
+    #[test]
+    fn names_the_keys() {
+        let names = [
+            (0.0, "C"),
+            (1.0, "Am"),
+            (4.0, "D"),
+            (17.0, "Fm"),
+            (20.0, "A#"),
+            (23.0, "G#m"),
+        ];
+        for (index, name) in names {
+            assert_eq!(key_name(index).as_deref(), Some(name));
+        }
+        assert_eq!(key_name(24.0), None);
+        assert_eq!(key_name(-1.0), None);
     }
 
     #[test]

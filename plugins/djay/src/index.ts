@@ -1,5 +1,5 @@
 import { definePlugin, type Play, type PresenceTemplate, TemporaryError } from "@xrpc/sdk";
-import { cleanTitle, findTrack, splitTitle } from "@xrpc/sdk/music";
+import { cleanTitle, findTrack, type KeyNotation, splitTitle, writeKey } from "@xrpc/sdk/music";
 import { type Choice, findCurrent, findSet } from "./set";
 
 interface Settings {
@@ -8,6 +8,7 @@ interface Settings {
   headline: "listening" | "track" | "playing";
   hide: string[];
   cleanTitles: boolean;
+  keys: KeyNotation;
   lookup: boolean;
 }
 
@@ -24,7 +25,7 @@ const headlines: Record<Settings["headline"], Partial<PresenceTemplate>> = {
   // Discord draws no progress bar and no third line on cards that say "Playing".
   playing: {
     type: "playing",
-    state: "[[{artist} · ]][[{bpm|round} BPM · ]][[Deck {deck}]]",
+    state: "[[{artist} · ]][[{bpm|round} BPM · ]][[{key} · ]][[Deck {deck}]]",
     timestamps: { mode: "custom", start: "{startedAt}" },
   },
 };
@@ -74,6 +75,7 @@ export default definePlugin<Settings>({
         title,
         artist,
         bpm: play.bpm,
+        key: play.key && writeKey(play.key, settings.keys),
         deck: play.deck,
         duration: play.durationMs,
         startedAt: play.startedAt,

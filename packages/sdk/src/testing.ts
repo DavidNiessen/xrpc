@@ -117,6 +117,7 @@ const play: Play = {
   startedAt: 0,
   durationMs: null,
   bpm: null,
+  key: null,
   isrc: null,
 };
 

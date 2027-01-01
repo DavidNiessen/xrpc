@@ -3,7 +3,6 @@ import { createTestHost, type TestHostOptions } from "@xrpc/sdk/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import manifest from "../plugin.json";
 import { findConsole } from "../src/decks";
-import { writeKey } from "../src/text";
 import { Desk, windowOf } from "./console";
 
 const scale = (elements: ScreenElement[], factor: number, dx = 0) =>
@@ -107,24 +106,6 @@ describe("findConsole", () => {
         : element,
     );
     expect(findConsole(foreign).decks).toEqual(findConsole(elements).decks);
-  });
-});
-
-describe("keys", () => {
-  it.each([
-    ["8A", "camelot", "8A"],
-    ["8A", "openkey", "1m"],
-    ["8A", "musical", "Am"],
-    ["1m", "camelot", "8A"],
-    ["Am", "camelot", "8A"],
-    ["C", "camelot", "8B"],
-    ["F#m", "camelot", "11A"],
-    ["Gbm", "openkey", "4m"],
-    ["12B", "musical", "E"],
-    ["8A", "shown", "8A"],
-    ["All", "camelot", "All"],
-  ] as const)("writes %s as %s", (key, notation, text) => {
-    expect(writeKey(key, notation)).toBe(text);
   });
 });
 

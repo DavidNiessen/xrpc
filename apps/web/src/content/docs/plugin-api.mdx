@@ -73,7 +73,7 @@ The body arrives as a whole, so `text()` and `json()` return at once and need no
 
 `findTrack(ctx, song)` from `@xrpc/sdk/music` looks up cover and links in Apple's public search and remembers them. Apple leaves out songs that can be streamed but not bought, so it asks Deezer for the cover if Apple has none. It needs `"network": ["itunes.apple.com", "api.deezer.com"]` and `"images": ["*.mzstatic.com", "*.dzcdn.net"]`. Pass `durationMs` too if you know it, then versions of a song are told apart better.
 
-`cleanTitle(title)` from the same place leaves out additions such as "Original Mix" and keeps remixes. `splitTitle(title, artist)` takes file names such as "Artist - Title" apart if there is no artist.
+`cleanTitle(title)` from the same place leaves out additions such as "Original Mix" and keeps remixes. `splitTitle(title, artist)` takes file names such as "Artist - Title" apart if there is no artist. `writeKey(key, notation)` writes a musical key as `camelot`, `openkey` or `musical`.
 
 ### window
 

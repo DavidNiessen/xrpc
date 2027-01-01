@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildProject, loadProject, PluginError, packFiles } from "../src/cli/project";
 import { starterFiles } from "../src/cli/template";
 import { definePlugin, playbackTimes } from "../src/index";
-import { cleanTitle, findTrack, splitTitle } from "../src/music";
+import { cleanTitle, findTrack, splitTitle, writeKey } from "../src/music";
 import { createTestHost, type TestResponse } from "../src/testing";
 
 const manifest = {
@@ -263,5 +263,23 @@ describe("titles", () => {
       artist: "Odd Weather",
     });
     expect(splitTitle("Night - Tram", "Odd Weather").title).toBe("Night - Tram");
+  });
+});
+
+describe("keys", () => {
+  it.each([
+    ["8A", "camelot", "8A"],
+    ["8A", "openkey", "1m"],
+    ["8A", "musical", "Am"],
+    ["1m", "camelot", "8A"],
+    ["Am", "camelot", "8A"],
+    ["C", "camelot", "8B"],
+    ["F#m", "camelot", "11A"],
+    ["Gbm", "openkey", "4m"],
+    ["12B", "musical", "E"],
+    ["8A", "shown", "8A"],
+    ["All", "camelot", "All"],
+  ] as const)("writes %s as %s", (key, notation, text) => {
+    expect(writeKey(key, notation)).toBe(text);
   });
 });

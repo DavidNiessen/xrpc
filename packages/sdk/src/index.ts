@@ -136,6 +136,8 @@ export interface Play {
   durationMs: number | null;
   /** Tempo of the track itself, without the tempo slider. `null` if it was not analysed. */
   bpm: number | null;
+  /** Musical key, such as "Am" or "F#". `writeKey` from `@xrpc/sdk/music` writes it in other ways. */
+  key: string | null;
   /** The code that stands for this recording everywhere, mostly known for streamed tracks. */
   isrc: string | null;
 }

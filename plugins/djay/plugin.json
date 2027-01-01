@@ -4,7 +4,7 @@
   "id": "dev.xrpc.djay",
   "name": "djay Pro",
   "version": "1.0.0",
-  "description": "Shows the track you are playing in djay Pro, with cover, tempo and deck.",
+  "description": "Shows the track you are playing in djay Pro, with cover, tempo, key and deck.",
   "author": { "name": "xrpc", "url": "https://github.com/DavidNiessen/xrpc" },
   "license": "MIT",
   "repository": "https://github.com/DavidNiessen/xrpc/tree/main/plugins/djay",
@@ -30,6 +30,7 @@
       "description": "Of the track itself, in BPM. Use |round for whole numbers",
       "example": "124.5"
     },
+    { "key": "key", "label": "Key", "example": "8A" },
     { "key": "deck", "label": "Deck", "description": "1 to 4", "example": "1" },
     {
       "key": "artwork",
@@ -133,6 +134,18 @@
       "group": "Display"
     },
     {
+      "key": "keys",
+      "type": "select",
+      "label": "Write keys as",
+      "default": "camelot",
+      "options": [
+        { "value": "camelot", "label": "Camelot, 8A" },
+        { "value": "openkey", "label": "Open Key, 1m" },
+        { "value": "musical", "label": "Notes, Am" }
+      ],
+      "group": "Display"
+    },
+    {
       "key": "lookup",
       "type": "toggle",
       "label": "Look up covers and links",
@@ -149,8 +162,8 @@
     "detailsUrl": "{url}",
     "state": "{artist}",
     "stateUrl": "{artistUrl}",
-    "largeImage": "{artwork}",
-    "largeText": "[[{bpm|round} BPM · ]][[Deck {deck}]]",
+    "largeImage": "{artwork|default:https\\://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/26/db/de/26dbdedb-5f16-9770-0002-e714b99f8642/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-0-0-85-220.png/512x512bb.jpg}",
+    "largeText": "[[{bpm|round} BPM · ]][[{key} · ]][[Deck {deck}]]",
     "timestamps": { "mode": "custom", "start": "{startedAt}", "end": "{endsAt}" }
   }
 }

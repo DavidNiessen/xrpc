@@ -32,7 +32,7 @@ describe("djay Pro", () => {
   it("shows the track that was started last", async () => {
     const host = await start(
       [
-        play("Low Tide (Original Mix)", 1, { deck: 2, bpm: 123.96 }),
+        play("Low Tide (Original Mix)", 1, { deck: 2, bpm: 123.96, key: "F#m" }),
         play("Night Tram", 5, { artist: "Odd Weather" }),
       ],
       { settings: quiet },
@@ -42,7 +42,8 @@ describe("djay Pro", () => {
       name: "djay Pro",
       details: "Low Tide",
       state: "Ines Holm",
-      largeText: "124 BPM · Deck 2",
+      largeText: "124 BPM · 11A · Deck 2",
+      largeImage: expect.stringContaining("mzstatic.com"),
       start: NOW - MINUTE,
       end: NOW + 4 * MINUTE,
     });

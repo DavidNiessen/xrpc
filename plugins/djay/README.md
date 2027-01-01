@@ -1,6 +1,6 @@
 # djay Pro
 
-Shows the track you are playing in djay Pro: title, artist, cover, tempo and deck.
+Shows the track you are playing in djay Pro: title, artist, cover, tempo, key and deck.
 
 ## Setup
 
@@ -23,25 +23,31 @@ counts**.
 djay Pro writes down when a track starts, but not when you stop it. So a track stays on your profile
 until its length has passed, even if you pause it. Closing djay Pro ends it at once.
 
+## Tracks without a cover
+
+Your own edits and unreleased tracks have no cover, because no public search knows them. The icon of
+djay stands in for it, straight from Apple's App Store. For a picture of your own, open **Looks** and
+replace the address behind `default:` in **Large image**.
+
 ## Next to your name
 
 The small line in the member list says **Listening to djay Pro**. Under **Next to your name** you can
 change it to the title of the track, or to **Playing djay Pro**. Discord draws no progress bar for
-**Playing**. There the card counts up from the start of the track, and tempo and deck stand behind the
-artist.
+**Playing**. There the card counts up from the start of the track, and tempo, key and deck stand behind
+the artist.
 
 ## Ideas for your own lines
 
-| Line                             | Looks like                 |
-| -------------------------------- | -------------------------- |
-| `{artist} · {bpm\|round} BPM`    | Frank Ocean · 124 BPM      |
-| `[[Before that: {lastTitle}]]`   | Before that: Midnight City |
-| `Track {trackNumber} of the set` | Track 12 of the set        |
+| Line                              | Looks like                 |
+| --------------------------------- | -------------------------- |
+| `{artist} · {bpm\|round} · {key}` | Frank Ocean · 124 · 8A     |
+| `[[Before that: {lastTitle}]]`    | Before that: Midnight City |
+| `Track {trackNumber} of the set`  | Track 12 of the set        |
 
 For a timer that shows how long you have been playing, set its start to `{setStartedAt}` and leave the
 end empty.
 
-The tempo is the one of the track itself. What you change with the tempo slider is not in the history.
+Tempo and key are those of the track itself. What you change with the tempo slider is not in the history.
 
 ## How it works
 
