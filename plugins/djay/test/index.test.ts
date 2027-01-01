@@ -187,6 +187,23 @@ describe("djay Pro", () => {
     expect(await host.render()).toBeNull();
   });
 
+  it("follows four decks", async () => {
+    // As djay writes them when one deck after the other joins in, half a minute apart.
+    const plays = [4, 3, 2, 1].map((deck) => play(`Deck ${deck}`, (5 - deck) / 2, { deck }));
+    const host = await start(plays, { settings: quiet });
+    expect(await host.render()).toMatchObject({ details: "Deck 4", largeText: "Deck 4" });
+    // Another track on a deck that is in use.
+    host.state.history.plays = [play("Deck 3 again", 0, { deck: 3 }), ...plays];
+    expect((await host.render())?.details).toBe("Deck 4");
+    vi.setSystemTime(NOW + 10_000);
+    expect((await host.render())?.details).toBe("Deck 3 again");
+    for (const deck of ["1", "2", "3", "4"]) {
+      host.state.settings.deck = deck;
+      const name = deck === "3" ? "Deck 3 again" : `Deck ${deck}`;
+      expect((await host.render())?.details).toBe(name);
+    }
+  });
+
   it("counts a set until a long break", async () => {
     const plays = [
       play("Four", 1),

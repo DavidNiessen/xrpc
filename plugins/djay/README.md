@@ -11,12 +11,17 @@ iPad or a phone keeps its play history to itself.
 
 ## Which track is shown
 
-The one you started last. While another track is still on, a new one waits for ten seconds, so that
-your profile changes in the middle of a transition rather than at its start. Under **Wait before
-changing the track** you can make that longer or shorter.
+The one the audience heard last. djay Pro writes a track into its play history as soon as it plays with
+its channel fader up, and xrpc sees it there within seconds. A track that you only hear in your
+headphones, with its fader down, stays private.
 
-Do you prepare tracks on one deck and play on another? Then choose your deck under **Which deck
-counts**.
+While another track is still on, a new one waits for ten seconds, so that your profile changes in the
+middle of a transition rather than at its start. Under **Wait before changing the track** you can make
+that longer or shorter.
+
+All deck modes work: one, two and four decks, and Automix. Under **Which deck counts** you can also
+follow a single deck. With only one deck open, djay keeps the number of the deck you used last, so leave
+the setting on **The one started last** there.
 
 ## When you pause
 
@@ -59,6 +64,15 @@ djay Pro tells other programs nothing about its decks. But it keeps a play histo
 file `djay/djay Media Library/MediaLibrary.db` in your Music folder. xrpc looks into it every few
 seconds while djay Pro is open, and hands the tracks of the last twelve hours to this plugin. It never
 writes to the library and needs no account.
+
+## Good to know
+
+- Tested with djay Pro 6.0 on Windows. The macOS version has not been tested yet.
+- A track that stays loaded and is played again later does not get a new entry, so it does not show up
+  a second time.
+- Automix sometimes leaves a track out of the history. Then the one before stays until its length has
+  passed.
+- If you bring a track in later than you start it, its progress bar begins where the fader went up.
 
 ## Privacy
 

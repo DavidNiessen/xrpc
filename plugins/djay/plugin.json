@@ -87,6 +87,7 @@
       "key": "deck",
       "type": "select",
       "label": "Which deck counts",
+      "description": "djay numbers the decks at the top 1 and 2, those below 3 and 4.",
       "default": "latest",
       "options": [
         { "value": "latest", "label": "The one started last" },
