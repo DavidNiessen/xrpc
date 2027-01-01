@@ -190,7 +190,7 @@ describe("djay Pro", () => {
   it("follows four decks", async () => {
     // As djay writes them when one deck after the other joins in, half a minute apart.
     const plays = [4, 3, 2, 1].map((deck) => play(`Deck ${deck}`, (5 - deck) / 2, { deck }));
-    const host = await start(plays, { settings: quiet });
+    const host = await start(plays, { settings: { ...quiet } });
     expect(await host.render()).toMatchObject({ details: "Deck 4", largeText: "Deck 4" });
     // Another track on a deck that is in use.
     host.state.history.plays = [play("Deck 3 again", 0, { deck: 3 }), ...plays];
