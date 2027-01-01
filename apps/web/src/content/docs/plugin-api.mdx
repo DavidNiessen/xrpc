@@ -73,6 +73,8 @@ The body arrives as a whole, so `text()` and `json()` return at once and need no
 
 `findTrack(ctx, song)` from `@xrpc/sdk/music` looks up cover and links in Apple's public search and remembers them. Apple leaves out songs that can be streamed but not bought, so it asks Deezer for the cover if Apple has none. It needs `"network": ["itunes.apple.com", "api.deezer.com"]` and `"images": ["*.mzstatic.com", "*.dzcdn.net"]`. Pass `durationMs` too if you know it, then versions of a song are told apart better.
 
+`cleanTitle(title)` from the same place leaves out additions such as "Original Mix" and keeps remixes. `splitTitle(title, artist)` takes file names such as "Artist - Title" apart if there is no artist.
+
 ### window
 
 <Sdk types={["ActiveWindow"]} />
@@ -98,6 +100,22 @@ const title = elements.find(({ role }) => role === "text");
 The window belongs to another project and changes with its versions, sizes and languages. Look for elements by their order, role and form rather than by their place or by words, and say so with a `TemporaryError` when you do not find your way.
 
 The programs are a fixed list in the app, so that no plugin can ask for a browser. If you need another one, open an issue. `cargo run -p xrpc-plugins --example read_screen -- rekordbox` in the repository shows what a plugin gets to see.
+
+### history
+
+<Sdk types={["PlayHistory", "Play"]} />
+
+Some DJ programs write down what they play, in a library on the disk. This reads the last twelve hours of it, on Windows and macOS, while the program is open. It never writes to the library, and nothing else in there can be reached.
+
+```ts
+const { state, plays } = await ctx.history.read("djay");
+if (state !== "ready") return null;
+const [latest] = plays;
+```
+
+A history knows when a track was started, but not when it was stopped or whether the audience could hear it. Use `durationMs` to tell when a track should be over.
+
+These programs are a fixed list in the app as well. If you need another one, open an issue. `cargo run -p xrpc-plugins --example read_history -- djay` in the repository shows what a plugin gets to see.
 
 ## What is not there
 

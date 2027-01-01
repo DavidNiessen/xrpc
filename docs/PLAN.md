@@ -204,12 +204,16 @@ own. Everything arrives through the `ctx` argument.
 | `activeWindow`            | Title and application of the focused window                                                                                                                          |
 | `system`                  | CPU, memory, battery, uptime, OS                                                                                                                                     |
 | `accessibility: string[]` | Texts and controls in the window of a program from a closed list in the app, read through UI Automation or AXUIElement. Read only                                    |
+| `history: string[]`       | Tracks that a program from a closed list in the app has played in the last twelve hours, from its library on the disk. Read only                                     |
 
 Rules enforced by the host:
 
 - Requests to loopback, link-local and private addresses are refused unless the
   host came from a user-entered setting. The check runs on the resolved address,
   and again on every redirect.
+- A play history is read from the library of the program while that runs, at most
+  every two seconds. The library is opened for reading only and closed again
+  after each look. Plugins get the last twelve hours without paths of files.
 - A window is read on a thread of its own, with a deadline. The whole window at
   most every 10 seconds and with breaks, known elements at most five times a
   second. Lists, nested windows and password fields are left out.
@@ -307,6 +311,7 @@ Sources a user can add:
 | Home Assistant | Any entity on the user's server                          | network (own server)    |
 | Status Rotator | The user's own lines in turn                             | none                    |
 | rekordbox      | Its window, covers from Apple and Deezer                 | accessibility, network  |
+| djay Pro       | Its play history, covers from Apple and Deezer           | history, network        |
 
 Each has a manifest, an icon, a README and tests against the SDK's test host.
 Official plugins use the public API only. If one needs something the API lacks,
