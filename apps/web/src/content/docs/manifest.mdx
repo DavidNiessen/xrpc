@@ -45,7 +45,8 @@ Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, 
   "processes": ["photoshop", "blender"],
   "activeWindow": true,
   "system": true,
-  "accessibility": ["rekordbox"]
+  "accessibility": ["rekordbox"],
+  "history": ["djay"]
 }
 ```
 
@@ -58,6 +59,7 @@ Categories: `music`, `video`, `games`, `development`, `productivity`, `system`, 
 | `activeWindow` | `ctx.window` |
 | `system` | `ctx.system` |
 | `accessibility` | `ctx.accessibility`, limited to these programs. They come from a fixed list in the app, which so far has `rekordbox`. Needs `"engines": { "xrpc": ">=1.1.0" }` |
+| `history` | `ctx.history`, limited to these programs. They come from a fixed list in the app, which so far has `djay`. Needs `"engines": { "xrpc": ">=1.3.0" }` |
 
 Ask for as little as you can. People read the list before they install, and each new entry in an update has to be approved.
 

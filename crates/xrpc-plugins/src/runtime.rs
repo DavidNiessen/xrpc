@@ -27,7 +27,7 @@ use tokio::{
 use xrpc_core::{PresenceTemplate, Variables, engine::process_key};
 
 use crate::{
-    environment::{Environment, readable_app},
+    environment::{Environment, history_app, readable_app},
     http::{AllowedHosts, HttpClient, HttpError, HttpRequest},
     manifest::{Manifest, Permissions, ProcessAccess},
     storage::Storage,
@@ -655,6 +655,17 @@ impl Services {
                 // A program that is busy or about to close says nothing about the plugin.
                 serde_json::to_value(screen.map_err(Failure::Temporary)?).map_err(to_json)
             }
+            "history" => {
+                let id = text("app");
+                let app = history_app(&id)
+                    .filter(|app| permissions.history.contains(app.id))
+                    .ok_or_else(|| {
+                        format!("the plugin has no permission to read the history of {id:?}")
+                    })?;
+                // The program may be writing to it right now.
+                let history = environment.history(app).await.map_err(Failure::Temporary)?;
+                serde_json::to_value(history).map_err(to_json)
+            }
             _ => Err(format!("unknown call {op}").into()),
         }
     }
@@ -689,7 +700,8 @@ mod tests {
     use super::*;
     use crate::{
         environment::{
-            Element, FakeEnvironment, MediaSession, PlaybackState, Role, Screen, ScreenState,
+            Element, FakeEnvironment, History, HistoryState, MediaSession, Play, PlaybackState,
+            Role, Screen, ScreenState,
         },
         manifest::tests::sample,
     };
@@ -827,6 +839,7 @@ mod tests {
                 () => ctx.processes.running(), () => ctx.http.fetch('https://example.com'),
                 () => ctx.accessibility.read('rekordbox'),
                 () => ctx.accessibility.refresh('rekordbox', [1]),
+                () => ctx.history.read('djay'),
             ];
             for (const call of calls) {
                 try { await call(); errors.push('open'); } catch (error) { errors.push(error.message); }
@@ -842,7 +855,7 @@ mod tests {
                 .split('|')
                 .filter(|error| error.contains("no"))
                 .count(),
-            7,
+            8,
             "{errors}"
         );
         assert!(!errors.contains("open"), "{errors}");
@@ -888,6 +901,42 @@ mod tests {
         assert_eq!(
             variables["other"],
             "the plugin has no permission to read \"chrome\"".into()
+        );
+    }
+
+    #[tokio::test]
+    async fn reads_only_the_listed_histories() {
+        let code = "export default { async update(ctx) {
+            const { state, plays } = await ctx.history.read('djay');
+            const other = await ctx.history.read('chrome').catch((error) => error.message);
+            return { variables: { state, title: plays[0]?.title, deck: plays[0]?.deck, other } };
+        } };";
+        let mut fixture = start(code, |m| {
+            m["permissions"] = json!({ "history": ["djay"] });
+        });
+        let play = Play {
+            id: "7".into(),
+            title: "Some title".into(),
+            deck: Some(2),
+            ..Play::default()
+        };
+        let history = History {
+            state: HistoryState::Ready,
+            playing: Some(true),
+            plays: vec![play],
+        };
+        FakeEnvironment::set(&fixture.environment.history, history);
+        fixture.plugin.refresh();
+        let mut variables = fixture.variables().await;
+        if variables["state"] == "closed".into() {
+            variables = fixture.variables().await;
+        }
+        assert_eq!(variables["state"], "ready".into());
+        assert_eq!(variables["title"], "Some title".into());
+        assert_eq!(variables["deck"], xrpc_core::Value::Number(2.0));
+        assert_eq!(
+            variables["other"],
+            "the plugin has no permission to read the history of \"chrome\"".into()
         );
     }
 

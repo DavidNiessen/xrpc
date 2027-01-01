@@ -6,10 +6,9 @@ import {
   type ScreenElement,
   TemporaryError,
 } from "@xrpc/sdk";
-import { findTrack } from "@xrpc/sdk/music";
+import { cleanTitle, findTrack, type KeyNotation, splitTitle, writeKey } from "@xrpc/sdk/music";
 import { type Console, findConsole } from "./decks";
 import { type Choice, Mix, type Track } from "./mix";
-import { cleanTitle, type KeyNotation, splitTitle, writeKey } from "./text";
 
 interface Settings {
   deck: Choice["deck"];

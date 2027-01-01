@@ -161,6 +161,11 @@ fn parse_battery(output: &str) -> Option<Battery> {
     })
 }
 
+/// Whether a program that hides what it plays plays at all. Not known here.
+pub async fn is_playing(_: &'static str) -> Option<bool> {
+    None
+}
+
 pub async fn battery() -> Option<Battery> {
     parse_battery(&run("pmset", &["-g", "batt"]).await.ok()?)
 }

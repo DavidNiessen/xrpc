@@ -11,6 +11,7 @@ use xrpc_core::engine::process_key;
 use super::{
     ActiveWindow, Environment, MediaSession, PlaybackState, Reading, SystemInfo,
     cached::Cached,
+    history::{self, HISTORY_APPS, History, HistoryApp, HistoryState},
     platform,
     screen::{ReadableApp, Screen, ScreenReader},
 };
@@ -24,6 +25,8 @@ pub struct DesktopEnvironment {
     window: Cached<Option<ActiveWindow>>,
     info: Cached<SystemInfo>,
     screens: ScreenReader,
+    /// One for each of `HISTORY_APPS`.
+    histories: Vec<Cached<History>>,
 }
 
 impl Default for DesktopEnvironment {
@@ -35,6 +38,10 @@ impl Default for DesktopEnvironment {
             window: Cached::new(Duration::from_secs(1)),
             info: Cached::new(Duration::from_secs(1)),
             screens: ScreenReader::default(),
+            histories: HISTORY_APPS
+                .iter()
+                .map(|_| Cached::new(Duration::from_secs(2)))
+                .collect(),
         }
     }
 }
@@ -153,6 +160,32 @@ impl Environment for DesktopEnvironment {
         self.screens.refresh(app, ids).boxed()
     }
 
+    fn history(&self, app: &'static HistoryApp) -> Reading<'_, History> {
+        async move {
+            // A library that nothing writes to has nothing new, and is left alone.
+            if !self
+                .processes()
+                .await?
+                .iter()
+                .any(|name| app.is_program(name))
+            {
+                return Ok(History::without_plays(HistoryState::Closed));
+            }
+            let index = HISTORY_APPS
+                .iter()
+                .position(|listed| listed == app)
+                .ok_or("not a program with a history")?;
+            self.histories[index]
+                .get(async || {
+                    let mut history = blocking(move || history::read(app)).await?;
+                    history.playing = platform::is_playing(app.session).await;
+                    Ok(history)
+                })
+                .await
+        }
+        .boxed()
+    }
+
     fn idle(&self) -> BoxFuture<'_, Option<Duration>> {
         platform::idle().boxed()
     }
@@ -174,5 +207,6 @@ mod tests {
         let _ = environment.active_window().await;
         let _ = environment.idle().await;
         let _ = environment.screen(&READABLE_APPS[0]).await;
+        let _ = environment.history(&HISTORY_APPS[0]).await;
     }
 }

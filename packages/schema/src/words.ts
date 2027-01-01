@@ -1,5 +1,5 @@
 /** Words for what a manifest says, the same in the app and on the website. */
-import { readableAppNames } from "./apps";
+import { historyAppNames, readableAppNames } from "./apps";
 import type { Category, PluginManifest } from "./manifest";
 
 export const categoryNames: Record<Category, string> = {
@@ -32,6 +32,12 @@ export function explainPermissions({
     list.push({
       title: `Read the window of ${readableAppNames[app]}`,
       text: "Texts and controls in its main window, the way a screen reader does. Lists and password fields are left out, and nothing can be pressed or changed.",
+    });
+  }
+  for (const app of permissions.history ?? []) {
+    list.push({
+      title: `Read the play history of ${historyAppNames[app]}`,
+      text: "Title, artist, tempo, key, deck and start of the tracks played in the last twelve hours, and whether it plays right now. Nothing else from its library, and nothing can be changed.",
     });
   }
   for (const host of permissions.network ?? []) {

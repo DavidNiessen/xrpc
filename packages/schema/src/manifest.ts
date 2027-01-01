@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readableApps } from "./apps";
+import { historyApps, readableApps } from "./apps";
 import { presenceTemplateSchema } from "./presence";
 
 export const categories = [
@@ -140,6 +140,11 @@ export const permissionsSchema = z.strictObject({
     .min(1)
     .optional()
     .describe("Programs whose main window the plugin may read, from a fixed list."),
+  history: z
+    .array(z.enum(historyApps))
+    .min(1)
+    .optional()
+    .describe("Programs whose play history the plugin may read, from a fixed list."),
 });
 
 /**
@@ -154,6 +159,7 @@ export const permissionSince: Record<keyof z.infer<typeof permissionsSchema>, st
   activeWindow: "1.0.0",
   system: "1.0.0",
   accessibility: "1.1.0",
+  history: "1.3.0",
 };
 
 /** The lowest version comes first, then perhaps one that is too new. */

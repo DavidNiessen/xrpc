@@ -6,7 +6,10 @@ use std::{
 
 use futures::{FutureExt, future::BoxFuture};
 
-use super::{ActiveWindow, Environment, MediaSession, ReadableApp, Reading, Screen, SystemInfo};
+use super::{
+    ActiveWindow, Environment, History, HistoryApp, MediaSession, ReadableApp, Reading, Screen,
+    SystemInfo,
+};
 
 /// An environment whose readings a test sets.
 #[derive(Debug, Default)]
@@ -16,6 +19,7 @@ pub struct FakeEnvironment {
     pub window: Mutex<Option<ActiveWindow>>,
     pub system: Mutex<SystemInfo>,
     pub screen: Mutex<Screen>,
+    pub history: Mutex<History>,
     pub idle: Mutex<Option<Duration>>,
 }
 
@@ -57,6 +61,10 @@ impl Environment for FakeEnvironment {
             Ok(screen)
         }
         .boxed()
+    }
+
+    fn history(&self, _: &'static HistoryApp) -> Reading<'_, History> {
+        async { Ok(read(&self.history)) }.boxed()
     }
 
     fn idle(&self) -> BoxFuture<'_, Option<Duration>> {

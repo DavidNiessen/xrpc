@@ -58,16 +58,20 @@ fn app_name(id: &str) -> String {
     }
 }
 
+fn state_of(status: Status) -> PlaybackState {
+    match status {
+        Status::Playing | Status::Changing => PlaybackState::Playing,
+        Status::Paused => PlaybackState::Paused,
+        _ => PlaybackState::Stopped,
+    }
+}
+
 fn read_session(session: &Session, current: Option<&str>) -> windows::core::Result<MediaSession> {
     let app = session.SourceAppUserModelId()?.to_string();
     let media = session.TryGetMediaPropertiesAsync()?.join()?;
     let playback = session.GetPlaybackInfo()?;
     let timeline = session.GetTimelineProperties()?;
-    let state = match playback.PlaybackStatus()? {
-        Status::Playing | Status::Changing => PlaybackState::Playing,
-        Status::Paused => PlaybackState::Paused,
-        _ => PlaybackState::Stopped,
-    };
+    let state = state_of(playback.PlaybackStatus()?);
     let start = timeline.StartTime()?.Duration;
     let duration = (timeline.EndTime()?.Duration - start) / STEPS_PER_MS;
     let updated = (timeline.LastUpdatedTime()?.UniversalTime - UNIX_EPOCH) / STEPS_PER_MS;
@@ -116,6 +120,25 @@ pub async fn media() -> Result<Vec<MediaSession>, String> {
     })
     .await?
     .map_err(|error: windows::core::Error| error.message())
+}
+
+/// Whether a program that hides what it plays plays at all. Such a session has
+/// no title that could be read, so [`media`] leaves it out. `None` without one.
+pub async fn is_playing(name: &'static str) -> Option<bool> {
+    let found: windows::core::Result<_> = blocking(move || {
+        let sessions = SessionManager::RequestAsync()?.join()?.GetSessions()?;
+        Ok(sessions
+            .into_iter()
+            .filter_map(|session| {
+                let id = session.SourceAppUserModelId().ok()?.to_string();
+                let status = session.GetPlaybackInfo().ok()?.PlaybackStatus().ok()?;
+                (app_name(&id) == name).then(|| state_of(status) == PlaybackState::Playing)
+            })
+            .reduce(|one, other| one || other))
+    })
+    .await
+    .ok()?;
+    found.ok()?
 }
 
 pub fn process_name(window: HWND) -> Option<String> {
@@ -189,7 +212,12 @@ pub async fn idle() -> Option<Duration> {
 
 #[cfg(test)]
 mod tests {
-    use super::app_name;
+    use super::{app_name, is_playing};
+
+    #[tokio::test]
+    async fn does_not_know_about_programs_without_a_session() {
+        assert_eq!(is_playing("no such program").await, None);
+    }
 
     #[test]
     fn names_apps() {
@@ -202,5 +230,6 @@ mod tests {
             app_name("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
             "Spotify"
         );
+        assert_eq!(app_name("59BEBC1A.djay_e3tqh12mt5rj6!App"), "djay");
     }
 }

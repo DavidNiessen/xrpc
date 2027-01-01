@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildProject, loadProject, PluginError, packFiles } from "../src/cli/project";
 import { starterFiles } from "../src/cli/template";
 import { definePlugin, playbackTimes } from "../src/index";
-import { findTrack } from "../src/music";
+import { cleanTitle, findTrack, splitTitle, writeKey } from "../src/music";
 import { createTestHost, type TestResponse } from "../src/testing";
 
 const manifest = {
@@ -68,6 +68,28 @@ describe("createTestHost", () => {
     expect((await accessibility.refresh("rekordbox", [two?.id ?? 0])).elements).toEqual([two]);
     const { context: other } = createTestHost(plugin, manifest);
     await expect(other.accessibility.read("rekordbox")).rejects.toThrow("rekordbox");
+  });
+
+  it("shows the history of the programs in the manifest", async () => {
+    const reader = {
+      ...manifest,
+      engines: { xrpc: ">=1.3.0" },
+      permissions: { history: ["djay"] },
+    };
+    const { context, state } = createTestHost(plugin, reader);
+    expect(await context.history.read("djay")).toEqual({
+      state: "closed",
+      playing: null,
+      plays: [],
+    });
+    state.history = { state: "ready", plays: [{ title: "Two" }, { title: "One", deck: 1 }] };
+    const { plays } = await context.history.read("djay");
+    expect(plays.map(({ id, title, deck }) => [id, title, deck])).toEqual([
+      ["2", "Two", null],
+      ["1", "One", 1],
+    ]);
+    const { context: other } = createTestHost(plugin, manifest);
+    await expect(other.history.read("djay")).rejects.toThrow("djay");
   });
 
   it("rejects variables that the manifest does not list", async () => {
@@ -222,5 +244,46 @@ describe("project", () => {
       'presence.details: "nope" is not listed in variables',
       'presence.state: Missing "}"',
     ]);
+  });
+});
+
+describe("titles", () => {
+  it.each([
+    ["Night Tram (Original Mix)", "Night Tram"],
+    ["Night Tram (Intro Dirty)", "Night Tram"],
+    ["Night Tram [Extended Mix]", "Night Tram"],
+    ["Night Tram - Radio Edit", "Night Tram"],
+    ["Night Tram (Tall Pines Remix)", "Night Tram (Tall Pines Remix)"],
+    ["Night Tram (feat. Juno Bay) (Extended)", "Night Tram (feat. Juno Bay)"],
+    ["Night Tram (Club Edit)", "Night Tram (Club Edit)"],
+    ["(Intro)", "(Intro)"],
+  ])("shortens %s", (title, short) => {
+    expect(cleanTitle(title)).toBe(short);
+  });
+
+  it("splits file names", () => {
+    expect(splitTitle("Odd Weather - Night Tram", "")).toEqual({
+      title: "Night Tram",
+      artist: "Odd Weather",
+    });
+    expect(splitTitle("Night - Tram", "Odd Weather").title).toBe("Night - Tram");
+  });
+});
+
+describe("keys", () => {
+  it.each([
+    ["8A", "camelot", "8A"],
+    ["8A", "openkey", "1m"],
+    ["8A", "musical", "Am"],
+    ["1m", "camelot", "8A"],
+    ["Am", "camelot", "8A"],
+    ["C", "camelot", "8B"],
+    ["F#m", "camelot", "11A"],
+    ["Gbm", "openkey", "4m"],
+    ["12B", "musical", "E"],
+    ["8A", "shown", "8A"],
+    ["All", "camelot", "All"],
+  ] as const)("writes %s as %s", (key, notation, text) => {
+    expect(writeKey(key, notation)).toBe(text);
   });
 });

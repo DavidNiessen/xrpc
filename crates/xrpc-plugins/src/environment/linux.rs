@@ -263,6 +263,11 @@ fn read_battery(root: &Path) -> Option<Battery> {
     })
 }
 
+/// Whether a program that hides what it plays plays at all. Not known here.
+pub async fn is_playing(_: &'static str) -> Option<bool> {
+    None
+}
+
 pub async fn battery() -> Option<Battery> {
     read_battery(Path::new("/sys/class/power_supply"))
 }
