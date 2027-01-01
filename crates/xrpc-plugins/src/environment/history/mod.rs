@@ -22,15 +22,16 @@ use record::{Field, Fields};
 pub struct HistoryApp {
     /// What a manifest calls it.
     pub id: &'static str,
-    /// As in [`xrpc_core::engine::process_key`]. Versions may follow.
-    program: &'static str,
+    /// As in [`xrpc_core::engine::process_key`].
+    programs: &'static [&'static str],
     /// Inside the folder for music, by operating system.
     libraries: &'static [&'static str],
 }
 
 pub const HISTORY_APPS: &[HistoryApp] = &[HistoryApp {
     id: "djay",
-    program: "djay",
+    // The first is the one on Windows, the others are names it has had on macOS.
+    programs: &["djayapp", "djay", "djay pro", "djay pro ai"],
     libraries: &[
         "djay/djay Media Library/MediaLibrary.db",
         "djay/djay Media Library.djayMediaLibrary/MediaLibrary.db",
@@ -42,10 +43,8 @@ pub fn history_app(id: &str) -> Option<&'static HistoryApp> {
 }
 
 impl HistoryApp {
-    /// "djay", "djay pro" and "djay pro ai" are the same program over the years.
     pub fn is_program(&self, name: &str) -> bool {
-        name.strip_prefix(self.program)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with(" pro"))
+        self.programs.contains(&name)
     }
 
     fn library(&self, folders: &[PathBuf]) -> Option<PathBuf> {
@@ -142,7 +141,12 @@ fn read_library(path: &Path, now: i64) -> Result<History, String> {
     };
     let (library, rows) = open().map_err(|error: rusqlite::Error| error.to_string())?;
 
-    let is_known = |(_, data): &(String, Vec<u8>)| record::read(data).is_some();
+    // Otherwise a new version of the format would look like a quiet evening.
+    let is_known = |(_, data): &(String, Vec<u8>)| {
+        record::read(data).is_some_and(|fields| {
+            fields.contains_key("startTime") && fields.contains_key("titleID")
+        })
+    };
     if !rows.is_empty() && !rows.iter().any(is_known) {
         return Err("it is written in a way that xrpc does not know".into());
     }
@@ -164,28 +168,32 @@ fn read_library(path: &Path, now: i64) -> Result<History, String> {
     })
 }
 
-fn read_play(library: &Connection, id: String, fields: &Fields, oldest: i64) -> Option<Play> {
-    let text = |fields: &Fields, name: &str| fields.get(name)?.text().map(str::to_owned);
-    let number = |fields: &Fields, name: &str| fields.get(name)?.number();
+fn text(fields: &Fields, name: &str) -> Option<String> {
+    fields.get(name)?.text().map(str::to_owned)
+}
 
+fn number(fields: &Fields, name: &str) -> Option<f64> {
+    fields.get(name)?.number()
+}
+
+fn read_play(library: &Connection, id: String, fields: &Fields, oldest: i64) -> Option<Play> {
     let started_at = ((number(fields, "startTime")? + APPLE_EPOCH) * 1000.0).round() as i64;
     if started_at < oldest {
         return None;
     }
-    let track = match fields.get("titleID") {
-        Some(Field::Object(track)) => text(track, "uuid"),
-        Some(track) => track.text().map(str::to_owned),
-        None => None,
+    let Some(Field::Object(track)) = fields.get("titleID") else {
+        return None;
     };
+    let track_id = text(track, "uuid");
     let of_track = |collection: &str| {
-        track
+        track_id
             .as_deref()
             .and_then(|track| look_up(library, collection, track))
             .unwrap_or_default()
     };
 
-    let mut title = text(fields, "title");
-    let mut artist = text(fields, "artist");
+    let mut title = text(track, "title");
+    let mut artist = text(track, "artist");
     if title.is_none() && artist.is_none() {
         let named = of_track("mediaItemTitleIDs");
         title = text(&named, "title");
@@ -201,11 +209,14 @@ fn read_play(library: &Connection, id: String, fields: &Fields, oldest: i64) -> 
             .filter(|deck| (1.0..=4.0).contains(deck))
             .map(|deck| deck as u32),
         started_at,
-        duration_ms: number(fields, "duration")
+        duration_ms: number(track, "duration")
             .filter(|seconds| *seconds > 0.0)
             .map(|seconds| (seconds * 1000.0).round() as i64),
-        bpm: number(&of_track("mediaItemAnalyzedData"), "bpm").filter(|bpm| *bpm > 0.0),
-        isrc: text(fields, "isrc"),
+        bpm: number(&of_track("mediaItemAnalyzedData"), "bpm")
+            .filter(|bpm| *bpm > 0.0)
+            // djay keeps 127.98 as 127.98000335693.
+            .map(|bpm| (bpm * 100.0).round() / 100.0),
+        isrc: text(track, "isrc"),
     })
 }
 
@@ -255,17 +266,6 @@ mod tests {
         assert_eq!(own, shared);
     }
 
-    #[test]
-    fn knows_the_program_by_all_its_names() {
-        let app = history_app("djay").unwrap();
-        for name in ["djay", "djay pro", "djay pro ai"] {
-            assert!(app.is_program(name), "{name}");
-        }
-        for name in ["djayhelper", "rekordbox", "my djay"] {
-            assert!(!app.is_program(name), "{name}");
-        }
-    }
-
     /// 2027-01-01 12:00 UTC.
     const NOW: i64 = 1_798_804_800_000;
     const MINUTE: i64 = 60_000;
@@ -309,8 +309,12 @@ mod tests {
         }
 
         fn read(&self) -> Result<History, String> {
+            self.read_at(NOW)
+        }
+
+        fn read_at(&self, now: i64) -> Result<History, String> {
             let app = history_app("djay").unwrap();
-            read_library(&app.library(&[self.folder.path().into()]).unwrap(), NOW)
+            read_library(&app.library(&[self.folder.path().into()]).unwrap(), now)
         }
     }
 
@@ -321,23 +325,29 @@ mod tests {
 
         let older = Writer::new("ADCHistorySessionItem")
             .text("play-1", "uuid")
-            .text("Night Bus", "title")
-            .text("Mara Lind", "artist")
+            .object("titleID", |track| {
+                track
+                    .text("track-1", "uuid")
+                    .text("Night Bus", "title")
+                    .text("Mara Lind", "artist")
+                    .number(215.5, "duration")
+                    .text("DEZZ92600001", "isrc")
+            })
             .number(2.0, "deckNumber")
-            .number(215.5, "duration")
             .date(seconds(NOW - 10 * MINUTE), "startTime")
-            .text("DEZZ92600001", "isrc")
-            .object("ADCMediaItemTitleID", "track-1", "titleID")
             .finish();
         let latest = Writer::new("ADCHistorySessionItem")
             .text("play-2", "uuid")
-            .text("Kalter Kaffee", "title")
-            .text("Kalter Kaffee", "artist")
+            .object("titleID", |track| {
+                track
+                    .text("Kalter Kaffee", "title")
+                    .text("Kalter Kaffee", "artist")
+            })
             .one("deckNumber")
             .date(seconds(NOW - MINUTE), "startTime")
             .finish();
         let yesterday = Writer::new("ADCHistorySessionItem")
-            .text("Old", "title")
+            .object("titleID", |track| track.text("Old", "title"))
             .date(seconds(NOW - 24 * 60 * MINUTE), "startTime")
             .finish();
         let analysed = Writer::new("ADCMediaItemAnalyzedData")
@@ -375,13 +385,47 @@ mod tests {
         );
     }
 
+    /// Rows of djay 6.0 on Windows, with invented texts of the same length.
+    #[test]
+    fn reads_what_djay_writes() {
+        let library = Library::new();
+        let rows: Vec<(String, String, String)> =
+            serde_json::from_str(include_str!("testdata/djay-6.json")).unwrap();
+        for (collection, key, hex) in &rows {
+            let data: Vec<u8> = hex
+                .as_bytes()
+                .chunks(2)
+                .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+                .collect();
+            library.add(collection, key, &data);
+        }
+        let plays = library.read_at(1_798_740_700_000).unwrap().plays;
+        let numbers: Vec<_> = plays
+            .iter()
+            .map(|play| (play.started_at, play.deck, play.duration_ms, play.bpm))
+            .collect();
+        assert_eq!(
+            numbers,
+            [
+                (1_798_740_642_163, Some(1), Some(197_618), Some(85.0)),
+                (1_798_738_895_602, Some(2), Some(244_320), Some(151.73)),
+                (1_798_727_642_193, Some(2), Some(257_000), Some(127.98)),
+            ]
+        );
+        assert!(plays[0].title.starts_with("Invented text 3 lorem"));
+        assert_eq!(plays[0].artist, "Invente");
+        assert_eq!(plays[0].isrc.as_deref(), Some("Invented tex"));
+        assert!(plays[2].artist.starts_with("Invented text 94"));
+        assert_eq!(plays[2].isrc, None);
+    }
+
     #[test]
     fn finds_a_name_for_files_without_one() {
         let library = Library::new();
         let play = |track: &str| {
             Writer::new("ADCHistorySessionItem")
                 .date(seconds(NOW), "startTime")
-                .object("ADCMediaItemTitleID", track, "titleID")
+                .object("titleID", |fields| fields.text(track, "uuid"))
                 .finish()
         };
         for track in ["named", "file", "unknown"] {
@@ -409,6 +453,10 @@ mod tests {
     fn says_when_it_cannot_read_a_library() {
         let library = Library::new();
         library.add("historySessionItems", "play-1", b"something else");
+        let changed = Writer::new("ADCHistorySessionItem")
+            .text("play-2", "uuid")
+            .finish();
+        library.add("historySessionItems", "play-2", &changed);
         assert!(library.read().unwrap_err().contains("does not know"));
         library
             .connection

@@ -148,7 +148,8 @@ impl<'a> Tsaf<'a> {
                 let tag = self.byte()?;
                 Field::Text(self.text(tag)?)
             }
-            0x0b | 0x1a => {
+            // Objects, numbers or texts.
+            0x0a | 0x0b | 0x1a | 0x1b => {
                 let count = self.size()?;
                 let mut list = Vec::new();
                 for _ in 0..count {
@@ -293,9 +294,9 @@ pub mod tests {
             self.put(name)
         }
 
-        pub fn object(mut self, class: &str, uuid: &str, name: &str) -> Self {
+        pub fn object(mut self, name: &str, fill: impl FnOnce(Self) -> Self) -> Self {
             self.data.push(0x2b);
-            let mut inner = self.put(class).put(uuid).put("uuid");
+            let mut inner = fill(self.put("ADCMediaItemTitleID"));
             inner.data.push(0);
             inner.put(name)
         }
@@ -331,7 +332,7 @@ pub mod tests {
         let whole = Writer::new("A")
             .text("one", "first")
             .number(1.5, "second")
-            .object("B", "two", "third")
+            .object("third", |fields| fields.text("two", "inner"))
             .addresses(&["file:///a"], "fourth")
             .finish();
         for end in 0..whole.len() {
